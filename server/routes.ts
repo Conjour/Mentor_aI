@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -608,6 +608,137 @@ Return the response as a JSON object with this structure:
   app.delete("/api/users/:userId/favorite-assets/:id", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     await storage.removeFavoriteAsset(req.params.id, req.params.userId);
     res.json({ success: true });
+  });
+
+  // Nutritionist Chat routes
+  app.get("/api/users/:userId/nutritionist/conversations", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const conversations = await storage.getConversations(req.params.userId);
+    res.json(conversations);
+  });
+
+  app.post("/api/users/:userId/nutritionist/conversations", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertNutritionistConversationSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const conversation = await storage.createConversation(data);
+      res.json(conversation);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.get("/api/users/:userId/nutritionist/conversations/:conversationId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const conversation = await storage.getConversation(req.params.conversationId, req.params.userId);
+    if (!conversation) {
+      return res.status(404).json({ error: "Conversation not found" });
+    }
+    const messages = await storage.getMessages(req.params.conversationId);
+    res.json({ conversation, messages });
+  });
+
+  app.patch("/api/users/:userId/nutritionist/conversations/:conversationId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = z.object({ title: z.string() }).parse(req.body);
+      const conversation = await storage.updateConversation(req.params.conversationId, req.params.userId, data);
+      res.json(conversation);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.delete("/api/users/:userId/nutritionist/conversations/:conversationId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    await storage.deleteConversation(req.params.conversationId, req.params.userId);
+    res.json({ success: true });
+  });
+
+  app.post("/api/users/:userId/nutritionist/conversations/:conversationId/messages", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { content } = z.object({ content: z.string() }).parse(req.body);
+      
+      const conversation = await storage.getConversation(req.params.conversationId, req.params.userId);
+      if (!conversation) {
+        return res.status(404).json({ error: "Conversation not found or access denied" });
+      }
+      
+      const userMessage = await storage.createMessage({
+        conversationId: req.params.conversationId,
+        userId: req.params.userId,
+        role: "user",
+        content
+      });
+
+      const metrics = await storage.getHealthMetrics(req.params.userId);
+      const today = new Date().toISOString().split('T')[0];
+      const recentFoodLogs = await storage.getFoodLogs(req.params.userId, today);
+      const recentPlans = await storage.getNutritionPlans(req.params.userId, 1);
+      
+      let contextInfo = "";
+      
+      if (metrics) {
+        contextInfo = `User Profile:
+- Age: ${metrics.age || 'Not specified'}
+- Weight: ${metrics.weight || 'Not specified'} lbs
+- Height: ${metrics.height || 'Not specified'} inches
+- Goal: ${metrics.goal || 'general wellness'}
+- Daily Calorie Goal: ${metrics.dailyCalorieGoal || 2000} calories
+- Protein Target: ${metrics.proteinTarget || 150}g
+- Dietary Restrictions: ${metrics.dietaryRestrictions?.join(', ') || 'None'}
+- Health Conditions: ${metrics.healthConditions?.join(', ') || 'None'}
+- Budget: $${metrics.budget || 50}/day
+- Location: ${metrics.location || 'United States'}
+
+`;
+      }
+
+      if (recentFoodLogs.length > 0) {
+        contextInfo += `Today's Food Logs:\n`;
+        recentFoodLogs.forEach(log => {
+          contextInfo += `- ${log.name}: ${log.calories} cal (P: ${log.protein}g, C: ${log.carbs}g, F: ${log.fat}g)\n`;
+        });
+        contextInfo += `\n`;
+      }
+
+      if (recentPlans.length > 0 && recentPlans[0].meals) {
+        const plan = recentPlans[0];
+        contextInfo += `Current Nutrition Plan: ${plan.totalCalories} calories, $${(plan.totalCost || 0) / 100} cost\n\n`;
+      }
+
+      const systemPrompt = `You are a professional nutritionist helping users achieve their health goals. You provide personalized, evidence-based nutrition advice. Be supportive, clear, and actionable in your responses.
+
+${contextInfo}
+
+Provide helpful, specific advice based on the user's profile and current food intake. Keep responses concise but informative.`;
+
+      const messages = await storage.getMessages(req.params.conversationId, 20);
+      const conversationHistory = messages
+        .filter(m => m.id !== userMessage.id)
+        .map(m => ({ role: m.role as "user" | "assistant", content: m.content }));
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          { role: "system", content: systemPrompt },
+          ...conversationHistory,
+          { role: "user", content }
+        ],
+      });
+
+      const assistantContent = completion.choices[0].message.content || "I'm sorry, I couldn't generate a response.";
+
+      const assistantMessage = await storage.createMessage({
+        conversationId: req.params.conversationId,
+        userId: req.params.userId,
+        role: "assistant",
+        content: assistantContent
+      });
+
+      res.json({ userMessage, assistantMessage });
+    } catch (error) {
+      console.error("AI chat error:", error);
+      res.status(500).json({ error: "Failed to generate response" });
+    }
   });
 
   const httpServer = createServer(app);

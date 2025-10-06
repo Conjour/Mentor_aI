@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import Dashboard from "@/pages/Dashboard";
 import Nutrition from "@/pages/Nutrition";
+import NutritionistChat from "@/pages/NutritionistChat";
 import Track from "@/pages/Track";
 import Challenges from "@/pages/Challenges";
 import Planner from "@/pages/Planner";
@@ -63,6 +64,9 @@ function Router() {
       </Route>
       <Route path="/nutrition">
         <ProtectedRouteWrapper component={Nutrition} />
+      </Route>
+      <Route path="/nutritionist">
+        <ProtectedRouteWrapper component={NutritionistChat} />
       </Route>
       <Route path="/track">
         <ProtectedRouteWrapper component={Track} />

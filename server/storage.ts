@@ -2,14 +2,16 @@ import { db } from "./db";
 import { 
   users, healthMetrics, nutritionPlans, foodLogs, supplementLogs, 
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
-  priceAlerts, favoriteAssets,
+  priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages,
   type User, type InsertUser, type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
   type SupplementLog, type InsertSupplementLog, type Challenge, type InsertChallenge,
   type Task, type InsertTask, type Reflection, type InsertReflection,
   type UserStats, type Achievement, type WaterLog, type InsertWaterLog,
   type StepsLog, type InsertStepsLog,
-  type PriceAlert, type InsertPriceAlert, type FavoriteAsset, type InsertFavoriteAsset
+  type PriceAlert, type InsertPriceAlert, type FavoriteAsset, type InsertFavoriteAsset,
+  type NutritionistConversation, type InsertNutritionistConversation,
+  type NutritionistMessage, type InsertNutritionistMessage
 } from "@shared/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -83,6 +85,15 @@ export interface IStorage {
   getFavoriteAssets(userId: string): Promise<FavoriteAsset[]>;
   addFavoriteAsset(favorite: InsertFavoriteAsset): Promise<FavoriteAsset>;
   removeFavoriteAsset(id: string, userId: string): Promise<void>;
+  
+  // Nutritionist Chat
+  getConversations(userId: string): Promise<NutritionistConversation[]>;
+  getConversation(id: string, userId: string): Promise<NutritionistConversation | undefined>;
+  createConversation(conversation: InsertNutritionistConversation): Promise<NutritionistConversation>;
+  updateConversation(id: string, userId: string, data: Partial<InsertNutritionistConversation>): Promise<NutritionistConversation>;
+  deleteConversation(id: string, userId: string): Promise<void>;
+  getMessages(conversationId: string, limit?: number): Promise<NutritionistMessage[]>;
+  createMessage(message: InsertNutritionistMessage): Promise<NutritionistMessage>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -429,6 +440,54 @@ export class DatabaseStorage implements IStorage {
 
   async removeFavoriteAsset(id: string, userId: string): Promise<void> {
     await db.delete(favoriteAssets).where(and(eq(favoriteAssets.id, id), eq(favoriteAssets.userId, userId)));
+  }
+
+  async getConversations(userId: string): Promise<NutritionistConversation[]> {
+    return db.select().from(nutritionistConversations)
+      .where(eq(nutritionistConversations.userId, userId))
+      .orderBy(desc(nutritionistConversations.lastMessageAt));
+  }
+
+  async getConversation(id: string, userId: string): Promise<NutritionistConversation | undefined> {
+    const [conversation] = await db.select().from(nutritionistConversations)
+      .where(and(eq(nutritionistConversations.id, id), eq(nutritionistConversations.userId, userId)));
+    return conversation;
+  }
+
+  async createConversation(conversation: InsertNutritionistConversation): Promise<NutritionistConversation> {
+    const [created] = await db.insert(nutritionistConversations).values(conversation).returning();
+    return created;
+  }
+
+  async updateConversation(id: string, userId: string, data: Partial<InsertNutritionistConversation>): Promise<NutritionistConversation> {
+    const [updated] = await db
+      .update(nutritionistConversations)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(eq(nutritionistConversations.id, id), eq(nutritionistConversations.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteConversation(id: string, userId: string): Promise<void> {
+    await db.delete(nutritionistConversations)
+      .where(and(eq(nutritionistConversations.id, id), eq(nutritionistConversations.userId, userId)));
+  }
+
+  async getMessages(conversationId: string, limit = 100): Promise<NutritionistMessage[]> {
+    return db.select().from(nutritionistMessages)
+      .where(eq(nutritionistMessages.conversationId, conversationId))
+      .orderBy(nutritionistMessages.createdAt)
+      .limit(limit);
+  }
+
+  async createMessage(message: InsertNutritionistMessage): Promise<NutritionistMessage> {
+    const [created] = await db.insert(nutritionistMessages).values(message).returning();
+    
+    await db.update(nutritionistConversations)
+      .set({ lastMessageAt: new Date(), updatedAt: new Date() })
+      .where(eq(nutritionistConversations.id, message.conversationId));
+    
+    return created;
   }
 }
 

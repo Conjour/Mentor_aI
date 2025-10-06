@@ -164,6 +164,24 @@ export const favoriteAssets = pgTable("favorite_assets", {
   uniqueUserAsset: sql`UNIQUE (user_id, asset_id)`,
 }));
 
+export const nutritionistConversations = pgTable("nutritionist_conversations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  lastMessageAt: timestamp("last_message_at").defaultNow(),
+});
+
+export const nutritionistMessages = pgTable("nutritionist_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  conversationId: varchar("conversation_id").notNull().references(() => nutritionistConversations.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  role: text("role").notNull(),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -227,6 +245,18 @@ export const insertFavoriteAssetSchema = createInsertSchema(favoriteAssets).omit
   addedAt: true,
 });
 
+export const insertNutritionistConversationSchema = createInsertSchema(nutritionistConversations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  lastMessageAt: true,
+});
+
+export const insertNutritionistMessageSchema = createInsertSchema(nutritionistMessages).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -263,6 +293,12 @@ export type PriceAlert = typeof priceAlerts.$inferSelect;
 
 export type InsertFavoriteAsset = z.infer<typeof insertFavoriteAssetSchema>;
 export type FavoriteAsset = typeof favoriteAssets.$inferSelect;
+
+export type InsertNutritionistConversation = z.infer<typeof insertNutritionistConversationSchema>;
+export type NutritionistConversation = typeof nutritionistConversations.$inferSelect;
+
+export type InsertNutritionistMessage = z.infer<typeof insertNutritionistMessageSchema>;
+export type NutritionistMessage = typeof nutritionistMessages.$inferSelect;
 
 export type UserStats = typeof userStats.$inferSelect;
 export type Achievement = typeof achievements.$inferSelect;
