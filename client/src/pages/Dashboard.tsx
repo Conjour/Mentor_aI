@@ -31,7 +31,7 @@ export default function Dashboard() {
     enabled: !!user?.id,
   });
 
-  const { data: waterLogs = [] } = useQuery<WaterLog[]>({
+  const { data: waterLog } = useQuery<WaterLog | null>({
     queryKey: ['/api/users', user?.id, 'water-logs'],
     enabled: !!user?.id,
   });
@@ -76,7 +76,7 @@ export default function Dashboard() {
     },
   });
 
-  const totalWaterToday = waterLogs.reduce((sum, log) => sum + (log.cups || 0), 0);
+  const totalWaterToday = waterLog?.cups || 0;
   const waterGoal = 8;
   
   const totalCaloriesToday = foodLogs.reduce((sum, log) => sum + (log.calories || 0), 0);
