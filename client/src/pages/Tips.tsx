@@ -130,6 +130,102 @@ const allTips: Tip[] = [
     content: "In critical moments, overthinking paralyzes. Train until action becomes natural, then trust your preparation. The mind must be calm like still water to reflect truth.",
     category: "Philosophy",
     source: "The Book of Five Rings"
+  },
+  {
+    title: "The 1% Better Rule",
+    content: "Small improvements compound over time. If you get 1% better each day for a year, you'll end up 37 times better. Focus on tiny, consistent improvements rather than dramatic transformations.",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "Identity-Based Habits",
+    content: "Focus on who you wish to become, not what you want to achieve. Ask 'What would a healthy person do?' rather than 'How do I lose weight?' True behavior change is identity change.",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "Habit Stacking",
+    content: "Link a new habit to an existing one using this formula: 'After [CURRENT HABIT], I will [NEW HABIT].' Example: After I pour my morning coffee, I will meditate for one minute.",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "The Two-Minute Rule",
+    content: "When starting a new habit, it should take less than two minutes to do. 'Read before bed' becomes 'Read one page.' Once started, it's easier to continue. Make it easy to start.",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "Make It Obvious",
+    content: "Design your environment to make good habits obvious. Place your workout clothes next to your bed. Fill your home with visual cues that trigger the behaviors you want.",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "The Plateau of Latent Potential",
+    content: "Habits appear to make no difference until you cross a critical threshold. Results accumulate and compound beneath the surface before breaking through. Be patient with delayed gratification.",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "Never Miss Twice",
+    content: "Missing once is an accident. Missing twice is the start of a new habit. If you miss a day, make it your top priority to get back on track immediately. Don't let one slip become a spiral.",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "Make It Attractive",
+    content: "Pair an action you want to do with an action you need to do. Example: Only watch your favorite show while exercising. This is called temptation bundling and makes habits more appealing.",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "Make It Satisfying",
+    content: "What is immediately rewarded is repeated. Track your habits with a simple checkmark on a calendar. The visual progress is satisfying and builds momentum. Never break the chain.",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "The Goldilocks Rule",
+    content: "Humans experience peak motivation when working on tasks that are right on the edge of their current abilities. Not too hard. Not too easy. Just right. This keeps you engaged and improving.",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "Environment is the Invisible Hand",
+    content: "People with high self-control tend to spend less time in tempting situations. It's easier to avoid temptation than resist it. Design your environment to make bad habits difficult.",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "The Aggregation of Marginal Gains",
+    content: "Success is the product of daily habits, not once-in-a-lifetime transformations. A 1% decline leads to near zero over time. Small choices compound into remarkable results over months and years.",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "Implementation Intentions",
+    content: "People who make a specific plan for when and where they will perform a new habit are more likely to follow through. Use the formula: 'I will [BEHAVIOR] at [TIME] in [LOCATION].'",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "The Four Laws of Behavior Change",
+    content: "To build good habits: (1) Make it obvious, (2) Make it attractive, (3) Make it easy, (4) Make it satisfying. To break bad habits, invert these laws. This is the framework for lasting change.",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "Focus on Systems, Not Goals",
+    content: "Goals are about the results you want to achieve. Systems are about the processes that lead to those results. Fall in love with the process and the results will come. Winners and losers have the same goals.",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "The Secret to Results",
+    content: "Your outcomes are a lagging measure of your habits. Your net worth is a lagging measure of your financial habits. Your weight is a lagging measure of your eating habits. You get what you repeat.",
+    category: "Habits",
+    source: "James Clear - Atomic Habits"
   }
 ];
 
@@ -203,6 +299,7 @@ export default function Tips() {
       >
         <TabsList>
           <TabsTrigger value="all" data-testid="tab-all">All</TabsTrigger>
+          <TabsTrigger value="habits" data-testid="tab-habits">Habits</TabsTrigger>
           <TabsTrigger value="nutrition" data-testid="tab-nutrition">Nutrition</TabsTrigger>
           <TabsTrigger value="productivity" data-testid="tab-productivity">Productivity</TabsTrigger>
           <TabsTrigger value="sleep" data-testid="tab-sleep">Sleep</TabsTrigger>
@@ -212,6 +309,10 @@ export default function Tips() {
 
         <TabsContent value="all" className="space-y-4">
           {renderTipsList("all")}
+        </TabsContent>
+
+        <TabsContent value="habits" className="space-y-4">
+          {renderTipsList("habits")}
         </TabsContent>
 
         <TabsContent value="nutrition" className="space-y-4">
