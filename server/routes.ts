@@ -1,15 +1,442 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema } from "@shared/schema";
+import { z } from "zod";
+import OpenAI from "openai";
+import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
+
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  
+  // Auth routes
+  app.post("/api/register", async (req, res) => {
+    try {
+      const { username, password } = insertUserSchema.parse(req.body);
+      
+      const existing = await storage.getUserByUsername(username);
+      if (existing) {
+        return res.status(400).json({ error: "Username already exists" });
+      }
+      
+      const user = await storage.createUser({ username, password });
+      
+      res.cookie('userId', user.id, { 
+        httpOnly: true, 
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 30 * 24 * 60 * 60 * 1000
+      });
+      
+      res.json({ id: user.id, username: user.username });
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.post("/api/login", async (req, res) => {
+    try {
+      const { username, password } = insertUserSchema.parse(req.body);
+      
+      const user = await storage.getUserByUsername(username);
+      if (!user) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+      
+      const isValid = await storage.verifyPassword(user, password);
+      if (!isValid) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+      
+      res.cookie('userId', user.id, { 
+        httpOnly: true, 
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 30 * 24 * 60 * 60 * 1000
+      });
+      
+      res.json({ id: user.id, username: user.username });
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.post("/api/logout", (req, res) => {
+    res.clearCookie('userId', { 
+      httpOnly: true, 
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax'
+    });
+    res.json({ success: true });
+  });
+
+  // Health Metrics routes
+  app.get("/api/users/:userId/health-metrics", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const metrics = await storage.getHealthMetrics(req.params.userId);
+    res.json(metrics || null);
+  });
+
+  app.put("/api/users/:userId/health-metrics", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertHealthMetricsSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const metrics = await storage.upsertHealthMetrics(data);
+      res.json(metrics);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  // Nutrition Plan routes
+  app.get("/api/users/:userId/nutrition-plans", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const plans = await storage.getNutritionPlans(req.params.userId, 5);
+    res.json(plans);
+  });
+
+  app.post("/api/users/:userId/nutrition-plans/generate", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const metrics = await storage.getHealthMetrics(req.params.userId);
+      
+      if (!metrics) {
+        return res.status(400).json({ error: "Health metrics not found. Please complete your profile first." });
+      }
+
+      const prompt = `Generate a personalized daily nutrition plan for the following user:
+      
+Age: ${metrics.age || 'Not specified'}
+Weight: ${metrics.weight || 'Not specified'} lbs
+Height: ${metrics.height || 'Not specified'} inches
+Goal: ${metrics.goal || 'general wellness'}
+Daily Calorie Goal: ${metrics.dailyCalorieGoal || 2000} calories
+Protein Target: ${metrics.proteinTarget || 150}g
+Dietary Restrictions: ${metrics.dietaryRestrictions?.join(', ') || 'None'}
+Health Conditions: ${metrics.healthConditions?.join(', ') || 'None'}
+Budget: $${metrics.budget || 50}/day
+Location: ${metrics.location || 'United States'}
+Education Level: ${metrics.educationLevel || 'Not specified'}
+
+Please provide:
+1. 3-4 meals for the day (breakfast, lunch, dinner, and optionally snacks)
+2. For each meal include: name, description, calories, protein, carbs, fat, and estimated cost
+3. Consider the user's location for local food availability
+4. Stay within the budget while meeting nutritional goals
+5. Adapt complexity based on education level (use visuals/simple language if needed)
+
+Return the response as a JSON object with this structure:
+{
+  "meals": [
+    {
+      "type": "breakfast",
+      "name": "Meal name",
+      "description": "Brief description",
+      "calories": 350,
+      "protein": 20,
+      "carbs": 45,
+      "fat": 10,
+      "cost": 3.50
+    }
+  ],
+  "totalCalories": 2000,
+  "totalCost": 15.00
+}`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" },
+      });
+
+      const planData = JSON.parse(completion.choices[0].message.content || "{}");
+      
+      const plan = await storage.createNutritionPlan({
+        userId: req.params.userId,
+        meals: planData.meals,
+        totalCalories: planData.totalCalories,
+        totalCost: Math.round(planData.totalCost * 100)
+      });
+
+      res.json(plan);
+    } catch (error) {
+      console.error("AI generation error:", error);
+      res.status(500).json({ error: "Failed to generate nutrition plan" });
+    }
+  });
+
+  // Food Log routes
+  app.get("/api/users/:userId/food-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const date = req.query.date as string || new Date().toISOString().split('T')[0];
+    const logs = await storage.getFoodLogs(req.params.userId, date);
+    res.json(logs);
+  });
+
+  app.post("/api/users/:userId/food-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertFoodLogSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const log = await storage.createFoodLog(data);
+      
+      await storage.updateStreak(req.params.userId, data.date);
+      
+      res.json(log);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.delete("/api/users/:userId/food-logs/:id", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    await storage.deleteFoodLog(req.params.id, req.params.userId);
+    res.json({ success: true });
+  });
+
+  // Supplement Log routes
+  app.get("/api/users/:userId/supplement-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const date = req.query.date as string || new Date().toISOString().split('T')[0];
+    const logs = await storage.getSupplementLogs(req.params.userId, date);
+    res.json(logs);
+  });
+
+  app.post("/api/users/:userId/supplement-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertSupplementLogSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const log = await storage.createSupplementLog(data);
+      res.json(log);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.patch("/api/users/:userId/supplement-logs/:id", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { amount } = z.object({ amount: z.number() }).parse(req.body);
+      const log = await storage.updateSupplementLog(req.params.id, req.params.userId, amount);
+      
+      if (!log) {
+        return res.status(404).json({ error: "Supplement log not found" });
+      }
+      
+      res.json(log);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  // Challenge routes
+  app.get("/api/users/:userId/challenges", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const date = req.query.date as string || new Date().toISOString().split('T')[0];
+    const challenges = await storage.getChallenges(req.params.userId, date);
+    res.json(challenges);
+  });
+
+  app.post("/api/users/:userId/challenges", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertChallengeSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const challenge = await storage.createChallenge(data);
+      res.json(challenge);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.patch("/api/users/:userId/challenges/:id/complete", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const challenge = await storage.completeChallenge(req.params.id, req.params.userId);
+    
+    if (!challenge) {
+      return res.status(404).json({ error: "Challenge not found" });
+    }
+    
+    await storage.updateStreak(req.params.userId, new Date().toISOString().split('T')[0]);
+    
+    const stats = await storage.getUserStats(req.params.userId);
+    if (stats.totalChallenges === 7) {
+      await storage.unlockAchievement(req.params.userId, "Week Warrior");
+    }
+    if (stats.totalChallenges === 10) {
+      await storage.unlockAchievement(req.params.userId, "Challenge Master");
+    }
+    
+    res.json(challenge);
+  });
+
+  // Task routes
+  app.get("/api/users/:userId/tasks", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const date = req.query.date as string || new Date().toISOString().split('T')[0];
+    const tasks = await storage.getTasks(req.params.userId, date);
+    res.json(tasks);
+  });
+
+  app.post("/api/users/:userId/tasks", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertTaskSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const task = await storage.createTask(data);
+      res.json(task);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.patch("/api/users/:userId/tasks/:id", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { completed } = z.object({ completed: z.boolean() }).parse(req.body);
+      const task = await storage.updateTask(req.params.id, req.params.userId, completed);
+      
+      if (!task) {
+        return res.status(404).json({ error: "Task not found" });
+      }
+      
+      if (completed) {
+        const stats = await storage.getUserStats(req.params.userId);
+        await storage.updateUserStats(req.params.userId, { 
+          currency: (stats.currency ?? 0) + 5 
+        });
+      }
+      
+      res.json(task);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.delete("/api/users/:userId/tasks/:id", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    await storage.deleteTask(req.params.id, req.params.userId);
+    res.json({ success: true });
+  });
+
+  // Reflection routes
+  app.get("/api/users/:userId/reflections", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const reflections = await storage.getReflections(req.params.userId);
+    res.json(reflections);
+  });
+
+  app.get("/api/users/:userId/reflections/:weekOf", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const reflection = await storage.getReflection(req.params.userId, req.params.weekOf);
+    res.json(reflection || null);
+  });
+
+  app.post("/api/users/:userId/reflections", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertReflectionSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const reflection = await storage.createReflection(data);
+      res.json(reflection);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.patch("/api/users/:userId/reflections/:id", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertReflectionSchema.partial().parse(req.body);
+      const reflection = await storage.updateReflection(req.params.id, req.params.userId, data);
+      
+      if (!reflection) {
+        return res.status(404).json({ error: "Reflection not found" });
+      }
+      
+      res.json(reflection);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  // User Stats routes
+  app.get("/api/users/:userId/stats", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const stats = await storage.getUserStats(req.params.userId);
+    res.json(stats);
+  });
+
+  // Achievements routes
+  app.get("/api/users/:userId/achievements", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const achievements = await storage.getAchievements(req.params.userId);
+    res.json(achievements);
+  });
+
+  // Water Log routes
+  app.get("/api/users/:userId/water-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const date = req.query.date as string || new Date().toISOString().split('T')[0];
+    const log = await storage.getWaterLog(req.params.userId, date);
+    res.json(log || { cups: 0 });
+  });
+
+  app.post("/api/users/:userId/water-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { cups, date } = z.object({ 
+        cups: z.number(), 
+        date: z.string() 
+      }).parse(req.body);
+      
+      const log = await storage.updateWaterLog(req.params.userId, date, cups);
+      
+      if (cups >= 8) {
+        const stats = await storage.getUserStats(req.params.userId);
+        await storage.updateUserStats(req.params.userId, { 
+          currency: (stats.currency ?? 0) + 10 
+        });
+      }
+      
+      res.json(log);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  // Dashboard summary
+  app.get("/api/users/:userId/dashboard", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const date = new Date().toISOString().split('T')[0];
+    
+    const [
+      healthMetrics,
+      foodLogs,
+      waterLog,
+      stats,
+      challenges,
+      tasks
+    ] = await Promise.all([
+      storage.getHealthMetrics(req.params.userId),
+      storage.getFoodLogs(req.params.userId, date),
+      storage.getWaterLog(req.params.userId, date),
+      storage.getUserStats(req.params.userId),
+      storage.getChallenges(req.params.userId, date),
+      storage.getTasks(req.params.userId, date)
+    ]);
+
+    const totalCalories = foodLogs.reduce((sum, log) => sum + log.calories, 0);
+    const calorieGoal = healthMetrics?.dailyCalorieGoal || 2000;
+    const completedTasks = tasks.filter(t => t.completed).length;
+    const completedChallenges = challenges.filter(c => c.completed).length;
+
+    res.json({
+      calories: { current: totalCalories, goal: calorieGoal },
+      water: { current: waterLog?.cups || 0, goal: 8 },
+      streak: stats.currentStreak,
+      weeklyProgress: Math.round((completedTasks + completedChallenges * 2) / 10 * 100),
+      todayChallenge: challenges.find(c => !c.completed) || null,
+      stats: {
+        nutrition: Math.min(Math.round((totalCalories / calorieGoal) * 100), 100),
+        supplements: 100,
+        tasks: tasks.length ? Math.round((completedTasks / tasks.length) * 100) : 0,
+        challenges: challenges.length ? Math.round((completedChallenges / challenges.length) * 100) : 0,
+      }
+    });
+  });
 
   const httpServer = createServer(app);
-
   return httpServer;
 }

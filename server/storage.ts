@@ -9,12 +9,14 @@ import {
   type UserStats, type Achievement, type WaterLog, type InsertWaterLog
 } from "@shared/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
+import bcrypt from "bcryptjs";
 
 export interface IStorage {
   // Users
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  verifyPassword(user: User, password: string): Promise<boolean>;
   
   // Health Metrics
   getHealthMetrics(userId: string): Promise<HealthMetrics | undefined>;
@@ -77,7 +79,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const [user] = await db.insert(users).values(insertUser).returning();
+    const hashedPassword = await bcrypt.hash(insertUser.password, 10);
+    const [user] = await db.insert(users).values({
+      username: insertUser.username,
+      password: hashedPassword,
+    }).returning();
     
     await db.insert(userStats).values({ userId: user.id });
     
@@ -90,6 +96,10 @@ export class DatabaseStorage implements IStorage {
     await db.insert(achievements).values(defaultAchievements);
     
     return user;
+  }
+
+  async verifyPassword(user: User, password: string): Promise<boolean> {
+    return bcrypt.compare(password, user.password);
   }
 
   async getHealthMetrics(userId: string): Promise<HealthMetrics | undefined> {
