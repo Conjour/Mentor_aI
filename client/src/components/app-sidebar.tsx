@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, TrendingUp } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 
@@ -23,6 +23,7 @@ const mainItems = [
 
 const toolsItems = [
   { title: "Daily Planner", url: "/planner", icon: ListTodo },
+  { title: "Crypto Markets", url: "/markets", icon: TrendingUp },
   { title: "Tips & Research", url: "/tips", icon: Lightbulb },
   { title: "Weekly Reflection", url: "/reflection", icon: Calendar },
 ];

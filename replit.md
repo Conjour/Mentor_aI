@@ -2,7 +2,7 @@
 
 ## Overview
 
-WellPath is a comprehensive personal wellness and development application that combines nutrition tracking, habit building, and personal growth through AI-powered insights. The application helps users track their health metrics, plan meals within their budget, complete daily challenges, and reflect on their wellness journey. Built as a full-stack web application with a focus on mobile-first design and motivational aesthetics.
+WellPath is a comprehensive personal wellness and development application that combines nutrition tracking, habit building, personal growth through AI-powered insights, and cryptocurrency market tracking. The application helps users track their health metrics, plan meals within their budget, complete daily challenges, monitor crypto markets with price alerts, and reflect on their wellness journey. Built as a full-stack web application with a focus on mobile-first design and motivational aesthetics.
 
 ## User Preferences
 
@@ -76,6 +76,14 @@ Preferred communication style: Simple, everyday language.
 - Repository pattern implementation for database operations
 - Cascade deletion for data integrity
 - Date-based queries for daily tracking features
+
+**Crypto Market Integration**
+- Messari API integration for real-time crypto market data
+- Backend proxy routes to keep API keys secure
+- Price alerts with user-configurable conditions (above/below target price)
+- Favorite assets tracking for quick access
+- Live news feed from crypto markets
+- Database tables: priceAlerts, favoriteAssets
 
 ### External Dependencies
 

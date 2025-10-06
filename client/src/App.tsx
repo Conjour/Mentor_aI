@@ -12,6 +12,7 @@ import Nutrition from "@/pages/Nutrition";
 import Track from "@/pages/Track";
 import Challenges from "@/pages/Challenges";
 import Planner from "@/pages/Planner";
+import Markets from "@/pages/Markets";
 import Tips from "@/pages/Tips";
 import Reflection from "@/pages/Reflection";
 import Profile from "@/pages/Profile";
@@ -56,6 +57,7 @@ function Router() {
       <Route path="/track" component={() => <ProtectedRoute component={Track} />} />
       <Route path="/challenges" component={() => <ProtectedRoute component={Challenges} />} />
       <Route path="/planner" component={() => <ProtectedRoute component={Planner} />} />
+      <Route path="/markets" component={() => <ProtectedRoute component={Markets} />} />
       <Route path="/tips" component={() => <ProtectedRoute component={Tips} />} />
       <Route path="/reflection" component={() => <ProtectedRoute component={Reflection} />} />
       <Route path="/profile" component={() => <ProtectedRoute component={Profile} />} />
