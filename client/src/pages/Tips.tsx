@@ -2,8 +2,123 @@ import { TipCard } from "@/components/TipCard";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useState, useMemo } from "react";
+
+interface Tip {
+  title: string;
+  content: string;
+  category: string;
+  source?: string;
+}
+
+const allTips: Tip[] = [
+  {
+    title: "Best Time to Study",
+    content: "Research shows peak cognitive performance occurs 2-3 hours after waking. Schedule complex learning tasks during this window for maximum retention.",
+    category: "Productivity",
+    source: "Journal of Cognitive Neuroscience"
+  },
+  {
+    title: "Natural Fat Burning Drink",
+    content: "Mix 1/2 sliced lemon, 1/2 lime juice, mint leaves, 1 sliced cucumber, 6 cups water, and 1 tablespoon ginger. Drink throughout the day to support metabolism.",
+    category: "Nutrition",
+    source: "Nutrition Research Journal"
+  },
+  {
+    title: "Recovery After Oversleeping",
+    content: "If you've slept the whole day, resist the urge to sleep more. Get sunlight exposure, hydrate well, and engage in light physical activity to reset your circadian rhythm.",
+    category: "Sleep"
+  },
+  {
+    title: "Protein Timing for Muscle Growth",
+    content: "Consuming 20-40g of protein within 2 hours post-workout maximizes muscle protein synthesis. Distribute protein evenly across meals for optimal results.",
+    category: "Nutrition",
+    source: "Sports Medicine Journal"
+  },
+  {
+    title: "Cold Exposure Benefits",
+    content: "Regular cold showers (2-3 minutes) can boost immune function, improve mood, and increase metabolic rate by up to 16%. Start warm and gradually decrease temperature.",
+    category: "Wellness",
+    source: "European Journal of Applied Physiology"
+  },
+  {
+    title: "Optimal Sleep Schedule",
+    content: "Maintain consistent sleep and wake times, even on weekends. This strengthens your circadian rhythm and improves sleep quality. Aim for 7-9 hours per night.",
+    category: "Sleep",
+    source: "Sleep Medicine Reviews"
+  },
+  {
+    title: "Focus Enhancement Through Breaks",
+    content: "Use the Pomodoro Technique: work for 25 minutes, then take a 5-minute break. After 4 cycles, take a longer 15-30 minute break. This maintains peak focus and prevents burnout.",
+    category: "Productivity",
+    source: "Applied Cognitive Psychology"
+  },
+  {
+    title: "Hydration for Performance",
+    content: "Drink water throughout the day, not just when thirsty. Aim for half your body weight in ounces daily. Even mild dehydration (2%) can impair cognitive and physical performance.",
+    category: "Wellness",
+    source: "Journal of Sports Sciences"
+  },
+  {
+    title: "Mindful Eating Practice",
+    content: "Eat slowly and without distractions. It takes 20 minutes for your brain to register fullness. Mindful eating reduces overeating and improves digestion.",
+    category: "Nutrition",
+    source: "American Journal of Clinical Nutrition"
+  },
+  {
+    title: "Blue Light and Sleep Quality",
+    content: "Avoid screens 1-2 hours before bed. Blue light suppresses melatonin production. Use night mode on devices or wear blue light blocking glasses in the evening.",
+    category: "Sleep",
+    source: "Journal of Clinical Sleep Medicine"
+  }
+];
 
 export default function Tips() {
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const getFilteredTips = (category: string) => {
+    let tips = allTips;
+
+    if (category !== "all") {
+      tips = tips.filter(tip => 
+        tip.category.toLowerCase() === category.toLowerCase()
+      );
+    }
+
+    if (searchTerm) {
+      const search = searchTerm.toLowerCase();
+      tips = tips.filter(tip =>
+        tip.title.toLowerCase().includes(search) ||
+        tip.content.toLowerCase().includes(search) ||
+        tip.category.toLowerCase().includes(search)
+      );
+    }
+
+    return tips;
+  };
+
+  const renderTipsList = (category: string) => {
+    const tips = getFilteredTips(category);
+    
+    if (tips.length === 0) {
+      return (
+        <div className="text-center py-8">
+          <p className="text-muted-foreground">No tips found matching your search</p>
+        </div>
+      );
+    }
+
+    return tips.map((tip, index) => (
+      <TipCard
+        key={`${tip.category}-${index}`}
+        title={tip.title}
+        content={tip.content}
+        category={tip.category}
+        source={tip.source}
+      />
+    ));
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -16,80 +131,42 @@ export default function Tips() {
         <Input 
           placeholder="Search tips and research..." 
           className="pl-9"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
           data-testid="input-search-tips"
         />
       </div>
 
-      <Tabs defaultValue="all" className="space-y-4">
+      <Tabs 
+        defaultValue="all" 
+        className="space-y-4"
+      >
         <TabsList>
           <TabsTrigger value="all" data-testid="tab-all">All</TabsTrigger>
           <TabsTrigger value="nutrition" data-testid="tab-nutrition">Nutrition</TabsTrigger>
           <TabsTrigger value="productivity" data-testid="tab-productivity">Productivity</TabsTrigger>
           <TabsTrigger value="sleep" data-testid="tab-sleep">Sleep</TabsTrigger>
+          <TabsTrigger value="wellness" data-testid="tab-wellness">Wellness</TabsTrigger>
         </TabsList>
 
         <TabsContent value="all" className="space-y-4">
-          <TipCard
-            title="Best Time to Study"
-            content="Research shows peak cognitive performance occurs 2-3 hours after waking. Schedule complex learning tasks during this window for maximum retention."
-            category="Productivity"
-            source="Journal of Cognitive Neuroscience"
-          />
-          <TipCard
-            title="Natural Fat Burning Drink"
-            content="Mix 1/2 sliced lemon, 1/2 lime juice, mint leaves, 1 sliced cucumber, 6 cups water, and 1 tablespoon ginger. Drink throughout the day to support metabolism."
-            category="Nutrition"
-            source="Nutrition Research Journal"
-          />
-          <TipCard
-            title="Recovery After Oversleeping"
-            content="If you've slept the whole day, resist the urge to sleep more. Get sunlight exposure, hydrate well, and engage in light physical activity to reset your circadian rhythm."
-            category="Sleep"
-          />
-          <TipCard
-            title="Protein Timing for Muscle Growth"
-            content="Consuming 20-40g of protein within 2 hours post-workout maximizes muscle protein synthesis. Distribute protein evenly across meals for optimal results."
-            category="Nutrition"
-            source="Sports Medicine Journal"
-          />
-          <TipCard
-            title="Cold Exposure Benefits"
-            content="Regular cold showers (2-3 minutes) can boost immune function, improve mood, and increase metabolic rate by up to 16%. Start warm and gradually decrease temperature."
-            category="Wellness"
-            source="European Journal of Applied Physiology"
-          />
+          {renderTipsList("all")}
         </TabsContent>
 
         <TabsContent value="nutrition" className="space-y-4">
-          <TipCard
-            title="Natural Fat Burning Drink"
-            content="Mix 1/2 sliced lemon, 1/2 lime juice, mint leaves, 1 sliced cucumber, 6 cups water, and 1 tablespoon ginger. Drink throughout the day to support metabolism."
-            category="Nutrition"
-            source="Nutrition Research Journal"
-          />
-          <TipCard
-            title="Protein Timing for Muscle Growth"
-            content="Consuming 20-40g of protein within 2 hours post-workout maximizes muscle protein synthesis. Distribute protein evenly across meals for optimal results."
-            category="Nutrition"
-            source="Sports Medicine Journal"
-          />
+          {renderTipsList("nutrition")}
         </TabsContent>
 
         <TabsContent value="productivity" className="space-y-4">
-          <TipCard
-            title="Best Time to Study"
-            content="Research shows peak cognitive performance occurs 2-3 hours after waking. Schedule complex learning tasks during this window for maximum retention."
-            category="Productivity"
-            source="Journal of Cognitive Neuroscience"
-          />
+          {renderTipsList("productivity")}
         </TabsContent>
 
         <TabsContent value="sleep" className="space-y-4">
-          <TipCard
-            title="Recovery After Oversleeping"
-            content="If you've slept the whole day, resist the urge to sleep more. Get sunlight exposure, hydrate well, and engage in light physical activity to reset your circadian rhythm."
-            category="Sleep"
-          />
+          {renderTipsList("sleep")}
+        </TabsContent>
+
+        <TabsContent value="wellness" className="space-y-4">
+          {renderTipsList("wellness")}
         </TabsContent>
       </Tabs>
     </div>
