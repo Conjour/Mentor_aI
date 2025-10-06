@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -388,6 +388,35 @@ Return the response as a JSON object with this structure:
         const stats = await storage.getUserStats(req.params.userId);
         await storage.updateUserStats(req.params.userId, { 
           currency: (stats.currency ?? 0) + 10 
+        });
+      }
+      
+      res.json(log);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  // Steps Log routes
+  app.get("/api/users/:userId/steps-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const date = req.query.date as string || new Date().toISOString().split('T')[0];
+    const log = await storage.getStepsLog(req.params.userId, date);
+    res.json(log || { steps: 0 });
+  });
+
+  app.post("/api/users/:userId/steps-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { steps, date } = z.object({ 
+        steps: z.number(), 
+        date: z.string() 
+      }).parse(req.body);
+      
+      const log = await storage.updateStepsLog(req.params.userId, date, steps);
+      
+      if (steps >= 10000) {
+        const stats = await storage.getUserStats(req.params.userId);
+        await storage.updateUserStats(req.params.userId, { 
+          currency: (stats.currency ?? 0) + 25 
         });
       }
       

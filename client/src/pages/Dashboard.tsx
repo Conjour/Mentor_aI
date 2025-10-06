@@ -1,6 +1,6 @@
 import { StatCard } from "@/components/StatCard";
 import { ChallengeCard } from "@/components/ChallengeCard";
-import { Flame, Droplets, Zap, TrendingUp, Snowflake, Apple, Award } from "lucide-react";
+import { Flame, Droplets, Zap, TrendingUp, Snowflake, Apple, Award, Footprints } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { UserStats, Challenge, Task, WaterLog, FoodLog, HealthMetrics } from "@shared/schema";
+import type { UserStats, Challenge, Task, WaterLog, StepsLog, FoodLog, HealthMetrics } from "@shared/schema";
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -33,6 +33,11 @@ export default function Dashboard() {
 
   const { data: waterLog } = useQuery<WaterLog | null>({
     queryKey: ['/api/users', user?.id, 'water-logs'],
+    enabled: !!user?.id,
+  });
+
+  const { data: stepsLog } = useQuery<StepsLog | null>({
+    queryKey: ['/api/users', user?.id, 'steps-logs'],
     enabled: !!user?.id,
   });
 
@@ -79,6 +84,10 @@ export default function Dashboard() {
   const totalWaterToday = waterLog?.cups || 0;
   const waterGoal = 8;
   
+  const totalStepsToday = stepsLog?.steps || 0;
+  const stepsGoal = 10000;
+  const stepsPercentage = Math.round((totalStepsToday / stepsGoal) * 100);
+  
   const totalCaloriesToday = foodLogs.reduce((sum, log) => sum + (log.calories || 0), 0);
   const calorieGoal = healthMetrics?.dailyCalorieGoal || 2000;
   const caloriePercentage = Math.round((totalCaloriesToday / calorieGoal) * 100);
@@ -117,6 +126,13 @@ export default function Dashboard() {
           subtitle={`Goal: ${calorieGoal.toLocaleString()}`}
           icon={Flame}
           trend={caloriePercentage > 0 ? { value: caloriePercentage, isPositive: caloriePercentage <= 100 } : undefined}
+        />
+        <StatCard
+          title="Steps Today"
+          value={totalStepsToday.toLocaleString()}
+          subtitle={`Goal: ${stepsGoal.toLocaleString()}`}
+          icon={Footprints}
+          trend={stepsPercentage > 0 ? { value: stepsPercentage, isPositive: true } : undefined}
         />
         <StatCard
           title="Water Intake"

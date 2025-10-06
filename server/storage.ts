@@ -1,13 +1,14 @@
 import { db } from "./db";
 import { 
   users, healthMetrics, nutritionPlans, foodLogs, supplementLogs, 
-  challenges, tasks, reflections, userStats, achievements, waterLogs,
+  challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
   priceAlerts, favoriteAssets,
   type User, type InsertUser, type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
   type SupplementLog, type InsertSupplementLog, type Challenge, type InsertChallenge,
   type Task, type InsertTask, type Reflection, type InsertReflection,
   type UserStats, type Achievement, type WaterLog, type InsertWaterLog,
+  type StepsLog, type InsertStepsLog,
   type PriceAlert, type InsertPriceAlert, type FavoriteAsset, type InsertFavoriteAsset
 } from "@shared/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
@@ -67,6 +68,10 @@ export interface IStorage {
   // Water Logs
   getWaterLog(userId: string, date: string): Promise<WaterLog | undefined>;
   updateWaterLog(userId: string, date: string, cups: number): Promise<WaterLog>;
+  
+  // Steps Logs
+  getStepsLog(userId: string, date: string): Promise<StepsLog | undefined>;
+  updateStepsLog(userId: string, date: string, steps: number): Promise<StepsLog>;
   
   // Price Alerts
   getPriceAlerts(userId: string): Promise<PriceAlert[]>;
@@ -362,6 +367,28 @@ export class DatabaseStorage implements IStorage {
     }
     
     const [created] = await db.insert(waterLogs).values({ userId, date, cups }).returning();
+    return created;
+  }
+
+  async getStepsLog(userId: string, date: string): Promise<StepsLog | undefined> {
+    const [log] = await db.select().from(stepsLogs)
+      .where(and(eq(stepsLogs.userId, userId), eq(stepsLogs.date, date)));
+    return log;
+  }
+
+  async updateStepsLog(userId: string, date: string, steps: number): Promise<StepsLog> {
+    const existing = await this.getStepsLog(userId, date);
+    
+    if (existing) {
+      const [updated] = await db
+        .update(stepsLogs)
+        .set({ steps })
+        .where(and(eq(stepsLogs.userId, userId), eq(stepsLogs.date, date)))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(stepsLogs).values({ userId, date, steps }).returning();
     return created;
   }
 

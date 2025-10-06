@@ -129,6 +129,16 @@ export const waterLogs = pgTable("water_logs", {
   uniqueUserDate: sql`UNIQUE (user_id, date)`,
 }));
 
+export const stepsLogs = pgTable("steps_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  steps: integer("steps").notNull(),
+  date: date("date").notNull(),
+  loggedAt: timestamp("logged_at").defaultNow(),
+}, (table) => ({
+  uniqueUserDate: sql`UNIQUE (user_id, date)`,
+}));
+
 export const priceAlerts = pgTable("price_alerts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -200,6 +210,11 @@ export const insertWaterLogSchema = createInsertSchema(waterLogs).omit({
   loggedAt: true,
 });
 
+export const insertStepsLogSchema = createInsertSchema(stepsLogs).omit({
+  id: true,
+  loggedAt: true,
+});
+
 export const insertPriceAlertSchema = createInsertSchema(priceAlerts).omit({
   id: true,
   triggered: true,
@@ -239,6 +254,9 @@ export type Reflection = typeof reflections.$inferSelect;
 
 export type InsertWaterLog = z.infer<typeof insertWaterLogSchema>;
 export type WaterLog = typeof waterLogs.$inferSelect;
+
+export type InsertStepsLog = z.infer<typeof insertStepsLogSchema>;
+export type StepsLog = typeof stepsLogs.$inferSelect;
 
 export type InsertPriceAlert = z.infer<typeof insertPriceAlertSchema>;
 export type PriceAlert = typeof priceAlerts.$inferSelect;

@@ -3,7 +3,7 @@ import { FoodLogEntry } from "@/components/FoodLogEntry";
 import { SupplementTracker } from "@/components/SupplementTracker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Plus, Camera } from "lucide-react";
+import { Plus, Camera, Footprints } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -13,7 +13,7 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { FoodLog, SupplementLog, HealthMetrics, WaterLog } from "@shared/schema";
+import type { FoodLog, SupplementLog, HealthMetrics, WaterLog, StepsLog } from "@shared/schema";
 import { format } from "date-fns";
 
 export default function Track() {
@@ -22,7 +22,9 @@ export default function Track() {
   const [isFoodDialogOpen, setIsFoodDialogOpen] = useState(false);
   const [isSupplementDialogOpen, setIsSupplementDialogOpen] = useState(false);
   const [isWaterDialogOpen, setIsWaterDialogOpen] = useState(false);
+  const [isStepsDialogOpen, setIsStepsDialogOpen] = useState(false);
   const [waterAmount, setWaterAmount] = useState(1);
+  const [stepsAmount, setStepsAmount] = useState(1000);
   const [newFoodLog, setNewFoodLog] = useState({
     name: "",
     calories: 0,
@@ -57,6 +59,11 @@ export default function Track() {
 
   const { data: waterLog } = useQuery<WaterLog | null>({
     queryKey: ['/api/users', user?.id, 'water-logs'],
+    enabled: !!user?.id,
+  });
+
+  const { data: stepsLog } = useQuery<StepsLog | null>({
+    queryKey: ['/api/users', user?.id, 'steps-logs'],
     enabled: !!user?.id,
   });
 
@@ -176,6 +183,36 @@ export default function Track() {
   const waterGoal = 8;
   const waterPercentage = Math.round((totalWaterToday / waterGoal) * 100);
 
+  const totalStepsToday = stepsLog?.steps || 0;
+  const stepsGoal = 10000;
+  const stepsPercentage = Math.round((totalStepsToday / stepsGoal) * 100);
+
+  const logStepsMutation = useMutation({
+    mutationFn: async (steps: number) => {
+      return apiRequest('POST', `/api/users/${user?.id}/steps-logs`, { 
+        date: today, 
+        steps 
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'steps-logs'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'stats'] });
+      toast({
+        title: "Success",
+        description: `Logged ${stepsAmount.toLocaleString()} steps`,
+      });
+      setIsStepsDialogOpen(false);
+      setStepsAmount(1000);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to log steps",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleCreateFoodLog = () => {
     if (!newFoodLog.name || newFoodLog.calories <= 0) {
       toast({
@@ -210,18 +247,24 @@ export default function Track() {
     logWaterMutation.mutate(newTotal);
   };
 
+  const handleLogSteps = () => {
+    const newTotal = totalStepsToday + stepsAmount;
+    logStepsMutation.mutate(newTotal);
+  };
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-serif font-bold">Track Progress</h1>
-        <p className="text-muted-foreground mt-1">Log your daily nutrition and supplements</p>
+        <p className="text-muted-foreground mt-1">Log your daily nutrition and activity</p>
       </div>
 
       <Tabs defaultValue="food" className="space-y-4">
-        <TabsList className="grid w-full max-w-md grid-cols-3">
+        <TabsList className="grid w-full max-w-2xl grid-cols-4">
           <TabsTrigger value="food" data-testid="tab-food">Food</TabsTrigger>
           <TabsTrigger value="supplements" data-testid="tab-supplements">Supplements</TabsTrigger>
           <TabsTrigger value="water" data-testid="tab-water">Water</TabsTrigger>
+          <TabsTrigger value="steps" data-testid="tab-steps">Steps</TabsTrigger>
         </TabsList>
 
         <TabsContent value="food" className="space-y-4">
@@ -330,6 +373,42 @@ export default function Track() {
                 `}
               >
                 {cup}
+              </div>
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="steps" className="space-y-4">
+          <Card className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-semibold">Steps Today</h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  <span className="font-mono font-medium text-2xl text-foreground">{totalStepsToday.toLocaleString()}</span> / {stepsGoal.toLocaleString()} steps
+                </p>
+              </div>
+              <Button onClick={() => setIsStepsDialogOpen(true)} data-testid="button-log-steps">
+                <Footprints className="h-4 w-4 mr-2" />
+                Log Steps
+              </Button>
+            </div>
+            <Progress value={Math.min(stepsPercentage, 100)} className="h-3" />
+          </Card>
+
+          <div className="grid grid-cols-5 gap-3">
+            {[2000, 4000, 6000, 8000, 10000].map((milestone) => (
+              <div
+                key={milestone}
+                className={`
+                  aspect-square rounded-lg border-2 flex flex-col items-center justify-center
+                  ${totalStepsToday >= milestone
+                    ? 'bg-primary/20 border-primary text-primary' 
+                    : 'border-muted text-muted-foreground'
+                  }
+                `}
+              >
+                <Footprints className="h-5 w-5 mb-1" />
+                <span className="text-xs font-mono">{milestone / 1000}k</span>
               </div>
             ))}
           </div>
@@ -531,6 +610,47 @@ export default function Track() {
                 data-testid="button-save-water-log"
               >
                 {logWaterMutation.isPending ? 'Logging...' : 'Log Water'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isStepsDialogOpen} onOpenChange={setIsStepsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Log Steps</DialogTitle>
+            <DialogDescription>
+              How many steps have you taken today?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="steps-amount">Number of Steps</Label>
+              <Input
+                id="steps-amount"
+                type="number"
+                min="100"
+                max="50000"
+                step="100"
+                value={stepsAmount}
+                onChange={(e) => setStepsAmount(parseInt(e.target.value) || 1000)}
+                data-testid="input-steps-amount"
+              />
+              <p className="text-xs text-muted-foreground">
+                Goal: {stepsGoal.toLocaleString()} steps per day
+              </p>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setIsStepsDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleLogSteps}
+                disabled={logStepsMutation.isPending}
+                data-testid="button-save-steps-log"
+              >
+                {logStepsMutation.isPending ? 'Logging...' : 'Log Steps'}
               </Button>
             </div>
           </div>
