@@ -1,0 +1,123 @@
+# WellPath - Personal Wellness & Development App
+
+## Overview
+
+WellPath is a comprehensive personal wellness and development application that combines nutrition tracking, habit building, and personal growth through AI-powered insights. The application helps users track their health metrics, plan meals within their budget, complete daily challenges, and reflect on their wellness journey. Built as a full-stack web application with a focus on mobile-first design and motivational aesthetics.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Framework & Build System**
+- React 18 with TypeScript for type-safe component development
+- Vite as the build tool and development server for fast HMR and optimized production builds
+- Wouter for lightweight client-side routing instead of React Router
+- Mobile-first responsive design approach
+
+**UI Component System**
+- Shadcn/ui component library with Radix UI primitives for accessible, customizable components
+- Tailwind CSS for utility-first styling with custom design tokens
+- CSS variables for theming with dark mode support (primary mode)
+- Material Design principles with wellness-focused color palette (teal primary, purple accents)
+- Custom fonts: Inter (UI/body), Manrope (headings), JetBrains Mono (numerical data)
+
+**State Management & Data Fetching**
+- TanStack Query (React Query) for server state management, caching, and API synchronization
+- Local state with React hooks (useState, useEffect)
+- Custom AuthContext for global authentication state management
+- localStorage for persisting user session and theme preferences
+
+### Backend Architecture
+
+**Server Framework**
+- Express.js as the HTTP server framework
+- RESTful API design with cookie-based authentication
+- TypeScript for type safety across the full stack
+- Session management using HTTP-only cookies for security
+
+**Authentication & Authorization**
+- Cookie-based authentication with bcrypt for password hashing
+- Custom middleware (requireAuth, validateUserAccess) for route protection
+- User ownership validation to prevent unauthorized data access
+- Secure cookie configuration with httpOnly, sameSite, and secure flags
+
+**API Design Pattern**
+- Resource-based endpoints organized by feature domain
+- Consistent error handling with appropriate HTTP status codes
+- Request validation using Zod schemas
+- Shared schema definitions between client and server via TypeScript
+
+### Data Storage Solutions
+
+**Database**
+- PostgreSQL as the primary relational database
+- Neon serverless PostgreSQL for cloud deployment
+- WebSocket support via @neondatabase/serverless for real-time capabilities
+
+**ORM & Schema Management**
+- Drizzle ORM for type-safe database queries and migrations
+- Schema-first approach with shared TypeScript types
+- Database schema includes:
+  - Users table with authentication
+  - Health metrics for personalized recommendations
+  - Nutrition plans and food logs
+  - Supplement tracking
+  - Challenges and tasks with completion status
+  - Reflections for weekly self-assessment
+  - User stats and achievements for gamification
+  - Water intake tracking
+
+**Data Access Layer**
+- Storage interface pattern (IStorage) for abstraction
+- Repository pattern implementation for database operations
+- Cascade deletion for data integrity
+- Date-based queries for daily tracking features
+
+### External Dependencies
+
+**AI Integration**
+- OpenAI API for generating personalized nutrition plans
+- AI-powered meal recommendations based on user metrics, location, and budget
+- Context-aware suggestions using health conditions and dietary restrictions
+
+**Third-Party Services**
+- Google Fonts CDN for custom typography (Inter, Manrope, JetBrains Mono)
+- No explicit payment processing or external analytics integrations in current implementation
+
+**Key NPM Dependencies**
+- **UI/Component Libraries**: @radix-ui/* components, recharts for data visualization
+- **Form Management**: react-hook-form with @hookform/resolvers and Zod validation
+- **Utilities**: class-variance-authority for component variants, clsx/tailwind-merge for className handling
+- **Development**: tsx for TypeScript execution, esbuild for production builds
+
+**Build & Deployment**
+- Separate build processes for client (Vite) and server (esbuild)
+- Static asset serving in production
+- Environment-based configuration (DATABASE_URL, OPENAI_API_KEY, NODE_ENV)
+- Replit-specific plugins for development experience
+
+### Design System
+
+**Color Scheme**
+- Dark mode primary with deep navy-black backgrounds (220 13% 9%)
+- Vibrant teal primary color (160 84% 39%) for wellness/growth theme
+- Soft purple accent (280 65% 60%) for rewards and achievements
+- Semantic colors for success (green), warning (amber), and error (red)
+- Light mode support with high contrast ratios
+
+**Component Patterns**
+- Elevation system using hover-elevate and active-elevate utility classes
+- Card-based layouts with consistent border radius (12px)
+- Badge system for status indicators and categorization
+- Progress visualization with charts and progress bars
+- Gamification elements: currency display, reward badges, streak tracking
+
+**Layout Strategy**
+- Sidebar navigation for main app sections
+- Responsive grid layouts (adapts from mobile to desktop)
+- Tab-based content organization for complex views
+- Modal dialogs for forms and detailed interactions

@@ -96,14 +96,14 @@ function AppContent() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider defaultTheme="dark">
-        <AuthProvider>
+      <AuthProvider>
+        <ThemeProvider defaultTheme="dark">
           <TooltipProvider>
             <AppContent />
             <Toaster />
           </TooltipProvider>
-        </AuthProvider>
-      </ThemeProvider>
+        </ThemeProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
