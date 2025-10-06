@@ -226,6 +226,96 @@ const allTips: Tip[] = [
     content: "Your outcomes are a lagging measure of your habits. Your net worth is a lagging measure of your financial habits. Your weight is a lagging measure of your eating habits. You get what you repeat.",
     category: "Habits",
     source: "James Clear - Atomic Habits"
+  },
+  {
+    title: "Definiteness of Purpose",
+    content: "Knowing what one wants is the first step toward getting it. Define your major definite purpose and write it down. A goal without a clear vision is merely a wish.",
+    category: "Philosophy",
+    source: "Napoleon Hill - Think and Grow Rich"
+  },
+  {
+    title: "The Power of Desire",
+    content: "Desire is the starting point of all achievement. Weak desires bring weak results. A burning desire backed by faith knows no such word as impossible.",
+    category: "Philosophy",
+    source: "Napoleon Hill - Think and Grow Rich"
+  },
+  {
+    title: "Faith Through Auto-Suggestion",
+    content: "Faith is the head chemist of the mind. When faith is blended with thought, the subconscious mind instantly picks up the vibration and translates it into its spiritual equivalent.",
+    category: "Philosophy",
+    source: "Napoleon Hill - Think and Grow Rich"
+  },
+  {
+    title: "Specialized Knowledge",
+    content: "General knowledge is of little use in the accumulation of wealth. Knowledge must be organized and intelligently directed through practical plans of action toward a definite end.",
+    category: "Philosophy",
+    source: "Napoleon Hill - Think and Grow Rich"
+  },
+  {
+    title: "The Workshop of Imagination",
+    content: "Imagination is the workshop where all plans are created. The impulse, the desire, is given shape, form, and action through the faculty of imagination.",
+    category: "Philosophy",
+    source: "Napoleon Hill - Think and Grow Rich"
+  },
+  {
+    title: "Organized Planning",
+    content: "Everything you create begins with thought. Thought impulses are organized into plans. Plans must be put into action to achieve any aim. Reduce your desire to its practical equivalent through definite plans.",
+    category: "Philosophy",
+    source: "Napoleon Hill - Think and Grow Rich"
+  },
+  {
+    title: "The Mastery of Procrastination",
+    content: "The world makes way for the person who knows where they are going. Procrastination is the opposite of decision. Analyze yourself and you will discover that indecision is the enemy of achievement.",
+    category: "Philosophy",
+    source: "Napoleon Hill - Think and Grow Rich"
+  },
+  {
+    title: "Persistence Wins",
+    content: "Persistence is to character what carbon is to steel. Lack of persistence is one of the major causes of failure. The basis of persistence is the power of will combined with desire.",
+    category: "Philosophy",
+    source: "Napoleon Hill - Think and Grow Rich"
+  },
+  {
+    title: "The Master Mind Principle",
+    content: "No two minds ever come together without creating a third, invisible, intangible force which may be likened to a third mind. Surround yourself with a group whose cooperation you need to achieve your goals.",
+    category: "Philosophy",
+    source: "Napoleon Hill - Think and Grow Rich"
+  },
+  {
+    title: "Transmute Your Energy",
+    content: "The emotion of desire is transformed into a state of mind that enables one to be lifted above ordinary circumstances. Channel your strongest emotions toward achievement of your purpose.",
+    category: "Philosophy",
+    source: "Napoleon Hill - Think and Grow Rich"
+  },
+  {
+    title: "The Subconscious Mind",
+    content: "The subconscious mind works day and night. Through autosuggestion, you may voluntarily plant in your subconscious any plan, thought, or purpose you wish to translate into its physical equivalent.",
+    category: "Philosophy",
+    source: "Napoleon Hill - Think and Grow Rich"
+  },
+  {
+    title: "Thoughts Are Things",
+    content: "Every human being has the ability to completely control their own mind. With this control comes the power to shape your own destiny. Your thoughts materialize into reality.",
+    category: "Philosophy",
+    source: "Napoleon Hill - Think and Grow Rich"
+  },
+  {
+    title: "Defeat Temporary Setback",
+    content: "Every adversity carries with it the seed of an equivalent or greater benefit. When defeat comes, accept it as a signal that your plans are not sound, rebuild those plans, and set sail once more.",
+    category: "Philosophy",
+    source: "Napoleon Hill - Think and Grow Rich"
+  },
+  {
+    title: "Sixth Sense Wisdom",
+    content: "The sixth sense is that portion of the subconscious mind referred to as creative imagination. It is the point at which the finite mind of man contacts infinite intelligence.",
+    category: "Philosophy",
+    source: "Napoleon Hill - Think and Grow Rich"
+  },
+  {
+    title: "Remove Negative Influences",
+    content: "Your mind is your spiritual estate. Protect and use it with care. Negative influences include people who discourage you, doubt your abilities, or drain your energy. Guard your mind against them.",
+    category: "Philosophy",
+    source: "Napoleon Hill - Think and Grow Rich"
   }
 ];
 

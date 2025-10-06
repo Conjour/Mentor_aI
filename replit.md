@@ -7,6 +7,7 @@ WellPath is a comprehensive personal wellness and development application that c
 ## Recent Changes
 
 **October 6, 2025**
+- Added 15 philosophical tips from "Think and Grow Rich" by Napoleon Hill to the Tips page
 - Fixed Messari API integration by updating base URL from `api.messari.io` to `data.messari.io`
 - Added proper field parameters for crypto market data retrieval
 - Enhanced error logging for Messari API calls
