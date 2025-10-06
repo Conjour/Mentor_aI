@@ -20,21 +20,8 @@ import Profile from "@/pages/Profile";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 
-function ProtectedRoute({ component: Component, ...rest }: any) {
-  const { user, isLoading } = useAuth();
 
-  if (isLoading) {
-    return <div className="flex items-center justify-center h-screen">Loading...</div>;
-  }
-
-  if (!user) {
-    return <Redirect to="/login" />;
-  }
-
-  return <Component {...rest} />;
-}
-
-function PublicRoute({ component: Component, ...rest }: any) {
+function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
@@ -45,23 +32,59 @@ function PublicRoute({ component: Component, ...rest }: any) {
     return <Redirect to="/" />;
   }
 
-  return <Component {...rest} />;
+  return <Component />;
+}
+
+function ProtectedRouteWrapper({ component: Component }: { component: React.ComponentType }) {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center h-screen">Loading...</div>;
+  }
+
+  if (!user) {
+    return <Redirect to="/login" />;
+  }
+
+  return <Component />;
 }
 
 function Router() {
   return (
     <Switch>
-      <Route path="/login" component={() => <PublicRoute component={Login} />} />
-      <Route path="/register" component={() => <PublicRoute component={Register} />} />
-      <Route path="/" component={() => <ProtectedRoute component={Dashboard} />} />
-      <Route path="/nutrition" component={() => <ProtectedRoute component={Nutrition} />} />
-      <Route path="/track" component={() => <ProtectedRoute component={Track} />} />
-      <Route path="/challenges" component={() => <ProtectedRoute component={Challenges} />} />
-      <Route path="/planner" component={() => <ProtectedRoute component={Planner} />} />
-      <Route path="/markets" component={() => <ProtectedRoute component={Markets} />} />
-      <Route path="/tips" component={() => <ProtectedRoute component={Tips} />} />
-      <Route path="/reflection" component={() => <ProtectedRoute component={Reflection} />} />
-      <Route path="/profile" component={() => <ProtectedRoute component={Profile} />} />
+      <Route path="/login">
+        <PublicRouteWrapper component={Login} />
+      </Route>
+      <Route path="/register">
+        <PublicRouteWrapper component={Register} />
+      </Route>
+      <Route path="/">
+        <ProtectedRouteWrapper component={Dashboard} />
+      </Route>
+      <Route path="/nutrition">
+        <ProtectedRouteWrapper component={Nutrition} />
+      </Route>
+      <Route path="/track">
+        <ProtectedRouteWrapper component={Track} />
+      </Route>
+      <Route path="/challenges">
+        <ProtectedRouteWrapper component={Challenges} />
+      </Route>
+      <Route path="/planner">
+        <ProtectedRouteWrapper component={Planner} />
+      </Route>
+      <Route path="/markets">
+        <ProtectedRouteWrapper component={Markets} />
+      </Route>
+      <Route path="/tips">
+        <ProtectedRouteWrapper component={Tips} />
+      </Route>
+      <Route path="/reflection">
+        <ProtectedRouteWrapper component={Reflection} />
+      </Route>
+      <Route path="/profile">
+        <ProtectedRouteWrapper component={Profile} />
+      </Route>
     </Switch>
   );
 }
