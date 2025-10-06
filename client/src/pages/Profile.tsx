@@ -4,9 +4,101 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { RewardBadge } from "@/components/RewardBadge";
 import { ProgressChart } from "@/components/ProgressChart";
-import { Flame, Trophy, Target, Star, Settings, LogOut } from "lucide-react";
+import { Flame, Trophy, Target, Star, LogOut, Edit } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertHealthMetricsSchema, type HealthMetrics, type UserStats, type Achievement } from "@shared/schema";
+import { z } from "zod";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+
+const healthMetricsFormSchema = insertHealthMetricsSchema.extend({
+  age: z.coerce.number().min(13).max(120),
+  weight: z.coerce.number().min(50).max(500),
+  height: z.coerce.number().min(36).max(96),
+  goalWeight: z.coerce.number().min(50).max(500).optional(),
+  dailyCalorieGoal: z.coerce.number().min(1000).max(5000).optional(),
+  proteinTarget: z.coerce.number().min(20).max(500).optional(),
+  budget: z.coerce.number().min(1).max(1000).optional(),
+});
+
+type HealthMetricsForm = z.infer<typeof healthMetricsFormSchema>;
 
 export default function Profile() {
+  const { user, logout } = useAuth();
+  const { toast } = useToast();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const { data: healthMetrics, isLoading: metricsLoading } = useQuery<HealthMetrics | null>({
+    queryKey: ['/api/users', user?.id, 'health-metrics'],
+    enabled: !!user?.id,
+  });
+
+  const { data: stats } = useQuery<UserStats>({
+    queryKey: ['/api/users', user?.id, 'stats'],
+    enabled: !!user?.id,
+  });
+
+  const { data: achievements = [] } = useQuery<Achievement[]>({
+    queryKey: ['/api/users', user?.id, 'achievements'],
+    enabled: !!user?.id,
+  });
+
+  const form = useForm<HealthMetricsForm>({
+    resolver: zodResolver(healthMetricsFormSchema),
+    defaultValues: {
+      userId: user?.id || '',
+      age: healthMetrics?.age ?? 25,
+      weight: healthMetrics?.weight ?? 150,
+      height: healthMetrics?.height ?? 68,
+      goalWeight: healthMetrics?.goalWeight ?? 145,
+      dailyCalorieGoal: healthMetrics?.dailyCalorieGoal ?? 2000,
+      proteinTarget: healthMetrics?.proteinTarget ?? 150,
+      goal: healthMetrics?.goal ?? 'general wellness',
+      dietaryRestrictions: healthMetrics?.dietaryRestrictions ?? [],
+      healthConditions: healthMetrics?.healthConditions ?? [],
+      budget: healthMetrics?.budget ?? 50,
+      location: healthMetrics?.location ?? 'United States',
+      educationLevel: healthMetrics?.educationLevel ?? 'college',
+    },
+  });
+
+  const updateMetricsMutation = useMutation({
+    mutationFn: async (data: HealthMetricsForm) => {
+      return apiRequest('PUT', `/api/users/${user?.id}/health-metrics`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'health-metrics'] });
+      toast({
+        title: "Success",
+        description: "Health metrics updated successfully",
+      });
+      setIsDialogOpen(false);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update health metrics",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleLogout = async () => {
+    await logout();
+  };
+
+  const onSubmit = (data: HealthMetricsForm) => {
+    updateMetricsMutation.mutate(data);
+  };
+
   const progressData = [
     { day: 'Mon', effort: 60, outcome: 45 },
     { day: 'Tue', effort: 70, outcome: 55 },
@@ -16,6 +108,9 @@ export default function Profile() {
     { day: 'Sat', effort: 95, outcome: 90 },
     { day: 'Sun', effort: 100, outcome: 95 },
   ];
+
+  const userInitials = user?.username?.substring(0, 2).toUpperCase() || 'U';
+  const memberSince = 'Recently';
 
   return (
     <div className="space-y-6">
@@ -28,23 +123,20 @@ export default function Profile() {
         <div className="flex items-start gap-6 flex-wrap">
           <Avatar className="h-24 w-24">
             <AvatarFallback className="text-2xl bg-gradient-to-br from-primary to-chart-2 text-white">
-              JD
+              {userInitials}
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
-            <h2 className="text-2xl font-semibold">John Doe</h2>
-            <p className="text-muted-foreground">Member since January 2025</p>
+            <h2 className="text-2xl font-semibold">{user?.username}</h2>
+            <p className="text-muted-foreground">Member since {memberSince}</p>
             <div className="flex gap-2 mt-3 flex-wrap">
-              <Badge className="bg-chart-1 text-white">Level 12</Badge>
-              <Badge variant="outline">12-day streak</Badge>
-              <Badge variant="outline">42 challenges completed</Badge>
+              <Badge className="bg-chart-1 text-white">Level {stats?.level || 1}</Badge>
+              <Badge variant="outline">{stats?.currentStreak || 0}-day streak</Badge>
+              <Badge variant="outline">{stats?.totalChallenges || 0} challenges completed</Badge>
             </div>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="icon" data-testid="button-settings">
-              <Settings className="h-4 w-4" />
-            </Button>
-            <Button variant="outline" size="icon" data-testid="button-logout">
+            <Button variant="outline" size="icon" onClick={handleLogout} data-testid="button-logout">
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
@@ -55,30 +147,24 @@ export default function Profile() {
         <Card className="p-6">
           <h3 className="font-semibold mb-4">Achievements</h3>
           <div className="grid grid-cols-2 gap-4">
-            <RewardBadge
-              icon={Flame}
-              name="Week Warrior"
-              description="7-day streak"
-              unlocked={true}
-            />
-            <RewardBadge
-              icon={Trophy}
-              name="Challenge Master"
-              description="10 challenges"
-              unlocked={true}
-            />
-            <RewardBadge
-              icon={Target}
-              name="Goal Crusher"
-              description="Hit all goals"
-              unlocked={false}
-            />
-            <RewardBadge
-              icon={Star}
-              name="Consistency King"
-              description="30-day streak"
-              unlocked={false}
-            />
+            {achievements.length > 0 ? (
+              achievements.map((achievement) => (
+                <RewardBadge
+                  key={achievement.id}
+                  icon={achievement.icon === 'flame' ? Flame : achievement.icon === 'trophy' ? Trophy : achievement.icon === 'target' ? Target : Star}
+                  name={achievement.name}
+                  description={achievement.description}
+                  unlocked={achievement.unlocked || false}
+                />
+              ))
+            ) : (
+              <>
+                <RewardBadge icon={Flame} name="Week Warrior" description="7-day streak" unlocked={false} />
+                <RewardBadge icon={Trophy} name="Challenge Master" description="10 challenges" unlocked={false} />
+                <RewardBadge icon={Target} name="Goal Crusher" description="Hit all goals" unlocked={false} />
+                <RewardBadge icon={Star} name="Consistency King" description="30-day streak" unlocked={false} />
+              </>
+            )}
           </div>
         </Card>
 
@@ -87,23 +173,23 @@ export default function Profile() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Total Challenges</span>
-              <span className="font-mono font-semibold text-lg">42</span>
+              <span className="font-mono font-semibold text-lg">{stats?.totalChallenges || 0}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Current Streak</span>
-              <span className="font-mono font-semibold text-lg">12 days</span>
+              <span className="font-mono font-semibold text-lg">{stats?.currentStreak || 0} days</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Total Meals Logged</span>
-              <span className="font-mono font-semibold text-lg">156</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Nutrition Plans Generated</span>
-              <span className="font-mono font-semibold text-lg">8</span>
+              <span className="font-mono font-semibold text-lg">{stats?.totalMeals || 0}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Reflections Completed</span>
-              <span className="font-mono font-semibold text-lg">12</span>
+              <span className="font-mono font-semibold text-lg">{stats?.totalReflections || 0}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">WellPath Currency</span>
+              <span className="font-mono font-semibold text-lg text-primary">{stats?.currency || 0}</span>
             </div>
           </div>
         </Card>
@@ -112,28 +198,212 @@ export default function Profile() {
       <ProgressChart title="Dedication Survey: Effort vs Outcome" data={progressData} />
 
       <Card className="p-6">
-        <h3 className="font-semibold mb-4">Health Metrics</h3>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <p className="text-sm text-muted-foreground mb-1">Current Weight</p>
-            <p className="font-mono font-semibold text-xl">175 lbs</p>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground mb-1">Goal Weight</p>
-            <p className="font-mono font-semibold text-xl">165 lbs</p>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground mb-1">Daily Calorie Goal</p>
-            <p className="font-mono font-semibold text-xl">2,000</p>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground mb-1">Protein Target</p>
-            <p className="font-mono font-semibold text-xl">150g</p>
-          </div>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-semibold">Health Metrics</h3>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" data-testid="button-update-metrics">
+                <Edit className="h-4 w-4 mr-2" />
+                {healthMetrics ? 'Update' : 'Set Up'} Metrics
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Health Metrics</DialogTitle>
+                <DialogDescription>
+                  Update your health information to get personalized nutrition plans
+                </DialogDescription>
+              </DialogHeader>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FormField
+                      control={form.control}
+                      name="age"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Age</FormLabel>
+                          <FormControl>
+                            <Input type="number" {...field} data-testid="input-age" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="weight"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Current Weight (lbs)</FormLabel>
+                          <FormControl>
+                            <Input type="number" {...field} data-testid="input-weight" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="height"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Height (inches)</FormLabel>
+                          <FormControl>
+                            <Input type="number" {...field} data-testid="input-height" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="goalWeight"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Goal Weight (lbs)</FormLabel>
+                          <FormControl>
+                            <Input type="number" {...field} data-testid="input-goal-weight" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="dailyCalorieGoal"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Daily Calorie Goal</FormLabel>
+                          <FormControl>
+                            <Input type="number" {...field} data-testid="input-calorie-goal" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="proteinTarget"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Protein Target (g)</FormLabel>
+                          <FormControl>
+                            <Input type="number" {...field} data-testid="input-protein-target" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="goal"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Wellness Goal</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value || 'general wellness'}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-goal">
+                                <SelectValue placeholder="Select a goal" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="weight loss">Weight Loss</SelectItem>
+                              <SelectItem value="muscle gain">Muscle Gain</SelectItem>
+                              <SelectItem value="general wellness">General Wellness</SelectItem>
+                              <SelectItem value="athletic performance">Athletic Performance</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="budget"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Daily Food Budget ($)</FormLabel>
+                          <FormControl>
+                            <Input type="number" {...field} data-testid="input-budget" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="location"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Location</FormLabel>
+                          <FormControl>
+                            <Input {...field} value={field.value || ''} placeholder="City, Country" data-testid="input-location" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="educationLevel"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Education Level</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value || 'college'}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-education">
+                                <SelectValue placeholder="Select level" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="high school">High School</SelectItem>
+                              <SelectItem value="college">College</SelectItem>
+                              <SelectItem value="graduate">Graduate</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2 pt-4">
+                    <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" disabled={updateMetricsMutation.isPending} data-testid="button-save-metrics">
+                      {updateMetricsMutation.isPending ? 'Saving...' : 'Save Metrics'}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
         </div>
-        <Button variant="outline" className="mt-6" data-testid="button-update-metrics">
-          Update Metrics
-        </Button>
+        {metricsLoading ? (
+          <p className="text-muted-foreground">Loading...</p>
+        ) : healthMetrics ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Current Weight</p>
+              <p className="font-mono font-semibold text-xl">{healthMetrics.weight} lbs</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Goal Weight</p>
+              <p className="font-mono font-semibold text-xl">{healthMetrics.goalWeight || 'Not set'} lbs</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Daily Calorie Goal</p>
+              <p className="font-mono font-semibold text-xl">{healthMetrics.dailyCalorieGoal || 2000}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Protein Target</p>
+              <p className="font-mono font-semibold text-xl">{healthMetrics.proteinTarget || 150}g</p>
+            </div>
+          </div>
+        ) : (
+          <p className="text-muted-foreground">No health metrics set. Click 'Set Up Metrics' to get started.</p>
+        )}
       </Card>
     </div>
   );
