@@ -2,11 +2,16 @@
 
 ## Overview
 
-WellPath is a comprehensive personal wellness and development application that combines nutrition tracking, habit building, personal growth through AI-powered insights, and cryptocurrency market tracking. The application helps users track their health metrics, plan meals within their budget, complete daily challenges, monitor crypto markets with price alerts, and reflect on their wellness journey. Built as a full-stack web application with a focus on mobile-first design and motivational aesthetics.
+WellPath is a comprehensive personal wellness and development application that combines nutrition tracking, habit building, personal growth through AI-powered insights, cryptocurrency market tracking, and an AI nutritionist chat feature. The application helps users track their health metrics, plan meals within their budget, complete daily challenges, monitor crypto markets with price alerts, receive personalized nutrition guidance through conversational AI, and reflect on their wellness journey. Built as a full-stack web application with a focus on mobile-first design and motivational aesthetics.
 
 ## Recent Changes
 
 **October 6, 2025**
+- Implemented AI nutritionist chat feature with conversation management and OpenAI integration
+- Added database schema for nutritionist conversations and messages with proper relationships
+- Built backend API routes with conversation ownership validation for security
+- Created NutritionistChat frontend page with two-column layout (conversations list + chat interface)
+- AI context includes user health metrics, recent food logs, and current nutrition plans for personalized advice
 - Added 15 philosophical tips from "Think and Grow Rich" by Napoleon Hill to the Tips page
 - Fixed Messari API integration by updating base URL from `api.messari.io` to `data.messari.io`
 - Added proper field parameters for crypto market data retrieval
@@ -79,6 +84,7 @@ Preferred communication style: Simple, everyday language.
   - Reflections for weekly self-assessment
   - User stats and achievements for gamification
   - Water intake tracking
+  - AI nutritionist conversations and messages
 
 **Data Access Layer**
 - Storage interface pattern (IStorage) for abstraction
@@ -99,9 +105,14 @@ Preferred communication style: Simple, everyday language.
 ### External Dependencies
 
 **AI Integration**
-- OpenAI API for generating personalized nutrition plans
+- OpenAI API (GPT-4o-mini) for generating personalized nutrition plans
 - AI-powered meal recommendations based on user metrics, location, and budget
 - Context-aware suggestions using health conditions and dietary restrictions
+- AI nutritionist chat feature for conversational nutrition guidance
+  - Real-time chat interface with message history
+  - Context includes user health metrics, recent food logs, and nutrition plans
+  - Conversation management with create, list, and delete operations
+  - Database tables: nutritionist_conversations, nutritionist_messages
 
 **Third-Party Services**
 - Google Fonts CDN for custom typography (Inter, Manrope, JetBrains Mono)
