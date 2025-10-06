@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -435,6 +435,122 @@ Return the response as a JSON object with this structure:
         challenges: challenges.length ? Math.round((completedChallenges / challenges.length) * 100) : 0,
       }
     });
+  });
+
+  // Messari API proxy routes
+  app.get("/api/markets/assets", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const response = await fetch('https://api.messari.io/api/v1/assets', {
+        headers: {
+          'x-messari-api-key': process.env.MESSARI_API_KEY || ''
+        }
+      });
+      
+      if (!response.ok) {
+        return res.status(response.status).json({ error: 'Failed to fetch assets' });
+      }
+      
+      const data = await response.json();
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch market data' });
+    }
+  });
+
+  app.get("/api/markets/assets/:assetId", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const response = await fetch(`https://api.messari.io/api/v1/assets/${req.params.assetId}/metrics`, {
+        headers: {
+          'x-messari-api-key': process.env.MESSARI_API_KEY || ''
+        }
+      });
+      
+      if (!response.ok) {
+        return res.status(response.status).json({ error: 'Failed to fetch asset metrics' });
+      }
+      
+      const data = await response.json();
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch asset data' });
+    }
+  });
+
+  app.get("/api/markets/news", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const response = await fetch('https://api.messari.io/api/v1/news', {
+        headers: {
+          'x-messari-api-key': process.env.MESSARI_API_KEY || ''
+        }
+      });
+      
+      if (!response.ok) {
+        return res.status(response.status).json({ error: 'Failed to fetch news' });
+      }
+      
+      const data = await response.json();
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch news' });
+    }
+  });
+
+  // Price Alerts routes
+  app.get("/api/users/:userId/price-alerts", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const alerts = await storage.getPriceAlerts(req.params.userId);
+    res.json(alerts);
+  });
+
+  app.post("/api/users/:userId/price-alerts", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertPriceAlertSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const alert = await storage.createPriceAlert(data);
+      res.json(alert);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.delete("/api/users/:userId/price-alerts/:id", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    await storage.deletePriceAlert(req.params.id, req.params.userId);
+    res.json({ success: true });
+  });
+
+  app.patch("/api/users/:userId/price-alerts/:id", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { isActive } = z.object({ isActive: z.boolean() }).parse(req.body);
+      const alert = await storage.updatePriceAlertStatus(req.params.id, req.params.userId, isActive);
+      res.json(alert);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  // Favorite Assets routes
+  app.get("/api/users/:userId/favorite-assets", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const favorites = await storage.getFavoriteAssets(req.params.userId);
+    res.json(favorites);
+  });
+
+  app.post("/api/users/:userId/favorite-assets", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertFavoriteAssetSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const favorite = await storage.addFavoriteAsset(data);
+      res.json(favorite);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.delete("/api/users/:userId/favorite-assets/:id", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    await storage.removeFavoriteAsset(req.params.id, req.params.userId);
+    res.json({ success: true });
   });
 
   const httpServer = createServer(app);

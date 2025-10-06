@@ -129,6 +129,31 @@ export const waterLogs = pgTable("water_logs", {
   uniqueUserDate: sql`UNIQUE (user_id, date)`,
 }));
 
+export const priceAlerts = pgTable("price_alerts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  assetId: text("asset_id").notNull(),
+  assetSymbol: text("asset_symbol").notNull(),
+  assetName: text("asset_name").notNull(),
+  targetPrice: integer("target_price").notNull(),
+  condition: text("condition").notNull(),
+  isActive: boolean("is_active").default(true),
+  triggered: boolean("triggered").default(false),
+  triggeredAt: timestamp("triggered_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const favoriteAssets = pgTable("favorite_assets", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  assetId: text("asset_id").notNull(),
+  assetSymbol: text("asset_symbol").notNull(),
+  assetName: text("asset_name").notNull(),
+  addedAt: timestamp("added_at").defaultNow(),
+}, (table) => ({
+  uniqueUserAsset: sql`UNIQUE (user_id, asset_id)`,
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -175,6 +200,18 @@ export const insertWaterLogSchema = createInsertSchema(waterLogs).omit({
   loggedAt: true,
 });
 
+export const insertPriceAlertSchema = createInsertSchema(priceAlerts).omit({
+  id: true,
+  triggered: true,
+  triggeredAt: true,
+  createdAt: true,
+});
+
+export const insertFavoriteAssetSchema = createInsertSchema(favoriteAssets).omit({
+  id: true,
+  addedAt: true,
+});
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -202,6 +239,12 @@ export type Reflection = typeof reflections.$inferSelect;
 
 export type InsertWaterLog = z.infer<typeof insertWaterLogSchema>;
 export type WaterLog = typeof waterLogs.$inferSelect;
+
+export type InsertPriceAlert = z.infer<typeof insertPriceAlertSchema>;
+export type PriceAlert = typeof priceAlerts.$inferSelect;
+
+export type InsertFavoriteAsset = z.infer<typeof insertFavoriteAssetSchema>;
+export type FavoriteAsset = typeof favoriteAssets.$inferSelect;
 
 export type UserStats = typeof userStats.$inferSelect;
 export type Achievement = typeof achievements.$inferSelect;

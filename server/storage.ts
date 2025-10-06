@@ -2,11 +2,13 @@ import { db } from "./db";
 import { 
   users, healthMetrics, nutritionPlans, foodLogs, supplementLogs, 
   challenges, tasks, reflections, userStats, achievements, waterLogs,
+  priceAlerts, favoriteAssets,
   type User, type InsertUser, type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
   type SupplementLog, type InsertSupplementLog, type Challenge, type InsertChallenge,
   type Task, type InsertTask, type Reflection, type InsertReflection,
-  type UserStats, type Achievement, type WaterLog, type InsertWaterLog
+  type UserStats, type Achievement, type WaterLog, type InsertWaterLog,
+  type PriceAlert, type InsertPriceAlert, type FavoriteAsset, type InsertFavoriteAsset
 } from "@shared/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -65,6 +67,17 @@ export interface IStorage {
   // Water Logs
   getWaterLog(userId: string, date: string): Promise<WaterLog | undefined>;
   updateWaterLog(userId: string, date: string, cups: number): Promise<WaterLog>;
+  
+  // Price Alerts
+  getPriceAlerts(userId: string): Promise<PriceAlert[]>;
+  createPriceAlert(alert: InsertPriceAlert): Promise<PriceAlert>;
+  deletePriceAlert(id: string, userId: string): Promise<void>;
+  updatePriceAlertStatus(id: string, userId: string, isActive: boolean): Promise<PriceAlert>;
+  
+  // Favorite Assets
+  getFavoriteAssets(userId: string): Promise<FavoriteAsset[]>;
+  addFavoriteAsset(favorite: InsertFavoriteAsset): Promise<FavoriteAsset>;
+  removeFavoriteAsset(id: string, userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -350,6 +363,45 @@ export class DatabaseStorage implements IStorage {
     
     const [created] = await db.insert(waterLogs).values({ userId, date, cups }).returning();
     return created;
+  }
+
+  async getPriceAlerts(userId: string): Promise<PriceAlert[]> {
+    return db.select().from(priceAlerts)
+      .where(eq(priceAlerts.userId, userId))
+      .orderBy(desc(priceAlerts.createdAt));
+  }
+
+  async createPriceAlert(alert: InsertPriceAlert): Promise<PriceAlert> {
+    const [created] = await db.insert(priceAlerts).values(alert).returning();
+    return created;
+  }
+
+  async deletePriceAlert(id: string, userId: string): Promise<void> {
+    await db.delete(priceAlerts).where(and(eq(priceAlerts.id, id), eq(priceAlerts.userId, userId)));
+  }
+
+  async updatePriceAlertStatus(id: string, userId: string, isActive: boolean): Promise<PriceAlert> {
+    const [updated] = await db
+      .update(priceAlerts)
+      .set({ isActive })
+      .where(and(eq(priceAlerts.id, id), eq(priceAlerts.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async getFavoriteAssets(userId: string): Promise<FavoriteAsset[]> {
+    return db.select().from(favoriteAssets)
+      .where(eq(favoriteAssets.userId, userId))
+      .orderBy(desc(favoriteAssets.addedAt));
+  }
+
+  async addFavoriteAsset(favorite: InsertFavoriteAsset): Promise<FavoriteAsset> {
+    const [created] = await db.insert(favoriteAssets).values(favorite).returning();
+    return created;
+  }
+
+  async removeFavoriteAsset(id: string, userId: string): Promise<void> {
+    await db.delete(favoriteAssets).where(and(eq(favoriteAssets.id, id), eq(favoriteAssets.userId, userId)));
   }
 }
 
