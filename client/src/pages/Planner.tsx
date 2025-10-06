@@ -75,6 +75,26 @@ export default function Planner() {
     },
   });
 
+  const deleteTaskMutation = useMutation({
+    mutationFn: async (taskId: string) => {
+      return apiRequest('DELETE', `/api/users/${user?.id}/tasks/${taskId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'tasks'] });
+      toast({
+        title: "Task deleted",
+        description: "Your task has been removed from the planner.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete task",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleCreateTask = () => {
     if (!newTask.title) {
       toast({
@@ -89,6 +109,10 @@ export default function Planner() {
 
   const handleToggleTask = (taskId: string, completed: boolean) => {
     updateTaskMutation.mutate({ id: taskId, completed });
+  };
+
+  const handleDeleteTask = (taskId: string) => {
+    deleteTaskMutation.mutate(taskId);
   };
 
   const highPriorityTasks = tasks.filter(t => t.priority === "high" && !t.completed);
@@ -131,6 +155,7 @@ export default function Planner() {
                     timeBlock={task.timeBlock || undefined}
                     completed={false}
                     onToggle={(completed) => handleToggleTask(task.id, completed)}
+                    onDelete={() => handleDeleteTask(task.id)}
                   />
                 ))}
               </div>
@@ -153,6 +178,7 @@ export default function Planner() {
                     timeBlock={task.timeBlock || undefined}
                     completed={false}
                     onToggle={(completed) => handleToggleTask(task.id, completed)}
+                    onDelete={() => handleDeleteTask(task.id)}
                   />
                 ))}
               </div>
@@ -175,6 +201,7 @@ export default function Planner() {
                     timeBlock={task.timeBlock || undefined}
                     completed={false}
                     onToggle={(completed) => handleToggleTask(task.id, completed)}
+                    onDelete={() => handleDeleteTask(task.id)}
                   />
                 ))}
               </div>
@@ -197,6 +224,7 @@ export default function Planner() {
                     timeBlock={task.timeBlock || undefined}
                     completed={true}
                     onToggle={(completed) => handleToggleTask(task.id, completed)}
+                    onDelete={() => handleDeleteTask(task.id)}
                   />
                 ))}
               </div>

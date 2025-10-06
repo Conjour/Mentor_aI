@@ -1,6 +1,7 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Clock, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 interface TaskItemProps {
@@ -9,6 +10,7 @@ interface TaskItemProps {
   timeBlock?: string;
   completed?: boolean;
   onToggle?: (completed: boolean) => void;
+  onDelete?: () => void;
 }
 
 const priorityColors = {
@@ -22,7 +24,8 @@ export function TaskItem({
   priority, 
   timeBlock, 
   completed: initialCompleted = false,
-  onToggle 
+  onToggle,
+  onDelete
 }: TaskItemProps) {
   const [completed, setCompleted] = useState(initialCompleted);
 
@@ -58,6 +61,17 @@ export function TaskItem({
           )}
         </div>
       </div>
+      {onDelete && (
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onDelete}
+          data-testid={`button-delete-task-${title.toLowerCase().replace(/\s+/g, '-')}`}
+          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      )}
     </div>
   );
 }
