@@ -4,6 +4,14 @@
 
 WellPath is a comprehensive personal wellness and development application that combines nutrition tracking, habit building, personal growth through AI-powered insights, and cryptocurrency market tracking. The application helps users track their health metrics, plan meals within their budget, complete daily challenges, monitor crypto markets with price alerts, and reflect on their wellness journey. Built as a full-stack web application with a focus on mobile-first design and motivational aesthetics.
 
+## Recent Changes
+
+**October 6, 2025**
+- Fixed Messari API integration by updating base URL from `api.messari.io` to `data.messari.io`
+- Added proper field parameters for crypto market data retrieval
+- Enhanced error logging for Messari API calls
+- Updated browserslist database to latest version
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
@@ -78,12 +86,14 @@ Preferred communication style: Simple, everyday language.
 - Date-based queries for daily tracking features
 
 **Crypto Market Integration**
-- Messari API integration for real-time crypto market data
+- Messari API integration (https://data.messari.io) for real-time crypto market data
+- Fetches top 100 assets with market metrics (price, volume, market cap, 24h changes)
 - Backend proxy routes to keep API keys secure
 - Price alerts with user-configurable conditions (above/below target price)
 - Favorite assets tracking for quick access
 - Live news feed from crypto markets
 - Database tables: priceAlerts, favoriteAssets
+- Auto-refresh: assets every 60 seconds, news every 5 minutes
 
 ### External Dependencies
 

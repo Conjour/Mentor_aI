@@ -440,57 +440,85 @@ Return the response as a JSON object with this structure:
   // Messari API proxy routes
   app.get("/api/markets/assets", requireAuth, async (req: AuthRequest, res) => {
     try {
-      const response = await fetch('https://api.messari.io/api/v1/assets', {
-        headers: {
-          'x-messari-api-key': process.env.MESSARI_API_KEY || ''
-        }
+      const headers: Record<string, string> = {};
+      if (process.env.MESSARI_API_KEY) {
+        headers['x-messari-api-key'] = process.env.MESSARI_API_KEY;
+      }
+      
+      const response = await fetch('https://data.messari.io/api/v1/assets?fields=id,symbol,name,slug,metrics/market_data&limit=100', {
+        headers
       });
       
       if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Messari API error:', response.status, errorText);
         return res.status(response.status).json({ error: 'Failed to fetch assets' });
       }
       
       const data = await response.json();
+      
+      if (!data.data || data.data.length === 0) {
+        console.warn('Messari API returned no data');
+      }
+      
       res.json(data);
     } catch (error) {
+      console.error('Error fetching Messari data:', error);
       res.status(500).json({ error: 'Failed to fetch market data' });
     }
   });
 
   app.get("/api/markets/assets/:assetId", requireAuth, async (req: AuthRequest, res) => {
     try {
-      const response = await fetch(`https://api.messari.io/api/v1/assets/${req.params.assetId}/metrics`, {
-        headers: {
-          'x-messari-api-key': process.env.MESSARI_API_KEY || ''
-        }
+      const headers: Record<string, string> = {};
+      if (process.env.MESSARI_API_KEY) {
+        headers['x-messari-api-key'] = process.env.MESSARI_API_KEY;
+      }
+      
+      const response = await fetch(`https://data.messari.io/api/v1/assets/${req.params.assetId}/metrics`, {
+        headers
       });
       
       if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Messari Asset API error:', response.status, errorText);
         return res.status(response.status).json({ error: 'Failed to fetch asset metrics' });
       }
       
       const data = await response.json();
       res.json(data);
     } catch (error) {
+      console.error('Error fetching Messari asset data:', error);
       res.status(500).json({ error: 'Failed to fetch asset data' });
     }
   });
 
   app.get("/api/markets/news", requireAuth, async (req: AuthRequest, res) => {
     try {
-      const response = await fetch('https://api.messari.io/api/v1/news', {
-        headers: {
-          'x-messari-api-key': process.env.MESSARI_API_KEY || ''
-        }
+      const headers: Record<string, string> = {};
+      if (process.env.MESSARI_API_KEY) {
+        headers['x-messari-api-key'] = process.env.MESSARI_API_KEY;
+      }
+      
+      const response = await fetch('https://data.messari.io/api/v1/news?fields=id,title,content,url,published_at,references', {
+        headers
       });
       
       if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Messari News API error:', response.status, errorText);
         return res.status(response.status).json({ error: 'Failed to fetch news' });
       }
       
       const data = await response.json();
+      
+      if (!data.data || data.data.length === 0) {
+        console.warn('Messari News API returned no data');
+      }
+      
       res.json(data);
     } catch (error) {
+      console.error('Error fetching Messari news:', error);
       res.status(500).json({ error: 'Failed to fetch news' });
     }
   });
