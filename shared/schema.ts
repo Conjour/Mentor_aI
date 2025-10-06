@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, boolean, jsonb, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -7,12 +7,201 @@ export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const healthMetrics = pgTable("health_metrics", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  age: integer("age"),
+  weight: integer("weight"),
+  height: integer("height"),
+  goalWeight: integer("goal_weight"),
+  dailyCalorieGoal: integer("daily_calorie_goal"),
+  proteinTarget: integer("protein_target"),
+  goal: text("goal"),
+  dietaryRestrictions: text("dietary_restrictions").array(),
+  healthConditions: text("health_conditions").array(),
+  budget: integer("budget"),
+  location: text("location"),
+  educationLevel: text("education_level"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const nutritionPlans = pgTable("nutrition_plans", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  meals: jsonb("meals").notNull(),
+  totalCalories: integer("total_calories"),
+  totalCost: integer("total_cost"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const foodLogs = pgTable("food_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  calories: integer("calories").notNull(),
+  protein: integer("protein"),
+  carbs: integer("carbs"),
+  fat: integer("fat"),
+  imageUrl: text("image_url"),
+  loggedAt: timestamp("logged_at").defaultNow(),
+  date: date("date").notNull(),
+});
+
+export const supplementLogs = pgTable("supplement_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  amount: integer("amount").notNull(),
+  unit: text("unit").notNull(),
+  dailyGoal: integer("daily_goal").notNull(),
+  timings: text("timings").array(),
+  date: date("date").notNull(),
+  loggedAt: timestamp("logged_at").defaultNow(),
+});
+
+export const challenges = pgTable("challenges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  category: text("category").notNull(),
+  difficulty: text("difficulty").notNull(),
+  completed: boolean("completed").default(false),
+  completedAt: timestamp("completed_at"),
+  date: date("date").notNull(),
+});
+
+export const tasks = pgTable("tasks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  priority: text("priority"),
+  timeBlock: text("time_block"),
+  completed: boolean("completed").default(false),
+  date: date("date").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const reflections = pgTable("reflections", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  weekOf: date("week_of").notNull(),
+  wentWell: text("went_well"),
+  challenges: text("challenges"),
+  learnings: text("learnings"),
+  goals: text("goals"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const userStats = pgTable("user_stats", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }).unique(),
+  currentStreak: integer("current_streak").default(0),
+  longestStreak: integer("longest_streak").default(0),
+  totalChallenges: integer("total_challenges").default(0),
+  totalMeals: integer("total_meals").default(0),
+  totalReflections: integer("total_reflections").default(0),
+  currency: integer("currency").default(0),
+  level: integer("level").default(1),
+  lastActiveDate: date("last_active_date"),
+});
+
+export const achievements = pgTable("achievements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  icon: text("icon").notNull(),
+  unlocked: boolean("unlocked").default(false),
+  unlockedAt: timestamp("unlocked_at"),
+});
+
+export const waterLogs = pgTable("water_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  cups: integer("cups").notNull(),
+  date: date("date").notNull(),
+  loggedAt: timestamp("logged_at").defaultNow(),
+}, (table) => ({
+  uniqueUserDate: sql`UNIQUE (user_id, date)`,
+}));
+
+// Insert schemas
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
 });
 
+export const insertHealthMetricsSchema = createInsertSchema(healthMetrics).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export const insertNutritionPlanSchema = createInsertSchema(nutritionPlans).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertFoodLogSchema = createInsertSchema(foodLogs).omit({
+  id: true,
+  loggedAt: true,
+});
+
+export const insertSupplementLogSchema = createInsertSchema(supplementLogs).omit({
+  id: true,
+  loggedAt: true,
+});
+
+export const insertChallengeSchema = createInsertSchema(challenges).omit({
+  id: true,
+  completedAt: true,
+});
+
+export const insertTaskSchema = createInsertSchema(tasks).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertReflectionSchema = createInsertSchema(reflections).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertWaterLogSchema = createInsertSchema(waterLogs).omit({
+  id: true,
+  loggedAt: true,
+});
+
+// Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+export type InsertHealthMetrics = z.infer<typeof insertHealthMetricsSchema>;
+export type HealthMetrics = typeof healthMetrics.$inferSelect;
+
+export type InsertNutritionPlan = z.infer<typeof insertNutritionPlanSchema>;
+export type NutritionPlan = typeof nutritionPlans.$inferSelect;
+
+export type InsertFoodLog = z.infer<typeof insertFoodLogSchema>;
+export type FoodLog = typeof foodLogs.$inferSelect;
+
+export type InsertSupplementLog = z.infer<typeof insertSupplementLogSchema>;
+export type SupplementLog = typeof supplementLogs.$inferSelect;
+
+export type InsertChallenge = z.infer<typeof insertChallengeSchema>;
+export type Challenge = typeof challenges.$inferSelect;
+
+export type InsertTask = z.infer<typeof insertTaskSchema>;
+export type Task = typeof tasks.$inferSelect;
+
+export type InsertReflection = z.infer<typeof insertReflectionSchema>;
+export type Reflection = typeof reflections.$inferSelect;
+
+export type InsertWaterLog = z.infer<typeof insertWaterLogSchema>;
+export type WaterLog = typeof waterLogs.$inferSelect;
+
+export type UserStats = typeof userStats.$inferSelect;
+export type Achievement = typeof achievements.$inferSelect;

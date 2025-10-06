@@ -1,38 +1,346 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import { 
+  users, healthMetrics, nutritionPlans, foodLogs, supplementLogs, 
+  challenges, tasks, reflections, userStats, achievements, waterLogs,
+  type User, type InsertUser, type HealthMetrics, type InsertHealthMetrics,
+  type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
+  type SupplementLog, type InsertSupplementLog, type Challenge, type InsertChallenge,
+  type Task, type InsertTask, type Reflection, type InsertReflection,
+  type UserStats, type Achievement, type WaterLog, type InsertWaterLog
+} from "@shared/schema";
+import { eq, and, desc, sql } from "drizzle-orm";
 
 export interface IStorage {
+  // Users
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  
+  // Health Metrics
+  getHealthMetrics(userId: string): Promise<HealthMetrics | undefined>;
+  upsertHealthMetrics(metrics: InsertHealthMetrics): Promise<HealthMetrics>;
+  
+  // Nutrition Plans
+  getNutritionPlans(userId: string, limit?: number): Promise<NutritionPlan[]>;
+  createNutritionPlan(plan: InsertNutritionPlan): Promise<NutritionPlan>;
+  
+  // Food Logs
+  getFoodLogs(userId: string, date: string): Promise<FoodLog[]>;
+  createFoodLog(log: InsertFoodLog): Promise<FoodLog>;
+  deleteFoodLog(id: string, userId: string): Promise<void>;
+  
+  // Supplement Logs
+  getSupplementLogs(userId: string, date: string): Promise<SupplementLog[]>;
+  createSupplementLog(log: InsertSupplementLog): Promise<SupplementLog>;
+  updateSupplementLog(id: string, userId: string, amount: number): Promise<SupplementLog>;
+  
+  // Challenges
+  getChallenges(userId: string, date: string): Promise<Challenge[]>;
+  createChallenge(challenge: InsertChallenge): Promise<Challenge>;
+  completeChallenge(id: string, userId: string): Promise<Challenge>;
+  
+  // Tasks
+  getTasks(userId: string, date: string): Promise<Task[]>;
+  createTask(task: InsertTask): Promise<Task>;
+  updateTask(id: string, userId: string, completed: boolean): Promise<Task>;
+  deleteTask(id: string, userId: string): Promise<void>;
+  
+  // Reflections
+  getReflections(userId: string): Promise<Reflection[]>;
+  getReflection(userId: string, weekOf: string): Promise<Reflection | undefined>;
+  createReflection(reflection: InsertReflection): Promise<Reflection>;
+  updateReflection(id: string, userId: string, data: Partial<InsertReflection>): Promise<Reflection>;
+  
+  // User Stats
+  getUserStats(userId: string): Promise<UserStats>;
+  updateUserStats(userId: string, updates: Partial<UserStats>): Promise<UserStats>;
+  updateStreak(userId: string, date: string): Promise<void>;
+  
+  // Achievements
+  getAchievements(userId: string): Promise<Achievement[]>;
+  unlockAchievement(userId: string, name: string): Promise<Achievement>;
+  
+  // Water Logs
+  getWaterLog(userId: string, date: string): Promise<WaterLog | undefined>;
+  updateWaterLog(userId: string, date: string, cups: number): Promise<WaterLog>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(insertUser).returning();
+    
+    await db.insert(userStats).values({ userId: user.id });
+    
+    const defaultAchievements = [
+      { userId: user.id, name: "Week Warrior", description: "7-day streak", icon: "Flame" },
+      { userId: user.id, name: "Challenge Master", description: "10 challenges", icon: "Trophy" },
+      { userId: user.id, name: "Goal Crusher", description: "Hit all goals", icon: "Target" },
+      { userId: user.id, name: "Consistency King", description: "30-day streak", icon: "Star" },
+    ];
+    await db.insert(achievements).values(defaultAchievements);
+    
     return user;
+  }
+
+  async getHealthMetrics(userId: string): Promise<HealthMetrics | undefined> {
+    const [metrics] = await db.select().from(healthMetrics).where(eq(healthMetrics.userId, userId));
+    return metrics;
+  }
+
+  async upsertHealthMetrics(metrics: InsertHealthMetrics): Promise<HealthMetrics> {
+    const existing = await this.getHealthMetrics(metrics.userId);
+    
+    if (existing) {
+      const [updated] = await db
+        .update(healthMetrics)
+        .set({ ...metrics, updatedAt: new Date() })
+        .where(eq(healthMetrics.userId, metrics.userId))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(healthMetrics).values(metrics).returning();
+    return created;
+  }
+
+  async getNutritionPlans(userId: string, limit = 5): Promise<NutritionPlan[]> {
+    return db.select().from(nutritionPlans)
+      .where(eq(nutritionPlans.userId, userId))
+      .orderBy(desc(nutritionPlans.createdAt))
+      .limit(limit);
+  }
+
+  async createNutritionPlan(plan: InsertNutritionPlan): Promise<NutritionPlan> {
+    const [created] = await db.insert(nutritionPlans).values(plan).returning();
+    return created;
+  }
+
+  async getFoodLogs(userId: string, date: string): Promise<FoodLog[]> {
+    return db.select().from(foodLogs)
+      .where(and(eq(foodLogs.userId, userId), eq(foodLogs.date, date)))
+      .orderBy(desc(foodLogs.loggedAt));
+  }
+
+  async createFoodLog(log: InsertFoodLog): Promise<FoodLog> {
+    const [created] = await db.insert(foodLogs).values(log).returning();
+    
+    await db.update(userStats)
+      .set({ totalMeals: sql`${userStats.totalMeals} + 1` })
+      .where(eq(userStats.userId, log.userId));
+    
+    return created;
+  }
+
+  async deleteFoodLog(id: string, userId: string): Promise<void> {
+    await db.delete(foodLogs).where(and(eq(foodLogs.id, id), eq(foodLogs.userId, userId)));
+  }
+
+  async getSupplementLogs(userId: string, date: string): Promise<SupplementLog[]> {
+    return db.select().from(supplementLogs)
+      .where(and(eq(supplementLogs.userId, userId), eq(supplementLogs.date, date)))
+      .orderBy(desc(supplementLogs.loggedAt));
+  }
+
+  async createSupplementLog(log: InsertSupplementLog): Promise<SupplementLog> {
+    const [created] = await db.insert(supplementLogs).values(log).returning();
+    return created;
+  }
+
+  async updateSupplementLog(id: string, userId: string, amount: number): Promise<SupplementLog> {
+    const [updated] = await db
+      .update(supplementLogs)
+      .set({ amount })
+      .where(and(eq(supplementLogs.id, id), eq(supplementLogs.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async getChallenges(userId: string, date: string): Promise<Challenge[]> {
+    return db.select().from(challenges)
+      .where(and(eq(challenges.userId, userId), eq(challenges.date, date)))
+      .orderBy(desc(challenges.id));
+  }
+
+  async createChallenge(challenge: InsertChallenge): Promise<Challenge> {
+    const [created] = await db.insert(challenges).values(challenge).returning();
+    return created;
+  }
+
+  async completeChallenge(id: string, userId: string): Promise<Challenge> {
+    const [updated] = await db
+      .update(challenges)
+      .set({ completed: true, completedAt: new Date() })
+      .where(and(eq(challenges.id, id), eq(challenges.userId, userId)))
+      .returning();
+    
+    await db.update(userStats)
+      .set({ 
+        totalChallenges: sql`${userStats.totalChallenges} + 1`,
+        currency: sql`${userStats.currency} + 50`
+      })
+      .where(eq(userStats.userId, userId));
+    
+    return updated;
+  }
+
+  async getTasks(userId: string, date: string): Promise<Task[]> {
+    return db.select().from(tasks)
+      .where(and(eq(tasks.userId, userId), eq(tasks.date, date)))
+      .orderBy(desc(tasks.createdAt));
+  }
+
+  async createTask(task: InsertTask): Promise<Task> {
+    const [created] = await db.insert(tasks).values(task).returning();
+    return created;
+  }
+
+  async updateTask(id: string, userId: string, completed: boolean): Promise<Task> {
+    const [updated] = await db
+      .update(tasks)
+      .set({ completed })
+      .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteTask(id: string, userId: string): Promise<void> {
+    await db.delete(tasks).where(and(eq(tasks.id, id), eq(tasks.userId, userId)));
+  }
+
+  async getReflections(userId: string): Promise<Reflection[]> {
+    return db.select().from(reflections)
+      .where(eq(reflections.userId, userId))
+      .orderBy(desc(reflections.weekOf));
+  }
+
+  async getReflection(userId: string, weekOf: string): Promise<Reflection | undefined> {
+    const [reflection] = await db.select().from(reflections)
+      .where(and(eq(reflections.userId, userId), eq(reflections.weekOf, weekOf)));
+    return reflection;
+  }
+
+  async createReflection(reflection: InsertReflection): Promise<Reflection> {
+    const [created] = await db.insert(reflections).values(reflection).returning();
+    
+    await db.update(userStats)
+      .set({ 
+        totalReflections: sql`${userStats.totalReflections} + 1`,
+        currency: sql`${userStats.currency} + 100`
+      })
+      .where(eq(userStats.userId, reflection.userId));
+    
+    return created;
+  }
+
+  async updateReflection(id: string, userId: string, data: Partial<InsertReflection>): Promise<Reflection> {
+    const [updated] = await db
+      .update(reflections)
+      .set(data)
+      .where(and(eq(reflections.id, id), eq(reflections.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async getUserStats(userId: string): Promise<UserStats> {
+    const [stats] = await db.select().from(userStats).where(eq(userStats.userId, userId));
+    
+    if (!stats) {
+      const [created] = await db.insert(userStats).values({ userId }).returning();
+      return created;
+    }
+    
+    return stats;
+  }
+
+  async updateUserStats(userId: string, updates: Partial<UserStats>): Promise<UserStats> {
+    const [updated] = await db
+      .update(userStats)
+      .set(updates)
+      .where(eq(userStats.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  async updateStreak(userId: string, date: string): Promise<void> {
+    const stats = await this.getUserStats(userId);
+    const lastActive = stats.lastActiveDate;
+    const currentDate = new Date(date);
+    
+    if (lastActive) {
+      const lastActiveDate = new Date(lastActive);
+      const daysDiff = Math.floor((currentDate.getTime() - lastActiveDate.getTime()) / (1000 * 60 * 60 * 24));
+      
+      if (daysDiff === 1) {
+        const newStreak = (stats.currentStreak || 0) + 1;
+        await db.update(userStats)
+          .set({
+            currentStreak: newStreak,
+            longestStreak: Math.max(newStreak, stats.longestStreak || 0),
+            lastActiveDate: date,
+            currency: sql`${userStats.currency} + 10`
+          })
+          .where(eq(userStats.userId, userId));
+      } else if (daysDiff > 1) {
+        await db.update(userStats)
+          .set({ currentStreak: 1, lastActiveDate: date })
+          .where(eq(userStats.userId, userId));
+      }
+    } else {
+      await db.update(userStats)
+        .set({ currentStreak: 1, lastActiveDate: date })
+        .where(eq(userStats.userId, userId));
+    }
+  }
+
+  async getAchievements(userId: string): Promise<Achievement[]> {
+    return db.select().from(achievements).where(eq(achievements.userId, userId));
+  }
+
+  async unlockAchievement(userId: string, name: string): Promise<Achievement> {
+    const [updated] = await db
+      .update(achievements)
+      .set({ unlocked: true, unlockedAt: new Date() })
+      .where(and(eq(achievements.userId, userId), eq(achievements.name, name)))
+      .returning();
+    
+    await db.update(userStats)
+      .set({ currency: sql`${userStats.currency} + 200` })
+      .where(eq(userStats.userId, userId));
+    
+    return updated;
+  }
+
+  async getWaterLog(userId: string, date: string): Promise<WaterLog | undefined> {
+    const [log] = await db.select().from(waterLogs)
+      .where(and(eq(waterLogs.userId, userId), eq(waterLogs.date, date)));
+    return log;
+  }
+
+  async updateWaterLog(userId: string, date: string, cups: number): Promise<WaterLog> {
+    const existing = await this.getWaterLog(userId, date);
+    
+    if (existing) {
+      const [updated] = await db
+        .update(waterLogs)
+        .set({ cups })
+        .where(and(eq(waterLogs.userId, userId), eq(waterLogs.date, date)))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(waterLogs).values({ userId, date, cups }).returning();
+    return created;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
