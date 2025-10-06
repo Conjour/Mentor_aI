@@ -12,6 +12,7 @@ interface SupplementTrackerProps {
   currentAmount?: number;
   timings?: string[];
   color?: string;
+  onLog?: () => void;
 }
 
 export function SupplementTracker({ 
@@ -20,14 +21,21 @@ export function SupplementTracker({
   unit, 
   currentAmount: initialAmount = 0,
   timings = [],
-  color = "primary"
+  color = "primary",
+  onLog
 }: SupplementTrackerProps) {
-  const [currentAmount, setCurrentAmount] = useState(initialAmount);
+  const [internalAmount, setInternalAmount] = useState(initialAmount);
+  
+  const currentAmount = onLog ? initialAmount : internalAmount;
   const progress = (currentAmount / dailyGoal) * 100;
 
   const handleLog = () => {
-    setCurrentAmount(prev => Math.min(prev + 1, dailyGoal));
-    console.log(`Logged ${name}:`, currentAmount + 1);
+    if (onLog) {
+      onLog();
+    } else {
+      setInternalAmount(prev => Math.min(prev + 1, dailyGoal));
+      console.log(`Logged ${name}:`, currentAmount + 1);
+    }
   };
 
   return (
