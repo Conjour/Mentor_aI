@@ -1,58 +1,161 @@
 import { StatCard } from "@/components/StatCard";
 import { ChallengeCard } from "@/components/ChallengeCard";
-import { Flame, Droplets, Zap, TrendingUp, Snowflake, Apple } from "lucide-react";
+import { Flame, Droplets, Zap, TrendingUp, Snowflake, Apple, Award } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { useAuth } from "@/lib/auth-context";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { UserStats, Challenge, Task, WaterLog, FoodLog, HealthMetrics } from "@shared/schema";
 
 export default function Dashboard() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [isWaterDialogOpen, setIsWaterDialogOpen] = useState(false);
+  const [waterAmount, setWaterAmount] = useState(1);
+  const today = new Date().toISOString().split('T')[0];
+
+  const { data: stats } = useQuery<UserStats>({
+    queryKey: ['/api/users', user?.id, 'stats'],
+    enabled: !!user?.id,
+  });
+
+  const { data: healthMetrics } = useQuery<HealthMetrics | null>({
+    queryKey: ['/api/users', user?.id, 'health-metrics'],
+    enabled: !!user?.id,
+  });
+
+  const { data: waterLogs = [] } = useQuery<WaterLog[]>({
+    queryKey: ['/api/users', user?.id, 'water-logs'],
+    enabled: !!user?.id,
+  });
+
+  const { data: foodLogs = [] } = useQuery<FoodLog[]>({
+    queryKey: ['/api/users', user?.id, 'food-logs'],
+    enabled: !!user?.id,
+  });
+
+  const { data: challenges = [] } = useQuery<Challenge[]>({
+    queryKey: ['/api/users', user?.id, 'challenges'],
+    enabled: !!user?.id,
+  });
+
+  const { data: tasks = [] } = useQuery<Task[]>({
+    queryKey: ['/api/users', user?.id, 'tasks'],
+    enabled: !!user?.id,
+  });
+
+  const logWaterMutation = useMutation({
+    mutationFn: async (cups: number) => {
+      return apiRequest('POST', `/api/users/${user?.id}/water-logs`, { 
+        date: today, 
+        cups 
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'water-logs'] });
+      toast({
+        title: "Success",
+        description: `Logged ${waterAmount} cup${waterAmount > 1 ? 's' : ''} of water`,
+      });
+      setIsWaterDialogOpen(false);
+      setWaterAmount(1);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to log water",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const totalWaterToday = waterLogs.reduce((sum, log) => sum + (log.cups || 0), 0);
+  const waterGoal = 8;
+  
+  const totalCaloriesToday = foodLogs.reduce((sum, log) => sum + (log.calories || 0), 0);
+  const calorieGoal = healthMetrics?.dailyCalorieGoal || 2000;
+  const caloriePercentage = Math.round((totalCaloriesToday / calorieGoal) * 100);
+
+  const todayChallenges = challenges.filter(c => c.date === today);
+  const todayTasks = tasks.filter(t => t.date === today);
+  
+  const completedChallenges = todayChallenges.filter(c => c.completed).length;
+  const challengeProgress = todayChallenges.length > 0 
+    ? Math.round((completedChallenges / todayChallenges.length) * 100) 
+    : 0;
+
+  const completedTasks = todayTasks.filter(t => t.completed).length;
+  const taskProgress = todayTasks.length > 0 
+    ? Math.round((completedTasks / todayTasks.length) * 100) 
+    : 0;
+
+  const activeChallenges = todayChallenges.filter(c => !c.completed);
+  const currentChallenge = activeChallenges[0];
+
+  const handleLogWater = () => {
+    logWaterMutation.mutate(waterAmount);
+  };
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-serif font-bold">Welcome Back</h1>
+        <h1 className="text-3xl font-serif font-bold">Welcome Back, {user?.username}</h1>
         <p className="text-muted-foreground mt-1">Here's your wellness journey today</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Calories Today"
-          value="1,847"
-          subtitle="Goal: 2,000"
+          value={totalCaloriesToday.toLocaleString()}
+          subtitle={`Goal: ${calorieGoal.toLocaleString()}`}
           icon={Flame}
-          trend={{ value: 12, isPositive: true }}
+          trend={caloriePercentage > 0 ? { value: caloriePercentage, isPositive: caloriePercentage <= 100 } : undefined}
         />
         <StatCard
           title="Water Intake"
-          value="6/8"
+          value={`${totalWaterToday}/${waterGoal}`}
           subtitle="cups"
           icon={Droplets}
         />
         <StatCard
           title="Current Streak"
-          value="12"
+          value={stats?.currentStreak?.toString() || '0'}
           subtitle="days"
           icon={Zap}
-          trend={{ value: 3, isPositive: true }}
         />
         <StatCard
-          title="Weekly Progress"
-          value="85%"
-          subtitle="on track"
-          icon={TrendingUp}
-          trend={{ value: 8, isPositive: true }}
+          title="WellPath Currency"
+          value={stats?.currency?.toString() || '0'}
+          subtitle="points"
+          icon={Award}
         />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4">
           <h2 className="text-xl font-semibold">Today's Challenge</h2>
-          <ChallengeCard
-            title="Take a Cold Shower"
-            description="Challenge yourself with 2 minutes of cold water to boost energy and immunity"
-            category="Wellness"
-            icon={Snowflake}
-            difficulty="medium"
-          />
+          {currentChallenge ? (
+            <ChallengeCard
+              title={currentChallenge.title}
+              description={currentChallenge.description}
+              category={currentChallenge.category || 'Wellness'}
+              icon={Snowflake}
+              difficulty={(currentChallenge.difficulty as 'easy' | 'medium' | 'hard') || 'medium'}
+            />
+          ) : (
+            <Card className="p-6">
+              <p className="text-muted-foreground text-center">
+                No active challenges today. Check back tomorrow!
+              </p>
+            </Card>
+          )}
         </div>
 
         <Card className="p-6">
@@ -61,30 +164,32 @@ export default function Dashboard() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-muted-foreground">Nutrition</span>
-                <span className="text-sm font-mono font-medium">85%</span>
+                <span className="text-sm font-mono font-medium">{caloriePercentage}%</span>
               </div>
-              <Progress value={85} />
+              <Progress value={Math.min(caloriePercentage, 100)} />
             </div>
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-muted-foreground">Supplements</span>
-                <span className="text-sm font-mono font-medium">100%</span>
+                <span className="text-sm text-muted-foreground">Water</span>
+                <span className="text-sm font-mono font-medium">
+                  {Math.round((totalWaterToday / waterGoal) * 100)}%
+                </span>
               </div>
-              <Progress value={100} />
+              <Progress value={Math.min((totalWaterToday / waterGoal) * 100, 100)} />
             </div>
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-muted-foreground">Tasks</span>
-                <span className="text-sm font-mono font-medium">60%</span>
+                <span className="text-sm font-mono font-medium">{taskProgress}%</span>
               </div>
-              <Progress value={60} />
+              <Progress value={taskProgress} />
             </div>
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-muted-foreground">Challenges</span>
-                <span className="text-sm font-mono font-medium">50%</span>
+                <span className="text-sm font-mono font-medium">{challengeProgress}%</span>
               </div>
-              <Progress value={50} />
+              <Progress value={challengeProgress} />
             </div>
           </div>
         </Card>
@@ -95,24 +200,81 @@ export default function Dashboard() {
           <h2 className="text-xl font-semibold">Quick Actions</h2>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Button variant="outline" className="h-auto py-4 flex-col gap-2" data-testid="button-log-meal">
+          <Button 
+            variant="outline" 
+            className="h-auto py-4 flex-col gap-2" 
+            data-testid="button-log-meal"
+            onClick={() => window.location.href = '/track'}
+          >
             <Apple className="h-5 w-5" />
             <span>Log Meal</span>
           </Button>
-          <Button variant="outline" className="h-auto py-4 flex-col gap-2" data-testid="button-log-water">
+          <Button 
+            variant="outline" 
+            className="h-auto py-4 flex-col gap-2" 
+            data-testid="button-log-water"
+            onClick={() => setIsWaterDialogOpen(true)}
+          >
             <Droplets className="h-5 w-5" />
             <span>Log Water</span>
           </Button>
-          <Button variant="outline" className="h-auto py-4 flex-col gap-2" data-testid="button-complete-challenge">
+          <Button 
+            variant="outline" 
+            className="h-auto py-4 flex-col gap-2" 
+            data-testid="button-complete-challenge"
+            onClick={() => window.location.href = '/challenges'}
+          >
             <Zap className="h-5 w-5" />
             <span>Complete Challenge</span>
           </Button>
-          <Button variant="outline" className="h-auto py-4 flex-col gap-2" data-testid="button-view-tips">
+          <Button 
+            variant="outline" 
+            className="h-auto py-4 flex-col gap-2" 
+            data-testid="button-view-nutrition"
+            onClick={() => window.location.href = '/nutrition'}
+          >
             <TrendingUp className="h-5 w-5" />
-            <span>View Tips</span>
+            <span>View Nutrition</span>
           </Button>
         </div>
       </div>
+
+      <Dialog open={isWaterDialogOpen} onOpenChange={setIsWaterDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Log Water Intake</DialogTitle>
+            <DialogDescription>
+              How many cups of water did you drink?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="water-amount">Cups of Water</Label>
+              <Input
+                id="water-amount"
+                type="number"
+                min="1"
+                max="20"
+                value={waterAmount}
+                onChange={(e) => setWaterAmount(parseInt(e.target.value) || 1)}
+                data-testid="input-water-amount"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setIsWaterDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleLogWater} 
+                disabled={logWaterMutation.isPending}
+                data-testid="button-save-water"
+              >
+                {logWaterMutation.isPending ? 'Logging...' : 'Log Water'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
