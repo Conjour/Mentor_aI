@@ -70,6 +70,66 @@ const allTips: Tip[] = [
     content: "Avoid screens 1-2 hours before bed. Blue light suppresses melatonin production. Use night mode on devices or wear blue light blocking glasses in the evening.",
     category: "Sleep",
     source: "Journal of Clinical Sleep Medicine"
+  },
+  {
+    title: "The Water Mind",
+    content: "Like water adapting to any container, cultivate a mind that flows with circumstances rather than resisting them. Flexibility in approach while maintaining core principles leads to mastery.",
+    category: "Philosophy",
+    source: "The Book of Five Rings"
+  },
+  {
+    title: "Control the Controllable",
+    content: "Focus only on what lies within your power: your thoughts, actions, and responses. External events are beyond your control. Peace comes from accepting this distinction.",
+    category: "Philosophy",
+    source: "Epictetus - The Enchiridion"
+  },
+  {
+    title: "Perceive That Which Cannot Be Seen",
+    content: "Train yourself to notice subtle patterns and anticipate outcomes before they manifest. True awareness comes from understanding the rhythm of all things.",
+    category: "Philosophy",
+    source: "The Book of Five Rings"
+  },
+  {
+    title: "Memento Mori",
+    content: "Remember that you will die. This awareness brings clarity to what truly matters and urgency to meaningful action. Live each day as if it were your last.",
+    category: "Philosophy",
+    source: "Marcus Aurelius - Meditations"
+  },
+  {
+    title: "The Way of Strategy",
+    content: "Study strategy in all things. Whether in work, relationships, or personal growth, understanding principles of positioning, timing, and adaptation gives you advantage.",
+    category: "Philosophy",
+    source: "The Book of Five Rings"
+  },
+  {
+    title: "Negative Visualization",
+    content: "Regularly imagine losing what you have. This practice, called premeditatio malorum, builds resilience and deepens appreciation for what you possess now.",
+    category: "Philosophy",
+    source: "Seneca - Letters from a Stoic"
+  },
+  {
+    title: "Do Not Fear Death of the Body",
+    content: "When you must act, do so without hesitation. Second-guessing and fear of failure create more suffering than the outcome itself. Commit fully or not at all.",
+    category: "Philosophy",
+    source: "The Book of Five Rings"
+  },
+  {
+    title: "The Obstacle is the Way",
+    content: "What blocks your path becomes your path. Every difficulty contains opportunity for growth. Transform obstacles into fuel for progress through perspective shift.",
+    category: "Philosophy",
+    source: "Marcus Aurelius - Meditations"
+  },
+  {
+    title: "Practice Voluntary Discomfort",
+    content: "Regularly expose yourself to minor hardships: cold showers, fasting, physical challenge. This builds mental toughness and reduces fear of losing comfort.",
+    category: "Philosophy",
+    source: "Seneca - Letters from a Stoic"
+  },
+  {
+    title: "Empty Your Mind of Questions",
+    content: "In critical moments, overthinking paralyzes. Train until action becomes natural, then trust your preparation. The mind must be calm like still water to reflect truth.",
+    category: "Philosophy",
+    source: "The Book of Five Rings"
   }
 ];
 
@@ -147,6 +207,7 @@ export default function Tips() {
           <TabsTrigger value="productivity" data-testid="tab-productivity">Productivity</TabsTrigger>
           <TabsTrigger value="sleep" data-testid="tab-sleep">Sleep</TabsTrigger>
           <TabsTrigger value="wellness" data-testid="tab-wellness">Wellness</TabsTrigger>
+          <TabsTrigger value="philosophy" data-testid="tab-philosophy">Philosophy</TabsTrigger>
         </TabsList>
 
         <TabsContent value="all" className="space-y-4">
@@ -167,6 +228,10 @@ export default function Tips() {
 
         <TabsContent value="wellness" className="space-y-4">
           {renderTipsList("wellness")}
+        </TabsContent>
+
+        <TabsContent value="philosophy" className="space-y-4">
+          {renderTipsList("philosophy")}
         </TabsContent>
       </Tabs>
     </div>
