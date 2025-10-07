@@ -9,6 +9,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Reflection } from "@shared/schema";
 import { format, startOfWeek } from "date-fns";
+import { VoiceInput } from "@/components/VoiceInput";
 
 export default function Reflection() {
   const { user } = useAuth();
@@ -158,7 +159,15 @@ export default function Reflection() {
 
         <div className="space-y-6">
           <div>
-            <h3 className="font-semibold mb-2">What went well this week?</h3>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="font-semibold">What went well this week?</h3>
+              {!viewingReflection && (
+                <VoiceInput
+                  onTranscript={(text) => setWentWell(prev => prev + (prev ? ' ' : '') + text)}
+                  testId="button-voice-went-well"
+                />
+              )}
+            </div>
             <Textarea 
               placeholder="Reflect on your achievements and positive moments..."
               className="min-h-[100px]"
@@ -170,7 +179,15 @@ export default function Reflection() {
           </div>
 
           <div>
-            <h3 className="font-semibold mb-2">What challenges did you face?</h3>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="font-semibold">What challenges did you face?</h3>
+              {!viewingReflection && (
+                <VoiceInput
+                  onTranscript={(text) => setChallenges(prev => prev + (prev ? ' ' : '') + text)}
+                  testId="button-voice-challenges"
+                />
+              )}
+            </div>
             <Textarea 
               placeholder="Consider obstacles and areas for improvement..."
               className="min-h-[100px]"
@@ -182,7 +199,15 @@ export default function Reflection() {
           </div>
 
           <div>
-            <h3 className="font-semibold mb-2">What did you learn about yourself?</h3>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="font-semibold">What did you learn about yourself?</h3>
+              {!viewingReflection && (
+                <VoiceInput
+                  onTranscript={(text) => setLearnings(prev => prev + (prev ? ' ' : '') + text)}
+                  testId="button-voice-learnings"
+                />
+              )}
+            </div>
             <Textarea 
               placeholder="Insights about your habits, preferences, and growth..."
               className="min-h-[100px]"
@@ -194,7 +219,15 @@ export default function Reflection() {
           </div>
 
           <div>
-            <h3 className="font-semibold mb-2">Goals for next week</h3>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="font-semibold">Goals for next week</h3>
+              {!viewingReflection && (
+                <VoiceInput
+                  onTranscript={(text) => setGoals(prev => prev + (prev ? ' ' : '') + text)}
+                  testId="button-voice-goals"
+                />
+              )}
+            </div>
             <Textarea 
               placeholder="Set intentions and specific goals..."
               className="min-h-[100px]"

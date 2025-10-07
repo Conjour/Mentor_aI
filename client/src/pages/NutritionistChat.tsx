@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Plus, Send, Trash2, MessageSquare } from "lucide-react";
 import type { NutritionistConversation, NutritionistMessage } from "@shared/schema";
 import { SpeakButton } from "@/components/SpeakButton";
+import { VoiceInput } from "@/components/VoiceInput";
 
 export default function NutritionistChat() {
   const { user } = useAuth();
@@ -249,14 +250,20 @@ export default function NutritionistChat() {
                         disabled={sendMessageMutation.isPending}
                         data-testid="input-message"
                       />
-                      <Button
-                        onClick={handleSendMessage}
-                        disabled={!messageInput.trim() || sendMessageMutation.isPending}
-                        size="icon"
-                        data-testid="button-send-message"
-                      >
-                        <Send className="h-4 w-4" />
-                      </Button>
+                      <div className="flex flex-col gap-2">
+                        <VoiceInput
+                          onTranscript={(text) => setMessageInput(prev => prev + (prev ? ' ' : '') + text)}
+                          testId="button-voice-message"
+                        />
+                        <Button
+                          onClick={handleSendMessage}
+                          disabled={!messageInput.trim() || sendMessageMutation.isPending}
+                          size="icon"
+                          data-testid="button-send-message"
+                        >
+                          <Send className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </CardContent>

@@ -8,6 +8,11 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeProvider } from "@/lib/theme-provider";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
+import { VoiceControl } from "@/components/VoiceControl";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { Mic } from "lucide-react";
+import { useState } from "react";
 import Dashboard from "@/pages/Dashboard";
 import Nutrition from "@/pages/Nutrition";
 import NutritionistChat from "@/pages/NutritionistChat";
@@ -99,6 +104,7 @@ function Router() {
 
 function AppContent() {
   const { user } = useAuth();
+  const [isVoiceOpen, setIsVoiceOpen] = useState(false);
   const style = {
     "--sidebar-width": "16rem",
     "--sidebar-width-icon": "3rem",
@@ -113,9 +119,21 @@ function AppContent() {
       <div className="flex h-screen w-full">
         <AppSidebar />
         <div className="flex flex-col flex-1">
-          <header className="flex items-center justify-between p-4 border-b">
+          <header className="flex items-center justify-between p-4 border-b gap-2">
             <SidebarTrigger data-testid="button-sidebar-toggle" />
-            <ThemeToggle />
+            <div className="flex items-center gap-2">
+              <Popover open={isVoiceOpen} onOpenChange={setIsVoiceOpen}>
+                <PopoverTrigger asChild>
+                  <Button size="icon" variant="ghost" data-testid="button-voice-control">
+                    <Mic className="w-4 h-4" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-80" align="end" data-testid="popover-voice-control">
+                  <VoiceControl onClose={() => setIsVoiceOpen(false)} />
+                </PopoverContent>
+              </Popover>
+              <ThemeToggle />
+            </div>
           </header>
           <main className="flex-1 overflow-auto p-6">
             <Router />
