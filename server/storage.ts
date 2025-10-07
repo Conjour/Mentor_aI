@@ -3,7 +3,7 @@ import {
   users, healthMetrics, nutritionPlans, foodLogs, supplementLogs, 
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
-  notes,
+  notes, habits, habitLogs,
   type User, type InsertUser, type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
   type SupplementLog, type InsertSupplementLog, type Challenge, type InsertChallenge,
@@ -14,7 +14,8 @@ import {
   type NutritionistConversation, type InsertNutritionistConversation,
   type NutritionistMessage, type InsertNutritionistMessage,
   type WorkoutPlan, type InsertWorkoutPlan,
-  type Note, type InsertNote
+  type Note, type InsertNote,
+  type Habit, type InsertHabit, type HabitLog, type InsertHabitLog
 } from "@shared/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -108,6 +109,16 @@ export interface IStorage {
   createNote(note: InsertNote): Promise<Note>;
   updateNote(id: string, userId: string, data: Partial<InsertNote>): Promise<Note>;
   deleteNote(id: string, userId: string): Promise<void>;
+  
+  // Habits
+  getHabits(userId: string): Promise<Habit[]>;
+  getHabit(id: string, userId: string): Promise<Habit | undefined>;
+  createHabit(habit: InsertHabit): Promise<Habit>;
+  updateHabit(id: string, userId: string, data: Partial<InsertHabit>): Promise<Habit>;
+  deleteHabit(id: string, userId: string): Promise<void>;
+  getHabitLogs(habitId: string, userId: string, startDate: string, endDate: string): Promise<HabitLog[]>;
+  logHabit(log: InsertHabitLog): Promise<HabitLog>;
+  updateHabitStreak(habitId: string, userId: string, date: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -545,6 +556,97 @@ export class DatabaseStorage implements IStorage {
   async deleteNote(id: string, userId: string): Promise<void> {
     await db.delete(notes)
       .where(and(eq(notes.id, id), eq(notes.userId, userId)));
+  }
+
+  async getHabits(userId: string): Promise<Habit[]> {
+    return db.select().from(habits)
+      .where(and(eq(habits.userId, userId), eq(habits.active, true)))
+      .orderBy(desc(habits.createdAt));
+  }
+
+  async getHabit(id: string, userId: string): Promise<Habit | undefined> {
+    const [habit] = await db.select().from(habits)
+      .where(and(eq(habits.id, id), eq(habits.userId, userId)));
+    return habit;
+  }
+
+  async createHabit(habit: InsertHabit): Promise<Habit> {
+    const [created] = await db.insert(habits).values(habit).returning();
+    return created;
+  }
+
+  async updateHabit(id: string, userId: string, data: Partial<InsertHabit>): Promise<Habit> {
+    const [updated] = await db
+      .update(habits)
+      .set(data)
+      .where(and(eq(habits.id, id), eq(habits.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteHabit(id: string, userId: string): Promise<void> {
+    await db.update(habits)
+      .set({ active: false })
+      .where(and(eq(habits.id, id), eq(habits.userId, userId)));
+  }
+
+  async getHabitLogs(habitId: string, userId: string, startDate: string, endDate: string): Promise<HabitLog[]> {
+    return db.select().from(habitLogs)
+      .where(and(
+        eq(habitLogs.habitId, habitId),
+        eq(habitLogs.userId, userId),
+        sql`${habitLogs.date} >= ${startDate}`,
+        sql`${habitLogs.date} <= ${endDate}`
+      ))
+      .orderBy(habitLogs.date);
+  }
+
+  async logHabit(log: InsertHabitLog): Promise<HabitLog> {
+    const existing = await db.select().from(habitLogs)
+      .where(and(
+        eq(habitLogs.habitId, log.habitId),
+        eq(habitLogs.date, log.date)
+      ))
+      .limit(1);
+
+    if (existing.length > 0) {
+      const [updated] = await db
+        .update(habitLogs)
+        .set({ completed: log.completed })
+        .where(eq(habitLogs.id, existing[0].id))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db.insert(habitLogs).values(log).returning();
+      return created;
+    }
+  }
+
+  async updateHabitStreak(habitId: string, userId: string, date: string): Promise<void> {
+    const habit = await this.getHabit(habitId, userId);
+    if (!habit) return;
+
+    const yesterday = new Date(date);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = yesterday.toISOString().split('T')[0];
+
+    const [yesterdayLog] = await db.select().from(habitLogs)
+      .where(and(
+        eq(habitLogs.habitId, habitId),
+        eq(habitLogs.date, yesterdayStr),
+        eq(habitLogs.completed, true)
+      ))
+      .limit(1);
+
+    const newStreak = yesterdayLog ? (habit.currentStreak || 0) + 1 : 1;
+    const longestStreak = Math.max(newStreak, habit.longestStreak || 0);
+
+    await db.update(habits)
+      .set({ 
+        currentStreak: newStreak,
+        longestStreak: longestStreak
+      })
+      .where(eq(habits.id, habitId));
   }
 }
 
