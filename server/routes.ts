@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -988,6 +988,97 @@ Provide helpful, specific advice based on the user's profile and current food in
     } catch (error) {
       res.status(400).json({ error: "Invalid input" });
     }
+  });
+
+  // Smart Reminders routes
+  app.get("/api/users/:userId/reminders", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const reminders = await storage.getReminders(req.params.userId);
+    res.json(reminders);
+  });
+
+  app.post("/api/users/:userId/reminders", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertReminderSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const reminder = await storage.createReminder(data);
+      res.json(reminder);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.patch("/api/users/:userId/reminders/:reminderId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = z.object({
+        type: z.string().optional(),
+        message: z.string().optional(),
+        triggerTime: z.string().optional(),
+        triggerContext: z.string().optional(),
+        repeatInterval: z.number().optional(),
+        enabled: z.boolean().optional()
+      }).parse(req.body);
+      
+      const reminder = await storage.updateReminder(req.params.reminderId, req.params.userId, data);
+      res.json(reminder);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.delete("/api/users/:userId/reminders/:reminderId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    await storage.deleteReminder(req.params.reminderId, req.params.userId);
+    res.json({ success: true });
+  });
+
+  app.post("/api/users/:userId/reminders/:reminderId/trigger", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const reminder = await storage.updateReminderLastTriggered(req.params.reminderId, req.params.userId);
+    res.json(reminder);
+  });
+
+  // Streak Freeze Token routes
+  app.post("/api/users/:userId/streak-freeze/use", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const stats = await storage.useStreakFreezeToken(req.params.userId);
+      res.json(stats);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message || "Failed to use streak freeze token" });
+    }
+  });
+
+  app.post("/api/users/:userId/streak-freeze/reset", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const stats = await storage.resetMonthlyTokens(req.params.userId);
+    res.json(stats);
+  });
+
+  // Mood & Energy Log routes
+  app.get("/api/users/:userId/mood-energy-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const startDate = req.query.startDate as string || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const endDate = req.query.endDate as string || new Date().toISOString().split('T')[0];
+    
+    const logs = await storage.getMoodEnergyLogs(req.params.userId, startDate, endDate);
+    res.json(logs);
+  });
+
+  app.post("/api/users/:userId/mood-energy-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertMoodEnergyLogSchema.parse({
+        ...req.body,
+        userId: req.params.userId,
+        date: req.body.date || new Date().toISOString().split('T')[0]
+      });
+      const log = await storage.createMoodEnergyLog(data);
+      res.json(log);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.get("/api/users/:userId/mood-energy-insights", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const days = parseInt(req.query.days as string) || 30;
+    const insights = await storage.getMoodEnergyInsights(req.params.userId, days);
+    res.json(insights);
   });
 
   const httpServer = createServer(app);
