@@ -24,7 +24,7 @@ export default function Track() {
   const [isSupplementDialogOpen, setIsSupplementDialogOpen] = useState(false);
   const [isWaterDialogOpen, setIsWaterDialogOpen] = useState(false);
   const [isStepsDialogOpen, setIsStepsDialogOpen] = useState(false);
-  const [waterAmount, setWaterAmount] = useState(1);
+  const [waterAmount, setWaterAmount] = useState(250);
   const [stepsAmount, setStepsAmount] = useState(1000);
   const [newFoodLog, setNewFoodLog] = useState({
     name: "",
@@ -162,10 +162,10 @@ export default function Track() {
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'stats'] });
       toast({
         title: "Success",
-        description: `Logged ${waterAmount} cup${waterAmount > 1 ? 's' : ''} of water`,
+        description: `Logged ${waterAmount} mL of water`,
       });
       setIsWaterDialogOpen(false);
-      setWaterAmount(1);
+      setWaterAmount(250);
     },
     onError: (error: Error) => {
       toast({
@@ -181,7 +181,7 @@ export default function Track() {
   const caloriePercentage = Math.round((totalCaloriesToday / calorieGoal) * 100);
 
   const totalWaterToday = waterLog?.cups || 0;
-  const waterGoal = 8;
+  const waterGoal = 2000;
   const waterPercentage = Math.round((totalWaterToday / waterGoal) * 100);
 
   const totalStepsToday = stepsLog?.steps || 0;
@@ -350,30 +350,31 @@ export default function Track() {
               <div>
                 <h3 className="font-semibold">Water Intake</h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  <span className="font-mono font-medium text-2xl text-foreground">{totalWaterToday}</span> / {waterGoal} cups
+                  <span className="font-mono font-medium text-2xl text-foreground">{totalWaterToday}</span> / {waterGoal} mL
                 </p>
               </div>
               <Button onClick={() => setIsWaterDialogOpen(true)} data-testid="button-log-water">
                 <Plus className="h-4 w-4 mr-2" />
-                Log Cup
+                Log Water
               </Button>
             </div>
             <Progress value={Math.min(waterPercentage, 100)} className="h-3" />
           </Card>
 
           <div className="grid grid-cols-4 gap-3">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((cup) => (
+            {[250, 500, 750, 1000, 1250, 1500, 1750, 2000].map((amount) => (
               <div
-                key={cup}
+                key={amount}
                 className={`
-                  aspect-square rounded-lg border-2 flex items-center justify-center font-mono
-                  ${cup <= totalWaterToday
+                  aspect-square rounded-lg border-2 flex flex-col items-center justify-center
+                  ${totalWaterToday >= amount
                     ? 'bg-chart-1/20 border-chart-1 text-chart-1' 
                     : 'border-muted text-muted-foreground'
                   }
                 `}
               >
-                {cup}
+                <span className="text-xs font-mono">{amount}</span>
+                <span className="text-[10px] text-muted-foreground">mL</span>
               </div>
             ))}
           </div>
@@ -592,19 +593,20 @@ export default function Track() {
           <DialogHeader>
             <DialogTitle>Log Water Intake</DialogTitle>
             <DialogDescription>
-              How many cups of water did you drink?
+              How much water did you drink in milliliters?
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="water-amount">Cups of Water</Label>
+              <Label htmlFor="water-amount">Amount (mL)</Label>
               <Input
                 id="water-amount"
                 type="number"
-                min="1"
-                max="20"
+                min="50"
+                max="5000"
+                step="50"
                 value={waterAmount}
-                onChange={(e) => setWaterAmount(parseInt(e.target.value) || 1)}
+                onChange={(e) => setWaterAmount(parseInt(e.target.value) || 250)}
                 data-testid="input-water-amount"
               />
             </div>

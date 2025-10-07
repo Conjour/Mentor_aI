@@ -20,7 +20,7 @@ export default function Dashboard() {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const [isWaterDialogOpen, setIsWaterDialogOpen] = useState(false);
-  const [waterAmount, setWaterAmount] = useState(1);
+  const [waterAmount, setWaterAmount] = useState(250);
   const today = new Date().toISOString().split('T')[0];
 
   const { data: stats } = useQuery<UserStats>({
@@ -69,10 +69,10 @@ export default function Dashboard() {
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'water-logs'] });
       toast({
         title: "Success",
-        description: `Logged ${waterAmount} cup${waterAmount > 1 ? 's' : ''} of water`,
+        description: `Logged ${waterAmount} mL of water`,
       });
       setIsWaterDialogOpen(false);
-      setWaterAmount(1);
+      setWaterAmount(250);
     },
     onError: (error: Error) => {
       toast({
@@ -84,7 +84,7 @@ export default function Dashboard() {
   });
 
   const totalWaterToday = waterLog?.cups || 0;
-  const waterGoal = 8;
+  const waterGoal = 2000;
   
   const totalStepsToday = stepsLog?.steps || 0;
   const stepsGoal = 10000;
@@ -139,7 +139,7 @@ export default function Dashboard() {
         <StatCard
           title="Water Intake"
           value={`${totalWaterToday}/${waterGoal}`}
-          subtitle="cups"
+          subtitle="mL"
           icon={Droplets}
         />
         <StatCard
@@ -262,19 +262,20 @@ export default function Dashboard() {
           <DialogHeader>
             <DialogTitle>Log Water Intake</DialogTitle>
             <DialogDescription>
-              How many cups of water did you drink?
+              How much water did you drink in milliliters?
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="water-amount">Cups of Water</Label>
+              <Label htmlFor="water-amount">Amount (mL)</Label>
               <Input
                 id="water-amount"
                 type="number"
-                min="1"
-                max="20"
+                min="50"
+                max="5000"
+                step="50"
                 value={waterAmount}
-                onChange={(e) => setWaterAmount(parseInt(e.target.value) || 1)}
+                onChange={(e) => setWaterAmount(parseInt(e.target.value) || 250)}
                 data-testid="input-water-amount"
               />
             </div>
