@@ -15,6 +15,13 @@ import { Label } from "@/components/ui/label";
 import { useLocation } from "wouter";
 import type { UserStats, Challenge, Task, WaterLog, StepsLog, FoodLog, HealthMetrics } from "@shared/schema";
 
+// Helper function to get color based on percentage
+function getProgressColor(percentage: number): string {
+  if (percentage < 30) return "bg-red-500";
+  if (percentage <= 70) return "bg-yellow-500";
+  return "bg-green-500";
+}
+
 export default function Dashboard() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -184,7 +191,10 @@ export default function Dashboard() {
                 <span className="text-sm text-muted-foreground">Nutrition</span>
                 <span className="text-sm font-mono font-medium">{caloriePercentage}%</span>
               </div>
-              <Progress value={Math.min(caloriePercentage, 100)} />
+              <Progress 
+                value={Math.min(caloriePercentage, 100)} 
+                indicatorClassName={getProgressColor(caloriePercentage)}
+              />
             </div>
             <div>
               <div className="flex items-center justify-between mb-2">
@@ -193,21 +203,30 @@ export default function Dashboard() {
                   {Math.round((totalWaterToday / waterGoal) * 100)}%
                 </span>
               </div>
-              <Progress value={Math.min((totalWaterToday / waterGoal) * 100, 100)} />
+              <Progress 
+                value={Math.min((totalWaterToday / waterGoal) * 100, 100)} 
+                indicatorClassName={getProgressColor(Math.round((totalWaterToday / waterGoal) * 100))}
+              />
             </div>
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-muted-foreground">Tasks</span>
                 <span className="text-sm font-mono font-medium">{taskProgress}%</span>
               </div>
-              <Progress value={taskProgress} />
+              <Progress 
+                value={taskProgress} 
+                indicatorClassName={getProgressColor(taskProgress)}
+              />
             </div>
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-muted-foreground">Challenges</span>
                 <span className="text-sm font-mono font-medium">{challengeProgress}%</span>
               </div>
-              <Progress value={challengeProgress} />
+              <Progress 
+                value={challengeProgress} 
+                indicatorClassName={getProgressColor(challengeProgress)}
+              />
             </div>
           </div>
         </Card>
