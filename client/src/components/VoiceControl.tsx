@@ -139,6 +139,10 @@ export function VoiceControl({ onClose }: VoiceControlProps) {
       'show profile': '/profile',
       'open profile': '/profile',
       'profile': '/profile',
+      'go to reminders': '/reminders',
+      'show reminders': '/reminders',
+      'open reminders': '/reminders',
+      'reminders': '/reminders',
     };
 
     if (navigationCommands[command]) {

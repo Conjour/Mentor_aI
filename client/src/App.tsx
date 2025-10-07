@@ -27,6 +27,7 @@ import Profile from "@/pages/Profile";
 import Steps from "@/pages/Steps";
 import Notes from "@/pages/Notes";
 import Habits from "@/pages/Habits";
+import Reminders from "@/pages/Reminders";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 
@@ -109,6 +110,9 @@ function Router() {
       </Route>
       <Route path="/habits">
         <ProtectedRouteWrapper component={Habits} />
+      </Route>
+      <Route path="/reminders">
+        <ProtectedRouteWrapper component={Reminders} />
       </Route>
     </Switch>
   );

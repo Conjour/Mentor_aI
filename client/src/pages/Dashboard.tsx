@@ -1,5 +1,6 @@
 import { StatCard } from "@/components/StatCard";
 import { ChallengeCard } from "@/components/ChallengeCard";
+import { MoodEnergyCheckIn } from "@/components/MoodEnergyCheckIn";
 import { Flame, Droplets, Zap, TrendingUp, Snowflake, Apple, Award, Footprints } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -163,7 +164,7 @@ export default function Dashboard() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
         <div className="space-y-4">
           <h2 className="text-xl font-semibold">Today's Challenge</h2>
           {currentChallenge ? (
@@ -182,6 +183,8 @@ export default function Dashboard() {
             </Card>
           )}
         </div>
+
+        <MoodEnergyCheckIn />
 
         <Card className="p-6">
           <h3 className="font-semibold mb-4">Daily Goals</h3>
