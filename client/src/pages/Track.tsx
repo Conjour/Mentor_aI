@@ -13,6 +13,7 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { VoiceInput } from "@/components/VoiceInput";
 import type { FoodLog, SupplementLog, HealthMetrics, WaterLog, StepsLog } from "@shared/schema";
 import { format } from "date-fns";
 
@@ -511,13 +512,20 @@ export default function Track() {
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="supplement-name">Supplement Name</Label>
-              <Input
-                id="supplement-name"
-                placeholder="e.g., Vitamin D"
-                value={newSupplement.name}
-                onChange={(e) => setNewSupplement({ ...newSupplement, name: e.target.value })}
-                data-testid="input-supplement-name"
-              />
+              <div className="flex gap-2">
+                <Input
+                  id="supplement-name"
+                  placeholder="e.g., Vitamin D"
+                  value={newSupplement.name}
+                  onChange={(e) => setNewSupplement({ ...newSupplement, name: e.target.value })}
+                  data-testid="input-supplement-name"
+                  className="flex-1"
+                />
+                <VoiceInput
+                  onTranscript={(text) => setNewSupplement({ ...newSupplement, name: text })}
+                  testId="voice-input-supplement-name"
+                />
+              </div>
             </div>
             <div className="grid grid-cols-3 gap-4">
               <div className="space-y-2">
