@@ -9,6 +9,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { WorkoutPlan, HealthMetrics } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SpeakButton } from "@/components/SpeakButton";
 
 interface Exercise {
   name: string;
@@ -186,6 +187,10 @@ export default function WorkoutPlans() {
                           {exercise.movementPattern}
                         </Badge>
                       )}
+                      <SpeakButton 
+                        text={`${exercise.name}. ${exercise.description}. ${exercise.sets} sets of ${exercise.reps} repetitions. Rest ${exercise.restTime} between sets.`}
+                        testId={`button-speak-exercise-${index}`}
+                      />
                     </div>
                     <div className="flex gap-2 flex-wrap mb-2">
                       {exercise.muscleGroups?.map((muscle, i) => (
