@@ -51,6 +51,16 @@ WellPath is a comprehensive personal wellness and development application that c
   - Integrated into sidebar navigation with StickyNote icon
   - Added voice commands for navigation ("go to notes", "show notes")
   - Comprehensive data-testid coverage for testing
+- Implemented barcode and OCR nutrition label scanning for food logging:
+  - Created BarcodeScanner component using html5-qrcode library for camera-based barcode scanning
+  - Integrated Open Food Facts API for automatic nutrition data lookup from barcodes
+  - Built NutritionLabelScanner component using Tesseract.js for OCR text recognition from photos
+  - Added parseNutritionLabel function to extract calories, protein, carbs, and fat from OCR text
+  - Integrated scanner buttons into Track page food dialog with seamless mode switching
+  - Scanner results automatically populate food log form fields with option to review/edit before saving
+  - Error handling with user-friendly toasts for failed scans or missing product data
+  - Manual entry always available as fallback option
+  - Comprehensive data-testid coverage for testing
 
 **October 6, 2025**
 - Implemented AI nutritionist chat feature with conversation management and OpenAI integration
