@@ -143,6 +143,11 @@ export function VoiceControl({ onClose }: VoiceControlProps) {
       'show reminders': '/reminders',
       'open reminders': '/reminders',
       'reminders': '/reminders',
+      'go to mood insights': '/mood-insights',
+      'show mood insights': '/mood-insights',
+      'open mood insights': '/mood-insights',
+      'mood insights': '/mood-insights',
+      'mood': '/mood-insights',
     };
 
     if (navigationCommands[command]) {

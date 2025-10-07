@@ -29,6 +29,7 @@ import Steps from "@/pages/Steps";
 import Notes from "@/pages/Notes";
 import Habits from "@/pages/Habits";
 import Reminders from "@/pages/Reminders";
+import MoodInsights from "@/pages/MoodInsights";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 
@@ -115,6 +116,9 @@ function Router() {
       <Route path="/reminders">
         <ProtectedRouteWrapper component={Reminders} />
       </Route>
+      <Route path="/mood-insights">
+        <ProtectedRouteWrapper component={MoodInsights} />
+      </Route>
     </Switch>
   );
 }
@@ -122,7 +126,6 @@ function Router() {
 function AppContent() {
   const { user } = useAuth();
   const [isVoiceOpen, setIsVoiceOpen] = useState(false);
-  useNotifications(); // Enable browser notifications for reminders
   const style = {
     "--sidebar-width": "16rem",
     "--sidebar-width-icon": "3rem",
@@ -131,6 +134,16 @@ function AppContent() {
   if (!user) {
     return <Router />;
   }
+
+  return <AuthenticatedApp isVoiceOpen={isVoiceOpen} setIsVoiceOpen={setIsVoiceOpen} style={style} />;
+}
+
+function AuthenticatedApp({ isVoiceOpen, setIsVoiceOpen, style }: { 
+  isVoiceOpen: boolean; 
+  setIsVoiceOpen: (open: boolean) => void; 
+  style: Record<string, string>; 
+}) {
+  useNotifications(); // Enable browser notifications for reminders
 
   return (
     <SidebarProvider style={style as React.CSSProperties}>
