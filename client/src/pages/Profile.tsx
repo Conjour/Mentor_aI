@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { RewardBadge } from "@/components/RewardBadge";
 import { ProgressChart } from "@/components/ProgressChart";
-import { Flame, Trophy, Target, Star, LogOut, Edit } from "lucide-react";
+import { Flame, Trophy, Target, Star, LogOut, Edit, X } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -63,6 +63,8 @@ export default function Profile() {
       proteinTarget: healthMetrics?.proteinTarget ?? 150,
       goal: healthMetrics?.goal ?? 'general wellness',
       dietaryRestrictions: healthMetrics?.dietaryRestrictions ?? [],
+      allergens: healthMetrics?.allergens ?? [],
+      dietaryPreferences: healthMetrics?.dietaryPreferences ?? [],
       healthConditions: healthMetrics?.healthConditions ?? [],
       budget: healthMetrics?.budget ?? 50,
       location: healthMetrics?.location ?? 'United States',
@@ -367,6 +369,109 @@ export default function Profile() {
                       )}
                     />
                   </div>
+                  
+                  <div className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="allergens"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Allergens (Must Avoid)</FormLabel>
+                          <div className="flex flex-wrap gap-2 mb-2">
+                            {field.value?.map((allergen) => (
+                              <Badge key={allergen} variant="destructive" className="gap-1">
+                                {allergen}
+                                <X
+                                  className="h-3 w-3 cursor-pointer"
+                                  onClick={() => {
+                                    field.onChange(field.value?.filter((a) => a !== allergen));
+                                  }}
+                                  data-testid={`remove-allergen-${allergen}`}
+                                />
+                              </Badge>
+                            ))}
+                          </div>
+                          <Select
+                            onValueChange={(value) => {
+                              if (!field.value?.includes(value)) {
+                                field.onChange([...(field.value || []), value]);
+                              }
+                            }}
+                          >
+                            <FormControl>
+                              <SelectTrigger data-testid="select-allergens">
+                                <SelectValue placeholder="Add allergen" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="peanuts">Peanuts</SelectItem>
+                              <SelectItem value="tree nuts">Tree Nuts</SelectItem>
+                              <SelectItem value="milk">Milk/Dairy</SelectItem>
+                              <SelectItem value="eggs">Eggs</SelectItem>
+                              <SelectItem value="wheat">Wheat/Gluten</SelectItem>
+                              <SelectItem value="soy">Soy</SelectItem>
+                              <SelectItem value="fish">Fish</SelectItem>
+                              <SelectItem value="shellfish">Shellfish</SelectItem>
+                              <SelectItem value="sesame">Sesame</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="dietaryPreferences"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Dietary Preferences</FormLabel>
+                          <div className="flex flex-wrap gap-2 mb-2">
+                            {field.value?.map((pref) => (
+                              <Badge key={pref} variant="secondary" className="gap-1">
+                                {pref}
+                                <X
+                                  className="h-3 w-3 cursor-pointer"
+                                  onClick={() => {
+                                    field.onChange(field.value?.filter((p) => p !== pref));
+                                  }}
+                                  data-testid={`remove-preference-${pref}`}
+                                />
+                              </Badge>
+                            ))}
+                          </div>
+                          <Select
+                            onValueChange={(value) => {
+                              if (!field.value?.includes(value)) {
+                                field.onChange([...(field.value || []), value]);
+                              }
+                            }}
+                          >
+                            <FormControl>
+                              <SelectTrigger data-testid="select-dietary-preferences">
+                                <SelectValue placeholder="Add dietary preference" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="vegan">Vegan</SelectItem>
+                              <SelectItem value="vegetarian">Vegetarian</SelectItem>
+                              <SelectItem value="halal">Halal</SelectItem>
+                              <SelectItem value="kosher">Kosher</SelectItem>
+                              <SelectItem value="low-fodmap">Low FODMAP</SelectItem>
+                              <SelectItem value="paleo">Paleo</SelectItem>
+                              <SelectItem value="keto">Keto</SelectItem>
+                              <SelectItem value="dairy-free">Dairy-Free</SelectItem>
+                              <SelectItem value="gluten-free">Gluten-Free</SelectItem>
+                              <SelectItem value="low-carb">Low-Carb</SelectItem>
+                              <SelectItem value="pescatarian">Pescatarian</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
                   <div className="flex justify-end gap-2 pt-4">
                     <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                       Cancel

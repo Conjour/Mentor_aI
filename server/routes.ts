@@ -115,10 +115,18 @@ Goal: ${metrics.goal || 'general wellness'}
 Daily Calorie Goal: ${metrics.dailyCalorieGoal || 2000} calories
 Protein Target: ${metrics.proteinTarget || 150}g
 Dietary Restrictions: ${metrics.dietaryRestrictions?.join(', ') || 'None'}
+Allergens (MUST AVOID): ${metrics.allergens?.join(', ') || 'None'}
+Dietary Preferences: ${metrics.dietaryPreferences?.join(', ') || 'None'}
 Health Conditions: ${metrics.healthConditions?.join(', ') || 'None'}
 Budget: $${metrics.budget || 50}/day
 Location: ${metrics.location || 'United States'}
 Education Level: ${metrics.educationLevel || 'Not specified'}
+
+CRITICAL ALLERGEN RULES:
+- NEVER include any ingredients containing the listed allergens
+- Check for cross-contamination risks
+- Provide safe alternatives when avoiding allergens
+- If dietary preferences include vegan, halal, kosher, FODMAP, or similar, strictly adhere to those requirements
 
 Please provide:
 1. 3-4 meals for the day (breakfast, lunch, dinner, and optionally snacks)
@@ -126,6 +134,7 @@ Please provide:
 3. Consider the user's location for local food availability
 4. Stay within the budget while meeting nutritional goals
 5. Adapt complexity based on education level (use visuals/simple language if needed)
+6. Ensure all meals are safe and compliant with allergen restrictions and dietary preferences
 
 Return the response as a JSON object with this structure:
 {
