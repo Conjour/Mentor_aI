@@ -192,11 +192,20 @@ Location: ${metrics.location || 'United States'} (consider equipment availabilit
 
 Please provide:
 1. 5-7 exercises for a complete workout session
-2. For each exercise include: name, description, sets, reps (or duration), muscle groups targeted, difficulty level, and rest time
+2. For each exercise include: name, description, sets, reps (or duration), muscle groups targeted, specific muscle subcategories, movement pattern, difficulty level, and rest time
 3. Consider the user's goal (weight loss, muscle gain, maintenance)
 4. Adapt based on any health conditions
 5. Include warm-up and cool-down exercises
 6. Provide modifications for beginners if needed
+
+Movement patterns should be one of: push, pull, hinge, squat, lunge, rotation, carry, or combination
+Muscle subcategories examples:
+- Chest: upper chest, middle chest, lower chest
+- Back: lats, traps, rhomboids, lower back
+- Shoulders: front delts, side delts, rear delts
+- Legs: quads, hamstrings, glutes, calves
+- Arms: biceps, triceps, forearms
+- Core: abs, obliques, lower abs
 
 Return the response as a JSON object with this structure:
 {
@@ -207,6 +216,8 @@ Return the response as a JSON object with this structure:
       "sets": 3,
       "reps": "10-12",
       "muscleGroups": ["chest", "triceps"],
+      "muscleSubcategories": ["upper chest", "triceps long head"],
+      "movementPattern": "push",
       "difficulty": "intermediate",
       "restTime": "60 seconds",
       "equipment": "dumbbells"

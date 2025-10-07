@@ -16,6 +16,8 @@ interface Exercise {
   sets: number;
   reps: string;
   muscleGroups: string[];
+  muscleSubcategories?: string[];
+  movementPattern: string;
   difficulty: string;
   restTime: string;
   equipment: string;
