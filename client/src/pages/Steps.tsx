@@ -16,7 +16,7 @@ export default function Steps() {
   const [stepInput, setStepInput] = useState("");
 
   const { data: stepsLog, isLoading } = useQuery<StepsLog>({
-    queryKey: [`/api/users/${user?.id}/steps-logs`, today],
+    queryKey: [`/api/users/${user?.id}/steps-logs?date=${today}`],
     enabled: !!user,
   });
 
@@ -29,6 +29,7 @@ export default function Steps() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/steps-logs`] });
+      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'steps-logs'] });
       toast({
         title: "Steps Updated",
         description: "Your step count has been updated successfully!",
