@@ -3,6 +3,7 @@ import {
   users, healthMetrics, nutritionPlans, foodLogs, supplementLogs, 
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
+  notes,
   type User, type InsertUser, type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
   type SupplementLog, type InsertSupplementLog, type Challenge, type InsertChallenge,
@@ -12,7 +13,8 @@ import {
   type PriceAlert, type InsertPriceAlert, type FavoriteAsset, type InsertFavoriteAsset,
   type NutritionistConversation, type InsertNutritionistConversation,
   type NutritionistMessage, type InsertNutritionistMessage,
-  type WorkoutPlan, type InsertWorkoutPlan
+  type WorkoutPlan, type InsertWorkoutPlan,
+  type Note, type InsertNote
 } from "@shared/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -99,6 +101,13 @@ export interface IStorage {
   // Workout Plans
   getWorkoutPlans(userId: string, limit?: number): Promise<WorkoutPlan[]>;
   createWorkoutPlan(plan: InsertWorkoutPlan): Promise<WorkoutPlan>;
+  
+  // Notes
+  getNotes(userId: string): Promise<Note[]>;
+  getNote(id: string, userId: string): Promise<Note | undefined>;
+  createNote(note: InsertNote): Promise<Note>;
+  updateNote(id: string, userId: string, data: Partial<InsertNote>): Promise<Note>;
+  deleteNote(id: string, userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -505,6 +514,37 @@ export class DatabaseStorage implements IStorage {
   async createWorkoutPlan(plan: InsertWorkoutPlan): Promise<WorkoutPlan> {
     const [created] = await db.insert(workoutPlans).values(plan).returning();
     return created;
+  }
+
+  async getNotes(userId: string): Promise<Note[]> {
+    return db.select().from(notes)
+      .where(eq(notes.userId, userId))
+      .orderBy(desc(notes.updatedAt));
+  }
+
+  async getNote(id: string, userId: string): Promise<Note | undefined> {
+    const [note] = await db.select().from(notes)
+      .where(and(eq(notes.id, id), eq(notes.userId, userId)));
+    return note;
+  }
+
+  async createNote(note: InsertNote): Promise<Note> {
+    const [created] = await db.insert(notes).values(note).returning();
+    return created;
+  }
+
+  async updateNote(id: string, userId: string, data: Partial<InsertNote>): Promise<Note> {
+    const [updated] = await db
+      .update(notes)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(eq(notes.id, id), eq(notes.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteNote(id: string, userId: string): Promise<void> {
+    await db.delete(notes)
+      .where(and(eq(notes.id, id), eq(notes.userId, userId)));
   }
 }
 
