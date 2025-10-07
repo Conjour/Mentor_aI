@@ -2,9 +2,18 @@
 
 ## Overview
 
-WellPath is a comprehensive personal wellness and development application that combines nutrition tracking, habit building, personal growth through AI-powered insights, cryptocurrency market tracking, and an AI nutritionist chat feature. The application helps users track their health metrics, plan meals within their budget, complete daily challenges, monitor crypto markets with price alerts, receive personalized nutrition guidance through conversational AI, and reflect on their wellness journey. Built as a full-stack web application with a focus on mobile-first design and motivational aesthetics.
+WellPath is a comprehensive personal wellness and development application that combines nutrition tracking, habit building, personal growth through AI-powered insights, cryptocurrency market tracking, AI nutritionist chat, and AI personal trainer for workout plans. The application helps users track their health metrics, plan meals and workouts, complete daily challenges, monitor crypto markets with price alerts, receive personalized nutrition and fitness guidance through conversational AI, and reflect on their wellness journey. Built as a full-stack web application with a focus on mobile-first design and motivational aesthetics.
 
 ## Recent Changes
+
+**October 7, 2025**
+- Implemented AI personal trainer feature for personalized workout plan generation
+- Added workoutPlans database schema with JSONB storage for exercises (sets, reps, muscle groups, equipment, difficulty)
+- Created backend API routes for workout generation with OpenAI GPT-4o-mini integration
+- Built WorkoutPlans frontend page with exercise cards, difficulty badges, duration tracking, and shuffle functionality
+- AI workout prompts include user health metrics, fitness level, and any injuries/conditions for safe personalization
+- Comprehensive data-testid coverage on all dynamic workout content for testing
+- Integrated workout plans into sidebar navigation with Dumbbell icon
 
 **October 6, 2025**
 - Implemented AI nutritionist chat feature with conversation management and OpenAI integration
@@ -85,6 +94,7 @@ Preferred communication style: Simple, everyday language.
   - User stats and achievements for gamification
   - Water intake tracking
   - AI nutritionist conversations and messages
+  - Workout plans with exercises stored as JSONB (sets, reps, muscle groups, equipment, difficulty)
 
 **Data Access Layer**
 - Storage interface pattern (IStorage) for abstraction
@@ -105,7 +115,7 @@ Preferred communication style: Simple, everyday language.
 ### External Dependencies
 
 **AI Integration**
-- OpenAI API (GPT-4o-mini) for generating personalized nutrition plans
+- OpenAI API (GPT-4o-mini) for generating personalized nutrition and workout plans
 - AI-powered meal recommendations based on user metrics, location, and budget
 - Context-aware suggestions using health conditions and dietary restrictions
 - AI nutritionist chat feature for conversational nutrition guidance
@@ -113,6 +123,11 @@ Preferred communication style: Simple, everyday language.
   - Context includes user health metrics, recent food logs, and nutrition plans
   - Conversation management with create, list, and delete operations
   - Database tables: nutritionist_conversations, nutritionist_messages
+- AI personal trainer for workout plan generation
+  - Personalized exercise routines based on fitness level, health metrics, and goals
+  - Workout plans include exercises with sets, reps, rest times, muscle groups, and equipment
+  - Safety-first approach considering user injuries and health conditions
+  - Database table: workoutPlans with JSONB exercise storage
 
 **Third-Party Services**
 - Google Fonts CDN for custom typography (Inter, Manrope, JetBrains Mono)
