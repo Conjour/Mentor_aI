@@ -314,10 +314,50 @@ Return the response as a JSON object with this structure:
     }
   });
 
+  // Predefined challenge pool
+  const challengePool = [
+    { title: "Hydration Hero", description: "Drink 2000 mL of water today", category: "Wellness", difficulty: "easy" },
+    { title: "Step Master", description: "Walk 10,000 steps today", category: "Fitness", difficulty: "medium" },
+    { title: "Mindful Eating", description: "Log all your meals with accurate portions", category: "Nutrition", difficulty: "easy" },
+    { title: "Early Riser", description: "Wake up before 7 AM and complete a morning routine", category: "Habits", difficulty: "medium" },
+    { title: "Stretch & Flex", description: "Do a 15-minute stretching routine", category: "Fitness", difficulty: "easy" },
+    { title: "Protein Power", description: "Consume at least 100g of protein today", category: "Nutrition", difficulty: "medium" },
+    { title: "No Sugar Rush", description: "Avoid added sugars for the entire day", category: "Nutrition", difficulty: "hard" },
+    { title: "Meditation Master", description: "Practice 10 minutes of meditation or mindfulness", category: "Mental Health", difficulty: "easy" },
+    { title: "Stair Climber", description: "Take the stairs instead of elevators all day", category: "Fitness", difficulty: "easy" },
+    { title: "Veggie Victory", description: "Eat at least 5 servings of vegetables", category: "Nutrition", difficulty: "medium" },
+    { title: "Digital Detox Hour", description: "Spend 1 hour without screens before bed", category: "Mental Health", difficulty: "medium" },
+    { title: "Plank Champion", description: "Hold a plank for 2 minutes (can be split)", category: "Fitness", difficulty: "hard" },
+    { title: "Gratitude Journal", description: "Write down 3 things you're grateful for", category: "Mental Health", difficulty: "easy" },
+    { title: "Home Chef", description: "Cook a healthy meal from scratch", category: "Nutrition", difficulty: "medium" },
+    { title: "Active Commute", description: "Walk or bike instead of driving for at least one trip", category: "Fitness", difficulty: "medium" },
+  ];
+
   // Challenge routes
   app.get("/api/users/:userId/challenges", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const date = req.query.date as string || new Date().toISOString().split('T')[0];
-    const challenges = await storage.getChallenges(req.params.userId, date);
+    let challenges = await storage.getChallenges(req.params.userId, date);
+    
+    // Auto-generate challenges if none exist for today
+    if (challenges.length === 0 && date === new Date().toISOString().split('T')[0]) {
+      // Generate 3 random challenges for the day
+      const shuffled = [...challengePool].sort(() => Math.random() - 0.5);
+      const selectedChallenges = shuffled.slice(0, 3);
+      
+      for (const challenge of selectedChallenges) {
+        await storage.createChallenge({
+          userId: req.params.userId,
+          title: challenge.title,
+          description: challenge.description,
+          category: challenge.category,
+          difficulty: challenge.difficulty,
+          date: date,
+        });
+      }
+      
+      challenges = await storage.getChallenges(req.params.userId, date);
+    }
+    
     res.json(challenges);
   });
 
