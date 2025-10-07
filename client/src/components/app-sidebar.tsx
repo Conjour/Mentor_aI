@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, TrendingUp, MessageSquare } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, TrendingUp, MessageSquare, Dumbbell } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 
@@ -18,6 +18,7 @@ const mainItems = [
   { title: "Dashboard", url: "/", icon: Home },
   { title: "Nutrition", url: "/nutrition", icon: UtensilsCrossed },
   { title: "AI Nutritionist", url: "/nutritionist", icon: MessageSquare },
+  { title: "Workout Plans", url: "/workout", icon: Dumbbell },
   { title: "Track", url: "/track", icon: Activity },
   { title: "Challenges", url: "/challenges", icon: Zap },
 ];

@@ -182,6 +182,16 @@ export const nutritionistMessages = pgTable("nutritionist_messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const workoutPlans = pgTable("workout_plans", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  exercises: jsonb("exercises").notNull(),
+  totalDuration: integer("total_duration"),
+  difficulty: text("difficulty"),
+  focus: text("focus"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -257,6 +267,11 @@ export const insertNutritionistMessageSchema = createInsertSchema(nutritionistMe
   createdAt: true,
 });
 
+export const insertWorkoutPlanSchema = createInsertSchema(workoutPlans).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -299,6 +314,9 @@ export type NutritionistConversation = typeof nutritionistConversations.$inferSe
 
 export type InsertNutritionistMessage = z.infer<typeof insertNutritionistMessageSchema>;
 export type NutritionistMessage = typeof nutritionistMessages.$inferSelect;
+
+export type InsertWorkoutPlan = z.infer<typeof insertWorkoutPlanSchema>;
+export type WorkoutPlan = typeof workoutPlans.$inferSelect;
 
 export type UserStats = typeof userStats.$inferSelect;
 export type Achievement = typeof achievements.$inferSelect;

@@ -167,6 +167,79 @@ Return the response as a JSON object with this structure:
     }
   });
 
+  // Workout Plan routes
+  app.get("/api/users/:userId/workout-plans", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const plans = await storage.getWorkoutPlans(req.params.userId, 5);
+    res.json(plans);
+  });
+
+  app.post("/api/users/:userId/workout-plans/generate", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const metrics = await storage.getHealthMetrics(req.params.userId);
+      
+      if (!metrics) {
+        return res.status(400).json({ error: "Health metrics not found. Please complete your profile first." });
+      }
+
+      const prompt = `Generate a personalized workout plan for the following user:
+
+Age: ${metrics.age || 'Not specified'}
+Weight: ${metrics.weight || 'Not specified'} lbs
+Height: ${metrics.height || 'Not specified'} inches
+Goal: ${metrics.goal || 'general wellness'}
+Health Conditions: ${metrics.healthConditions?.join(', ') || 'None'}
+Location: ${metrics.location || 'United States'} (consider equipment availability)
+
+Please provide:
+1. 5-7 exercises for a complete workout session
+2. For each exercise include: name, description, sets, reps (or duration), muscle groups targeted, difficulty level, and rest time
+3. Consider the user's goal (weight loss, muscle gain, maintenance)
+4. Adapt based on any health conditions
+5. Include warm-up and cool-down exercises
+6. Provide modifications for beginners if needed
+
+Return the response as a JSON object with this structure:
+{
+  "exercises": [
+    {
+      "name": "Exercise name",
+      "description": "How to perform this exercise",
+      "sets": 3,
+      "reps": "10-12",
+      "muscleGroups": ["chest", "triceps"],
+      "difficulty": "intermediate",
+      "restTime": "60 seconds",
+      "equipment": "dumbbells"
+    }
+  ],
+  "totalDuration": 45,
+  "difficulty": "intermediate",
+  "focus": "full body"
+}`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" },
+      });
+
+      const planData = JSON.parse(completion.choices[0].message.content || "{}");
+      
+      const plan = await storage.createWorkoutPlan({
+        userId: req.params.userId,
+        exercises: planData.exercises,
+        totalDuration: planData.totalDuration,
+        difficulty: planData.difficulty,
+        focus: planData.focus
+      });
+
+      res.json(plan);
+    } catch (error) {
+      console.error("AI workout generation error:", error);
+      res.status(500).json({ error: "Failed to generate workout plan" });
+    }
+  });
+
   // Food Log routes
   app.get("/api/users/:userId/food-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const date = req.query.date as string || new Date().toISOString().split('T')[0];

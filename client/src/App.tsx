@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from "@/lib/auth-context";
 import Dashboard from "@/pages/Dashboard";
 import Nutrition from "@/pages/Nutrition";
 import NutritionistChat from "@/pages/NutritionistChat";
+import WorkoutPlans from "@/pages/WorkoutPlans";
 import Track from "@/pages/Track";
 import Challenges from "@/pages/Challenges";
 import Planner from "@/pages/Planner";
@@ -67,6 +68,9 @@ function Router() {
       </Route>
       <Route path="/nutritionist">
         <ProtectedRouteWrapper component={NutritionistChat} />
+      </Route>
+      <Route path="/workout">
+        <ProtectedRouteWrapper component={WorkoutPlans} />
       </Route>
       <Route path="/track">
         <ProtectedRouteWrapper component={Track} />

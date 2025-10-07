@@ -1,0 +1,236 @@
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Sparkles, Dumbbell, Timer, Activity } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { WorkoutPlan, HealthMetrics } from "@shared/schema";
+import { Skeleton } from "@/components/ui/skeleton";
+
+interface Exercise {
+  name: string;
+  description: string;
+  sets: number;
+  reps: string;
+  muscleGroups: string[];
+  difficulty: string;
+  restTime: string;
+  equipment: string;
+}
+
+export default function WorkoutPlans() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [currentPlanIndex, setCurrentPlanIndex] = useState(0);
+
+  const { data: plans, isLoading: plansLoading } = useQuery<WorkoutPlan[]>({
+    queryKey: [`/api/users/${user?.id}/workout-plans`],
+    enabled: !!user,
+  });
+
+  const { data: healthMetrics } = useQuery<HealthMetrics>({
+    queryKey: [`/api/users/${user?.id}/health-metrics`],
+    enabled: !!user,
+  });
+
+  const generatePlanMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", `/api/users/${user?.id}/workout-plans/generate`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/workout-plans`] });
+      setCurrentPlanIndex(0);
+      toast({
+        title: "Success",
+        description: "New workout plan generated!",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to generate workout plan. Please complete your profile first.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const currentPlan = plans && plans.length > 0 ? plans[currentPlanIndex] : null;
+  const exercises = currentPlan?.exercises as Exercise[] | undefined;
+
+  const handleShuffle = () => {
+    if (plans && plans.length > 1) {
+      setCurrentPlanIndex((prev) => (prev + 1) % plans.length);
+      toast({
+        title: "Shuffled",
+        description: "Showing a different workout plan",
+      });
+    } else {
+      toast({
+        title: "No other plans",
+        description: "Generate more plans to shuffle between them",
+      });
+    }
+  };
+
+  const difficultyColors = {
+    beginner: "bg-green-500/20 text-green-700 dark:text-green-400",
+    intermediate: "bg-yellow-500/20 text-yellow-700 dark:text-yellow-400",
+    advanced: "bg-red-500/20 text-red-700 dark:text-red-400",
+  };
+
+  if (plansLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div>
+            <h1 className="text-3xl font-serif font-bold">Workout Plans</h1>
+            <p className="text-muted-foreground mt-1">AI-powered personalized training</p>
+          </div>
+          <Skeleton className="h-10 w-40" />
+        </div>
+        <Skeleton className="h-32 w-full" />
+        <div className="grid gap-4 md:grid-cols-2">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-64 w-full" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-3xl font-serif font-bold" data-testid="heading-workout-plans">Workout Plans</h1>
+          <p className="text-muted-foreground mt-1" data-testid="text-subtitle">AI-powered personalized training</p>
+        </div>
+        <Button 
+          onClick={() => generatePlanMutation.mutate()}
+          disabled={generatePlanMutation.isPending}
+          data-testid="button-generate-workout"
+        >
+          <Sparkles className="h-4 w-4 mr-2" />
+          {generatePlanMutation.isPending ? "Generating..." : "Generate New Plan"}
+        </Button>
+      </div>
+
+      {currentPlan ? (
+        <>
+          <Card className="p-6 bg-gradient-to-br from-primary/10 to-chart-2/10 border-primary/20">
+            <div className="flex items-start gap-4">
+              <div className="p-3 rounded-lg bg-primary/20">
+                <Dumbbell className="h-6 w-6 text-primary" />
+              </div>
+              <div className="flex-1">
+                <h3 className="font-semibold mb-2" data-testid="heading-personalized-workout">Your Personalized Workout</h3>
+                <p className="text-sm text-muted-foreground mb-4" data-testid="text-workout-description">
+                  Based on your health metrics and fitness goals, this workout is designed to help you achieve your objectives safely and effectively.
+                </p>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Total Duration</p>
+                    <p className="font-semibold flex items-center gap-1" data-testid="text-total-duration">
+                      <Timer className="h-4 w-4" />
+                      {currentPlan.totalDuration} min
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Exercises</p>
+                    <p className="font-semibold flex items-center gap-1" data-testid="text-exercise-count">
+                      <Activity className="h-4 w-4" />
+                      {exercises?.length || 0}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Difficulty</p>
+                    <Badge className={difficultyColors[currentPlan.difficulty as keyof typeof difficultyColors] || "bg-gray-500/20"} data-testid="badge-difficulty">
+                      {currentPlan.difficulty}
+                    </Badge>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Focus</p>
+                    <p className="font-semibold capitalize" data-testid="text-focus">{currentPlan.focus}</p>
+                  </div>
+                </div>
+                <div className="flex gap-2 mt-4">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleShuffle}
+                    disabled={!plans || plans.length <= 1}
+                    data-testid="button-shuffle-workout"
+                  >
+                    <Activity className="h-4 w-4 mr-2" />
+                    Shuffle Plan
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {exercises?.map((exercise, index) => (
+              <Card key={index} className="p-5 hover-elevate" data-testid={`card-exercise-${index}`}>
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex-1">
+                    <h4 className="font-semibold mb-1" data-testid={`text-exercise-name-${index}`}>{exercise.name}</h4>
+                    <div className="flex gap-2 flex-wrap mb-2">
+                      {exercise.muscleGroups?.map((muscle, i) => (
+                        <Badge key={i} variant="secondary" className="text-xs capitalize" data-testid={`badge-muscle-${index}-${i}`}>
+                          {muscle}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                  <Badge className={difficultyColors[exercise.difficulty as keyof typeof difficultyColors] || "bg-gray-500/20"} data-testid={`badge-exercise-difficulty-${index}`}>
+                    {exercise.difficulty}
+                  </Badge>
+                </div>
+                
+                <p className="text-sm text-muted-foreground mb-4" data-testid={`text-exercise-description-${index}`}>
+                  {exercise.description}
+                </p>
+
+                <div className="grid grid-cols-3 gap-3 text-sm">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Sets x Reps</p>
+                    <p className="font-semibold" data-testid={`text-sets-reps-${index}`}>{exercise.sets} x {exercise.reps}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Rest</p>
+                    <p className="font-semibold" data-testid={`text-rest-time-${index}`}>{exercise.restTime}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Equipment</p>
+                    <p className="font-semibold capitalize" data-testid={`text-equipment-${index}`}>{exercise.equipment}</p>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </>
+      ) : (
+        <Card className="p-12 text-center">
+          <div className="max-w-md mx-auto">
+            <div className="p-4 bg-primary/10 rounded-full w-fit mx-auto mb-4">
+              <Dumbbell className="h-12 w-12 text-primary" />
+            </div>
+            <h3 className="text-xl font-semibold mb-2" data-testid="heading-no-plans">No Workout Plans Yet</h3>
+            <p className="text-muted-foreground mb-6" data-testid="text-empty-state">
+              Click "Generate New Plan" to create your first AI-powered personalized workout routine tailored to your fitness goals.
+            </p>
+            {!healthMetrics && (
+              <p className="text-sm text-amber-600 dark:text-amber-400" data-testid="text-profile-reminder">
+                Complete your health profile first to get the most personalized workout recommendations.
+              </p>
+            )}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}

@@ -2,7 +2,7 @@ import { db } from "./db";
 import { 
   users, healthMetrics, nutritionPlans, foodLogs, supplementLogs, 
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
-  priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages,
+  priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
   type User, type InsertUser, type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
   type SupplementLog, type InsertSupplementLog, type Challenge, type InsertChallenge,
@@ -11,7 +11,8 @@ import {
   type StepsLog, type InsertStepsLog,
   type PriceAlert, type InsertPriceAlert, type FavoriteAsset, type InsertFavoriteAsset,
   type NutritionistConversation, type InsertNutritionistConversation,
-  type NutritionistMessage, type InsertNutritionistMessage
+  type NutritionistMessage, type InsertNutritionistMessage,
+  type WorkoutPlan, type InsertWorkoutPlan
 } from "@shared/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -94,6 +95,10 @@ export interface IStorage {
   deleteConversation(id: string, userId: string): Promise<void>;
   getMessages(conversationId: string, limit?: number): Promise<NutritionistMessage[]>;
   createMessage(message: InsertNutritionistMessage): Promise<NutritionistMessage>;
+  
+  // Workout Plans
+  getWorkoutPlans(userId: string, limit?: number): Promise<WorkoutPlan[]>;
+  createWorkoutPlan(plan: InsertWorkoutPlan): Promise<WorkoutPlan>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -487,6 +492,18 @@ export class DatabaseStorage implements IStorage {
       .set({ lastMessageAt: new Date(), updatedAt: new Date() })
       .where(eq(nutritionistConversations.id, message.conversationId));
     
+    return created;
+  }
+
+  async getWorkoutPlans(userId: string, limit = 5): Promise<WorkoutPlan[]> {
+    return db.select().from(workoutPlans)
+      .where(eq(workoutPlans.userId, userId))
+      .orderBy(desc(workoutPlans.createdAt))
+      .limit(limit);
+  }
+
+  async createWorkoutPlan(plan: InsertWorkoutPlan): Promise<WorkoutPlan> {
+    const [created] = await db.insert(workoutPlans).values(plan).returning();
     return created;
   }
 }
