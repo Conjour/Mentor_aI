@@ -21,6 +21,8 @@ export const healthMetrics = pgTable("health_metrics", {
   proteinTarget: integer("protein_target"),
   goal: text("goal"),
   dietaryRestrictions: text("dietary_restrictions").array(),
+  allergens: text("allergens").array(),
+  dietaryPreferences: text("dietary_preferences").array(),
   healthConditions: text("health_conditions").array(),
   budget: integer("budget"),
   location: text("location"),
