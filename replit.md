@@ -2,7 +2,7 @@
 
 ## Overview
 
-WellPath is a comprehensive personal wellness and development application that combines nutrition tracking, habit building, personal growth through AI-powered insights, cryptocurrency market tracking, AI nutritionist chat, AI personal trainer for workout plans, text-to-speech accessibility, and voice control navigation. The application helps users track their health metrics, plan meals and workouts, complete daily challenges, monitor crypto markets with price alerts, receive personalized nutrition and fitness guidance through conversational AI, listen to content hands-free with browser-based TTS, navigate the app using voice commands, fill forms through speech recognition, and reflect on their wellness journey. Built as a full-stack web application with a focus on mobile-first design, motivational aesthetics, and accessibility.
+WellPath is a comprehensive personal wellness and development application that combines nutrition tracking, habit building, personal growth through AI-powered insights, cryptocurrency market tracking, AI nutritionist chat, AI personal trainer for workout plans, text-to-speech accessibility, voice control navigation, step counter for walking, and notes section with speech-to-text capability. The application helps users track their health metrics, plan meals and workouts, complete daily challenges, monitor crypto markets with price alerts, count steps, take voice notes, receive personalized nutrition and fitness guidance through conversational AI, listen to content hands-free with browser-based TTS, navigate the app using voice commands, fill forms through speech recognition, and reflect on their wellness journey. Built as a full-stack web application with a focus on mobile-first design, motivational aesthetics, and accessibility.
 
 ## Recent Changes
 
@@ -35,6 +35,22 @@ WellPath is a comprehensive personal wellness and development application that c
   - Proper state management with cleanup on component unmount and popover close
   - Stop commands ("stop listening") always work with priority handling
   - Browser-native implementation (Chrome and Safari supported, no API keys required)
+- Implemented step counter feature for tracking daily walking activity:
+  - Reused existing stepsLogs database schema with date-based tracking
+  - Built Steps.tsx page with manual step input, quick-add buttons (500, 1000, 2000 steps), and daily progress visualization
+  - Backend API routes for retrieving and updating daily step totals
+  - Integrated into sidebar navigation with Footprints icon
+  - Added voice commands for navigation ("go to steps", "show step counter")
+  - Comprehensive data-testid coverage for testing
+- Implemented notes section with speech-to-text capability:
+  - Added notes database table with title, content, timestamps, and user relationships
+  - Built Notes.tsx page with full CRUD operations (create, read, update, delete)
+  - Integrated VoiceInput component for hands-free note creation and editing
+  - Backend API routes with proper authentication and ownership validation
+  - Card-based UI with edit/delete actions and timestamp display
+  - Integrated into sidebar navigation with StickyNote icon
+  - Added voice commands for navigation ("go to notes", "show notes")
+  - Comprehensive data-testid coverage for testing
 
 **October 6, 2025**
 - Implemented AI nutritionist chat feature with conversation management and OpenAI integration
@@ -114,6 +130,8 @@ Preferred communication style: Simple, everyday language.
   - Reflections for weekly self-assessment
   - User stats and achievements for gamification
   - Water intake tracking
+  - Steps logs for daily walking/activity tracking
+  - Notes with title, content, and timestamps for user journaling
   - AI nutritionist conversations and messages
   - Workout plans with exercises stored as JSONB (sets, reps, muscle groups, equipment, difficulty)
 
