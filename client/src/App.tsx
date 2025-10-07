@@ -24,6 +24,8 @@ import Markets from "@/pages/Markets";
 import Tips from "@/pages/Tips";
 import Reflection from "@/pages/Reflection";
 import Profile from "@/pages/Profile";
+import Steps from "@/pages/Steps";
+import Notes from "@/pages/Notes";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 
@@ -97,6 +99,12 @@ function Router() {
       </Route>
       <Route path="/profile">
         <ProtectedRouteWrapper component={Profile} />
+      </Route>
+      <Route path="/steps">
+        <ProtectedRouteWrapper component={Steps} />
+      </Route>
+      <Route path="/notes">
+        <ProtectedRouteWrapper component={Notes} />
       </Route>
     </Switch>
   );
