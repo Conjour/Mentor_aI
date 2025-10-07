@@ -1,7 +1,7 @@
 import { StatCard } from "@/components/StatCard";
 import { ChallengeCard } from "@/components/ChallengeCard";
 import { MoodEnergyCheckIn } from "@/components/MoodEnergyCheckIn";
-import { Flame, Droplets, Zap, TrendingUp, Snowflake, Apple, Award, Footprints, Shield } from "lucide-react";
+import { Flame, Droplets, Zap, TrendingUp, Snowflake, Apple, Award, Footprints, Shield, Eye, EyeOff } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -31,6 +31,7 @@ export default function Dashboard() {
   const [isWaterDialogOpen, setIsWaterDialogOpen] = useState(false);
   const [waterAmount, setWaterAmount] = useState(250);
   const [isStreakFreezeDialogOpen, setIsStreakFreezeDialogOpen] = useState(false);
+  const [isPrivacyMode, setIsPrivacyMode] = useState(false);
   const today = new Date().toISOString().split('T')[0];
 
   const { data: stats } = useQuery<UserStats>({
@@ -147,48 +148,59 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-serif font-bold">Welcome Back, {user?.username}</h1>
-        <p className="text-muted-foreground mt-1">Here's your wellness journey today</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-serif font-bold">Welcome Back, {user?.username}</h1>
+          <p className="text-muted-foreground mt-1">Here's your wellness journey today</p>
+        </div>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => setIsPrivacyMode(!isPrivacyMode)}
+          data-testid="button-privacy-toggle"
+          title={isPrivacyMode ? "Show stats" : "Hide stats"}
+        >
+          {isPrivacyMode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </Button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Calories Today"
-          value={totalCaloriesToday.toLocaleString()}
-          subtitle={`Goal: ${calorieGoal.toLocaleString()}`}
+          value={isPrivacyMode ? "•••" : totalCaloriesToday.toLocaleString()}
+          subtitle={isPrivacyMode ? "Hidden" : `Goal: ${calorieGoal.toLocaleString()}`}
           icon={Flame}
-          trend={caloriePercentage > 0 ? { value: caloriePercentage, isPositive: caloriePercentage <= 100 } : undefined}
+          trend={!isPrivacyMode && caloriePercentage > 0 ? { value: caloriePercentage, isPositive: caloriePercentage <= 100 } : undefined}
         />
         <StatCard
           title="Steps Today"
-          value={totalStepsToday.toLocaleString()}
-          subtitle={`Goal: ${stepsGoal.toLocaleString()}`}
+          value={isPrivacyMode ? "•••" : totalStepsToday.toLocaleString()}
+          subtitle={isPrivacyMode ? "Hidden" : `Goal: ${stepsGoal.toLocaleString()}`}
           icon={Footprints}
-          trend={stepsPercentage > 0 ? { value: stepsPercentage, isPositive: true } : undefined}
+          trend={!isPrivacyMode && stepsPercentage > 0 ? { value: stepsPercentage, isPositive: true } : undefined}
         />
         <StatCard
           title="Water Intake"
-          value={`${totalWaterToday}/${waterGoal}`}
-          subtitle="mL"
+          value={isPrivacyMode ? "•••" : `${totalWaterToday}/${waterGoal}`}
+          subtitle={isPrivacyMode ? "Hidden" : "mL"}
           icon={Droplets}
         />
         <StatCard
           title="Current Streak"
-          value={stats?.currentStreak?.toString() || '0'}
-          subtitle="days"
+          value={isPrivacyMode ? "•••" : (stats?.currentStreak?.toString() || '0')}
+          subtitle={isPrivacyMode ? "Hidden" : "days"}
           icon={Zap}
         />
         <StatCard
           title="WellPath Currency"
-          value={stats?.currency?.toString() || '0'}
-          subtitle="points"
+          value={isPrivacyMode ? "•••" : (stats?.currency?.toString() || '0')}
+          subtitle={isPrivacyMode ? "Hidden" : "points"}
           icon={Award}
         />
         <StatCard
           title="Streak Freeze Tokens"
-          value={stats?.streakFreezeTokens?.toString() || '0'}
-          subtitle="available"
+          value={isPrivacyMode ? "•••" : (stats?.streakFreezeTokens?.toString() || '0')}
+          subtitle={isPrivacyMode ? "Hidden" : "available"}
           icon={Shield}
         />
       </div>
