@@ -2,7 +2,7 @@
 
 ## Overview
 
-WellPath is a comprehensive personal wellness and development application that combines nutrition tracking, habit building, personal growth through AI-powered insights, cryptocurrency market tracking, AI nutritionist chat, AI personal trainer for workout plans, and text-to-speech accessibility. The application helps users track their health metrics, plan meals and workouts, complete daily challenges, monitor crypto markets with price alerts, receive personalized nutrition and fitness guidance through conversational AI, listen to content hands-free with browser-based TTS, and reflect on their wellness journey. Built as a full-stack web application with a focus on mobile-first design, motivational aesthetics, and accessibility.
+WellPath is a comprehensive personal wellness and development application that combines nutrition tracking, habit building, personal growth through AI-powered insights, cryptocurrency market tracking, AI nutritionist chat, AI personal trainer for workout plans, text-to-speech accessibility, and voice control navigation. The application helps users track their health metrics, plan meals and workouts, complete daily challenges, monitor crypto markets with price alerts, receive personalized nutrition and fitness guidance through conversational AI, listen to content hands-free with browser-based TTS, navigate the app using voice commands, fill forms through speech recognition, and reflect on their wellness journey. Built as a full-stack web application with a focus on mobile-first design, motivational aesthetics, and accessibility.
 
 ## Recent Changes
 
@@ -25,6 +25,16 @@ WellPath is a comprehensive personal wellness and development application that c
   - Uses Web Speech API (browser-native, no API keys required)
   - Fixed critical state synchronization issues using unique instance IDs and utterance tracking
   - Prevents zombie controls and duplicate audio playback through stale event protection
+- Implemented voice control system for navigation and form input:
+  - Created useSpeechRecognition hook with Web Speech API (webkit prefix for Safari compatibility)
+  - Built VoiceControl component with visual listening indicator and command display
+  - Implemented 60+ voice navigation commands (e.g., "go to dashboard", "show workout plans", "open nutritionist")
+  - Created VoiceInput component for speech-to-text in forms (chat messages, reflections, goals)
+  - Added microphone button in app header for global voice control access
+  - Fixed transcript accumulation by using latest-result-only approach instead of cumulative transcripts
+  - Proper state management with cleanup on component unmount and popover close
+  - Stop commands ("stop listening") always work with priority handling
+  - Browser-native implementation (Chrome and Safari supported, no API keys required)
 
 **October 6, 2025**
 - Implemented AI nutritionist chat feature with conversation management and OpenAI integration
