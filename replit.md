@@ -78,6 +78,17 @@ WellPath is a comprehensive personal wellness and development application that c
 
 Preferred communication style: Simple, everyday language.
 
+## Feature Requests & Integration Notes
+
+**Calendar Integration (October 7, 2025)**
+- User interested in auto-scheduling workouts, meal prep, and reflections to calendar
+- Google Calendar integration was proposed but dismissed during setup
+- Alternative approaches:
+  - Manual iCal export feature for importing into any calendar app
+  - External calendar API integration with user-provided credentials
+  - Built-in scheduling/reminder system (already have reminders table)
+- Current Status: Not implemented - user chose not to authorize Google Calendar connector
+
 ## System Architecture
 
 ### Frontend Architecture
