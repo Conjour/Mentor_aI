@@ -3,7 +3,7 @@ import { FoodLogEntry } from "@/components/FoodLogEntry";
 import { SupplementTracker } from "@/components/SupplementTracker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Plus, Camera, Footprints } from "lucide-react";
+import { Plus, Camera, Footprints, Barcode, ScanLine } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -14,6 +14,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { VoiceInput } from "@/components/VoiceInput";
+import { BarcodeScanner } from "@/components/BarcodeScanner";
+import { NutritionLabelScanner } from "@/components/NutritionLabelScanner";
+import { lookupBarcode, parseNutritionLabel } from "@/lib/foodDatabase";
 import type { FoodLog, SupplementLog, HealthMetrics, WaterLog, StepsLog } from "@shared/schema";
 import { format } from "date-fns";
 
@@ -24,6 +27,7 @@ export default function Track() {
   const [isSupplementDialogOpen, setIsSupplementDialogOpen] = useState(false);
   const [isWaterDialogOpen, setIsWaterDialogOpen] = useState(false);
   const [isStepsDialogOpen, setIsStepsDialogOpen] = useState(false);
+  const [scannerMode, setScannerMode] = useState<'none' | 'barcode' | 'ocr'>('none');
   const [waterAmount, setWaterAmount] = useState(250);
   const [stepsAmount, setStepsAmount] = useState(1000);
   const [newFoodLog, setNewFoodLog] = useState({
@@ -253,6 +257,63 @@ export default function Track() {
     logStepsMutation.mutate(newTotal);
   };
 
+  const handleBarcodeScanned = async (barcode: string) => {
+    setScannerMode('none');
+    
+    toast({
+      title: "Scanning barcode...",
+      description: "Looking up product information",
+    });
+
+    const product = await lookupBarcode(barcode);
+    
+    if (product) {
+      setNewFoodLog({
+        name: product.brands ? `${product.brands} ${product.name}` : product.name,
+        calories: product.calories,
+        protein: product.protein,
+        carbs: product.carbs,
+        fat: product.fat,
+      });
+      toast({
+        title: "Product found!",
+        description: `${product.name} - ${product.calories} cal`,
+      });
+    } else {
+      toast({
+        title: "Product not found",
+        description: "Please enter nutrition information manually",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleOCRScanned = (ocrText: string) => {
+    setScannerMode('none');
+    
+    const nutritionData = parseNutritionLabel(ocrText);
+    
+    if (nutritionData && (nutritionData.calories || nutritionData.protein)) {
+      setNewFoodLog({
+        name: nutritionData.name || "",
+        calories: nutritionData.calories || 0,
+        protein: nutritionData.protein || 0,
+        carbs: nutritionData.carbs || 0,
+        fat: nutritionData.fat || 0,
+      });
+      toast({
+        title: "Label scanned!",
+        description: "Please review and adjust the values if needed",
+      });
+    } else {
+      toast({
+        title: "Could not extract nutrition info",
+        description: "Please enter the information manually",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -418,24 +479,47 @@ export default function Track() {
       </Tabs>
 
       <Dialog open={isFoodDialogOpen} onOpenChange={setIsFoodDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Log Food</DialogTitle>
             <DialogDescription>
               Add a meal or snack to your daily log
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="food-name">Food Name</Label>
-              <Input
-                id="food-name"
-                placeholder="e.g., Grilled Chicken Salad"
-                value={newFoodLog.name}
-                onChange={(e) => setNewFoodLog({ ...newFoodLog, name: e.target.value })}
-                data-testid="input-food-name"
-              />
-            </div>
+          
+          {scannerMode === 'none' ? (
+            <div className="space-y-4 py-4">
+              <div className="grid grid-cols-2 gap-2 mb-4">
+                <Button
+                  variant="outline"
+                  onClick={() => setScannerMode('barcode')}
+                  className="w-full"
+                  data-testid="button-scan-barcode"
+                >
+                  <Barcode className="w-4 h-4 mr-2" />
+                  Scan Barcode
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setScannerMode('ocr')}
+                  className="w-full"
+                  data-testid="button-scan-label"
+                >
+                  <ScanLine className="w-4 h-4 mr-2" />
+                  Scan Label
+                </Button>
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="food-name">Food Name</Label>
+                <Input
+                  id="food-name"
+                  placeholder="e.g., Grilled Chicken Salad"
+                  value={newFoodLog.name}
+                  onChange={(e) => setNewFoodLog({ ...newFoodLog, name: e.target.value })}
+                  data-testid="input-food-name"
+                />
+              </div>
             <div className="space-y-2">
               <Label htmlFor="calories">Calories</Label>
               <Input
@@ -499,6 +583,17 @@ export default function Track() {
               </Button>
             </div>
           </div>
+          ) : scannerMode === 'barcode' ? (
+            <BarcodeScanner
+              onScanSuccess={handleBarcodeScanned}
+              onClose={() => setScannerMode('none')}
+            />
+          ) : (
+            <NutritionLabelScanner
+              onScanSuccess={handleOCRScanned}
+              onClose={() => setScannerMode('none')}
+            />
+          )}
         </DialogContent>
       </Dialog>
 
