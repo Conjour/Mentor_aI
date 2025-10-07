@@ -55,8 +55,15 @@ export function useSpeechRecognition() {
 
       recognitionRef.current.onerror = (event: SpeechRecognitionErrorEvent) => {
         console.error('Speech recognition error:', event.error);
-        if (event.error === 'not-allowed' || event.error === 'no-speech') {
+        if (event.error === 'not-allowed' || event.error === 'no-speech' || event.error === 'network') {
           setIsListening(false);
+          if (recognitionRef.current) {
+            try {
+              recognitionRef.current.stop();
+            } catch (e) {
+              // Already stopped
+            }
+          }
         }
       };
 
