@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -909,6 +909,85 @@ Provide helpful, specific advice based on the user's profile and current food in
   app.delete("/api/users/:userId/notes/:noteId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     await storage.deleteNote(req.params.noteId, req.params.userId);
     res.json({ success: true });
+  });
+
+  // Habits routes
+  app.get("/api/users/:userId/habits", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const habits = await storage.getHabits(req.params.userId);
+    res.json(habits);
+  });
+
+  app.get("/api/users/:userId/habits/:habitId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const habit = await storage.getHabit(req.params.habitId, req.params.userId);
+    if (!habit) {
+      return res.status(404).json({ error: "Habit not found" });
+    }
+    res.json(habit);
+  });
+
+  app.post("/api/users/:userId/habits", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertHabitSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const habit = await storage.createHabit(data);
+      res.json(habit);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.patch("/api/users/:userId/habits/:habitId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = z.object({
+        name: z.string().optional(),
+        description: z.string().optional(),
+        icon: z.string().optional(),
+        color: z.string().optional(),
+        frequency: z.string().optional(),
+        active: z.boolean().optional()
+      }).parse(req.body);
+      
+      const habit = await storage.updateHabit(req.params.habitId, req.params.userId, data);
+      res.json(habit);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.delete("/api/users/:userId/habits/:habitId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    await storage.deleteHabit(req.params.habitId, req.params.userId);
+    res.json({ success: true });
+  });
+
+  app.get("/api/users/:userId/habits/:habitId/logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const startDate = req.query.startDate as string || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const endDate = req.query.endDate as string || new Date().toISOString().split('T')[0];
+    
+    const logs = await storage.getHabitLogs(req.params.habitId, req.params.userId, startDate, endDate);
+    res.json(logs);
+  });
+
+  app.post("/api/users/:userId/habits/:habitId/log", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertHabitLogSchema.parse({
+        habitId: req.params.habitId,
+        userId: req.params.userId,
+        date: req.body.date || new Date().toISOString().split('T')[0],
+        completed: req.body.completed ?? true
+      });
+      
+      const log = await storage.logHabit(data);
+      
+      if (data.completed) {
+        await storage.updateHabitStreak(req.params.habitId, req.params.userId, data.date);
+      }
+      
+      res.json(log);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
   });
 
   const httpServer = createServer(app);
