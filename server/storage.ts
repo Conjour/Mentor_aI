@@ -1,10 +1,11 @@
 import { db } from "./db";
 import { 
-  users, healthMetrics, nutritionPlans, foodLogs, supplementLogs, 
+  users, webAuthnCredentials, healthMetrics, nutritionPlans, foodLogs, supplementLogs, 
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
   notes, habits, habitLogs, reminders, moodEnergyLogs,
-  type User, type InsertUser, type HealthMetrics, type InsertHealthMetrics,
+  type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
+  type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
   type SupplementLog, type InsertSupplementLog, type Challenge, type InsertChallenge,
   type Task, type InsertTask, type Reflection, type InsertReflection,
@@ -29,6 +30,13 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   verifyPassword(user: User, password: string): Promise<boolean>;
   deleteUser(id: string): Promise<void>;
+
+  // WebAuthn
+  createWebAuthnCredential(credential: InsertWebAuthnCredential): Promise<WebAuthnCredential>;
+  getWebAuthnCredential(credentialId: string): Promise<WebAuthnCredential | undefined>;
+  getUserWebAuthnCredentials(userId: string): Promise<WebAuthnCredential[]>;
+  updateWebAuthnCounter(credentialId: string, counter: number): Promise<void>;
+  deleteWebAuthnCredential(id: string): Promise<void>;
   
   // Health Metrics
   getHealthMetrics(userId: string): Promise<HealthMetrics | undefined>;
@@ -178,6 +186,30 @@ export class DatabaseStorage implements IStorage {
 
   async deleteUser(id: string): Promise<void> {
     await db.delete(users).where(eq(users.id, id));
+  }
+
+  async createWebAuthnCredential(credential: InsertWebAuthnCredential): Promise<WebAuthnCredential> {
+    const [newCredential] = await db.insert(webAuthnCredentials).values(credential).returning();
+    return newCredential;
+  }
+
+  async getWebAuthnCredential(credentialId: string): Promise<WebAuthnCredential | undefined> {
+    const [credential] = await db.select().from(webAuthnCredentials).where(eq(webAuthnCredentials.credentialId, credentialId));
+    return credential;
+  }
+
+  async getUserWebAuthnCredentials(userId: string): Promise<WebAuthnCredential[]> {
+    return db.select().from(webAuthnCredentials).where(eq(webAuthnCredentials.userId, userId));
+  }
+
+  async updateWebAuthnCounter(credentialId: string, counter: number): Promise<void> {
+    await db.update(webAuthnCredentials)
+      .set({ counter })
+      .where(eq(webAuthnCredentials.credentialId, credentialId));
+  }
+
+  async deleteWebAuthnCredential(id: string): Promise<void> {
+    await db.delete(webAuthnCredentials).where(eq(webAuthnCredentials.id, id));
   }
 
   async getHealthMetrics(userId: string): Promise<HealthMetrics | undefined> {

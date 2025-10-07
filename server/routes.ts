@@ -73,6 +73,195 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ success: true });
   });
 
+  // WebAuthn Registration
+  app.post("/api/webauthn/register-options", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.userId!;
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const existingCredentials = await storage.getUserWebAuthnCredentials(userId);
+      
+      const { generateRegistrationOptions, rpName, rpID } = await import('./webauthn');
+      
+      const options = await generateRegistrationOptions({
+        rpName,
+        rpID,
+        userID: userId,
+        userName: user.username,
+        attestationType: 'none',
+        excludeCredentials: existingCredentials.map(cred => ({
+          id: Buffer.from(cred.credentialId, 'base64'),
+          type: 'public-key',
+          transports: ['internal', 'hybrid'],
+        })),
+        authenticatorSelection: {
+          residentKey: 'preferred',
+          userVerification: 'preferred',
+        },
+      });
+
+      req.session = req.session || {};
+      req.session.challenge = options.challenge;
+      
+      res.json(options);
+    } catch (error) {
+      console.error("WebAuthn registration options error:", error);
+      res.status(500).json({ error: "Failed to generate registration options" });
+    }
+  });
+
+  app.post("/api/webauthn/register-verify", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.userId!;
+      const { credential, deviceName } = req.body;
+      const expectedChallenge = req.session?.challenge;
+
+      if (!expectedChallenge) {
+        return res.status(400).json({ error: "No challenge found in session" });
+      }
+
+      const { verifyRegistrationResponse, rpID, origin } = await import('./webauthn');
+      
+      const verification = await verifyRegistrationResponse({
+        response: credential,
+        expectedChallenge,
+        expectedOrigin: origin,
+        expectedRPID: rpID,
+      });
+
+      if (!verification.verified || !verification.registrationInfo) {
+        return res.status(400).json({ error: "Verification failed" });
+      }
+
+      const { credentialPublicKey, credentialID, counter } = verification.registrationInfo;
+
+      await storage.createWebAuthnCredential({
+        userId,
+        credentialId: Buffer.from(credentialID).toString('base64'),
+        publicKey: Buffer.from(credentialPublicKey).toString('base64'),
+        counter,
+        deviceName: deviceName || 'Unknown Device',
+      });
+
+      delete req.session.challenge;
+      
+      res.json({ verified: true });
+    } catch (error) {
+      console.error("WebAuthn registration verify error:", error);
+      res.status(500).json({ error: "Failed to verify registration" });
+    }
+  });
+
+  // WebAuthn Authentication
+  app.post("/api/webauthn/auth-options", async (req, res) => {
+    try {
+      const { username } = req.body;
+      const user = await storage.getUserByUsername(username);
+      
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const credentials = await storage.getUserWebAuthnCredentials(user.id);
+      
+      if (credentials.length === 0) {
+        return res.status(400).json({ error: "No biometric credentials found. Please set up biometric login first." });
+      }
+
+      const { generateAuthenticationOptions, rpID } = await import('./webauthn');
+      
+      const options = await generateAuthenticationOptions({
+        rpID,
+        allowCredentials: credentials.map(cred => ({
+          id: Buffer.from(cred.credentialId, 'base64'),
+          type: 'public-key',
+          transports: ['internal', 'hybrid'],
+        })),
+        userVerification: 'preferred',
+      });
+
+      req.session = req.session || {};
+      req.session.challenge = options.challenge;
+      req.session.userId = user.id;
+      
+      res.json(options);
+    } catch (error) {
+      console.error("WebAuthn auth options error:", error);
+      res.status(500).json({ error: "Failed to generate authentication options" });
+    }
+  });
+
+  app.post("/api/webauthn/auth-verify", async (req, res) => {
+    try {
+      const { credential } = req.body;
+      const expectedChallenge = req.session?.challenge;
+      const userId = req.session?.userId;
+
+      if (!expectedChallenge || !userId) {
+        return res.status(400).json({ error: "No challenge or user found in session" });
+      }
+
+      const credentialId = Buffer.from(credential.rawId, 'base64').toString('base64');
+      const storedCredential = await storage.getWebAuthnCredential(credentialId);
+
+      if (!storedCredential || storedCredential.userId !== userId) {
+        return res.status(400).json({ error: "Invalid credential" });
+      }
+
+      const { verifyAuthenticationResponse, rpID, origin } = await import('./webauthn');
+      
+      const verification = await verifyAuthenticationResponse({
+        response: credential,
+        expectedChallenge,
+        expectedOrigin: origin,
+        expectedRPID: rpID,
+        authenticator: {
+          credentialID: Buffer.from(storedCredential.credentialId, 'base64'),
+          credentialPublicKey: Buffer.from(storedCredential.publicKey, 'base64'),
+          counter: storedCredential.counter || 0,
+        },
+      });
+
+      if (!verification.verified) {
+        return res.status(400).json({ error: "Verification failed" });
+      }
+
+      await storage.updateWebAuthnCounter(storedCredential.credentialId, verification.authenticationInfo.newCounter);
+
+      const user = await storage.getUser(userId);
+      
+      res.cookie('userId', userId, { 
+        httpOnly: true, 
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 30 * 24 * 60 * 60 * 1000
+      });
+
+      delete req.session.challenge;
+      delete req.session.userId;
+      
+      res.json({ id: user?.id, username: user?.username });
+    } catch (error) {
+      console.error("WebAuthn auth verify error:", error);
+      res.status(500).json({ error: "Failed to verify authentication" });
+    }
+  });
+
+  // Get user's WebAuthn credentials
+  app.get("/api/users/:userId/webauthn-credentials", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const credentials = await storage.getUserWebAuthnCredentials(req.params.userId);
+    res.json(credentials.map(c => ({ id: c.id, deviceName: c.deviceName, createdAt: c.createdAt })));
+  });
+
+  // Delete WebAuthn credential
+  app.delete("/api/users/:userId/webauthn-credentials/:credentialId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    await storage.deleteWebAuthnCredential(req.params.credentialId);
+    res.json({ success: true });
+  });
+
   // Health Metrics routes
   app.get("/api/users/:userId/health-metrics", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const metrics = await storage.getHealthMetrics(req.params.userId);

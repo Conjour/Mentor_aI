@@ -5,15 +5,17 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Link } from "wouter";
-import { Sparkles } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { Sparkles, Fingerprint } from "lucide-react";
 
 export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isBiometricLoading, setIsBiometricLoading] = useState(false);
   const { login } = useAuth();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,6 +31,63 @@ export default function Login() {
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleBiometricLogin = async () => {
+    if (!username) {
+      toast({
+        title: "Username Required",
+        description: "Please enter your username first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsBiometricLoading(true);
+
+    try {
+      const { startAuthentication } = await import('@simplewebauthn/browser');
+      
+      const optionsRes = await fetch('/api/webauthn/auth-options', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ username }),
+      });
+      
+      if (!optionsRes.ok) {
+        const error = await optionsRes.json();
+        throw new Error(error.error || 'Failed to get authentication options');
+      }
+      
+      const options = await optionsRes.json();
+      const credential = await startAuthentication(options);
+      
+      const verifyRes = await fetch('/api/webauthn/auth-verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ credential }),
+      });
+      
+      if (!verifyRes.ok) {
+        throw new Error('Biometric authentication failed');
+      }
+      
+      const userData = await verifyRes.json();
+      localStorage.setItem("user", JSON.stringify(userData));
+      setLocation("/");
+      window.location.reload();
+      
+    } catch (error: any) {
+      toast({
+        title: "Biometric Login Failed",
+        description: error.message || "Unable to authenticate with biometrics",
+        variant: "destructive",
+      });
+    } finally {
+      setIsBiometricLoading(false);
     }
   };
 
@@ -72,11 +131,32 @@ export default function Login() {
               type="submit"
               className="w-full"
               data-testid="button-login"
-              disabled={isLoading}
+              disabled={isLoading || isBiometricLoading}
             >
               {isLoading ? "Signing in..." : "Sign In"}
             </Button>
           </form>
+          
+          <div className="relative my-4">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t"></div>
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2 text-muted-foreground">Or</span>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={handleBiometricLogin}
+            disabled={isLoading || isBiometricLoading || !username}
+            data-testid="button-biometric-login"
+          >
+            <Fingerprint className="h-4 w-4 mr-2" />
+            {isBiometricLoading ? "Authenticating..." : "Sign In with Biometrics"}
+          </Button>
           <div className="mt-4 text-center text-sm">
             <span className="text-muted-foreground">Don't have an account? </span>
             <Link href="/register" className="text-primary hover:underline" data-testid="link-register">

@@ -10,6 +10,16 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const webAuthnCredentials = pgTable("webauthn_credentials", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  credentialId: text("credential_id").notNull().unique(),
+  publicKey: text("public_key").notNull(),
+  counter: integer("counter").default(0),
+  deviceName: text("device_name"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const healthMetrics = pgTable("health_metrics", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -361,9 +371,17 @@ export const insertMoodEnergyLogSchema = createInsertSchema(moodEnergyLogs).omit
   loggedAt: true,
 });
 
+export const insertWebAuthnCredentialSchema = createInsertSchema(webAuthnCredentials).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+export type InsertWebAuthnCredential = z.infer<typeof insertWebAuthnCredentialSchema>;
+export type WebAuthnCredential = typeof webAuthnCredentials.$inferSelect;
 
 export type InsertHealthMetrics = z.infer<typeof insertHealthMetricsSchema>;
 export type HealthMetrics = typeof healthMetrics.$inferSelect;

@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { RewardBadge } from "@/components/RewardBadge";
 import { ProgressChart } from "@/components/ProgressChart";
-import { Flame, Trophy, Target, Star, LogOut, Edit, X, Download, Trash2, AlertTriangle } from "lucide-react";
+import { Flame, Trophy, Target, Star, LogOut, Edit, X, Download, Trash2, AlertTriangle, Fingerprint } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -37,6 +37,8 @@ export default function Profile() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const [isBiometricDialogOpen, setIsBiometricDialogOpen] = useState(false);
+  const [deviceName, setDeviceName] = useState("");
 
   const { data: healthMetrics, isLoading: metricsLoading } = useQuery<HealthMetrics | null>({
     queryKey: ['/api/users', user?.id, 'health-metrics'],
@@ -161,6 +163,73 @@ export default function Profile() {
       });
     }
   };
+
+  const { data: webAuthnCredentials } = useQuery<Array<{ id: string; deviceName: string; createdAt: string }>>({
+    queryKey: ['/api/users', user?.id, 'webauthn-credentials'],
+    enabled: !!user?.id,
+  });
+
+  const setupBiometricMutation = useMutation({
+    mutationFn: async () => {
+      const { startRegistration } = await import('@simplewebauthn/browser');
+      
+      const optionsRes = await fetch('/api/webauthn/register-options', {
+        method: 'POST',
+        credentials: 'include',
+      });
+      
+      if (!optionsRes.ok) throw new Error('Failed to get registration options');
+      const options = await optionsRes.json();
+      
+      const credential = await startRegistration(options);
+      
+      const verifyRes = await fetch('/api/webauthn/register-verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ credential, deviceName }),
+      });
+      
+      if (!verifyRes.ok) throw new Error('Failed to verify registration');
+      return verifyRes.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'webauthn-credentials'] });
+      setIsBiometricDialogOpen(false);
+      setDeviceName("");
+      toast({
+        title: "Success",
+        description: "Biometric login has been set up successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to set up biometric login",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const removeBiometricMutation = useMutation({
+    mutationFn: async (credentialId: string) => {
+      return apiRequest('DELETE', `/api/users/${user?.id}/webauthn-credentials/${credentialId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'webauthn-credentials'] });
+      toast({
+        title: "Success",
+        description: "Biometric credential removed",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to remove credential",
+        variant: "destructive",
+      });
+    },
+  });
 
   const onSubmit = (data: HealthMetricsForm) => {
     updateMetricsMutation.mutate(data);
@@ -579,6 +648,76 @@ export default function Profile() {
       <Card className="p-6">
         <h3 className="font-semibold mb-4">Privacy & Data</h3>
         <div className="space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b">
+            <div>
+              <h4 className="font-medium">Biometric Login</h4>
+              <p className="text-sm text-muted-foreground mt-1">
+                Use fingerprint or face recognition to log in
+              </p>
+              {webAuthnCredentials && webAuthnCredentials.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {webAuthnCredentials.map((cred) => (
+                    <Badge key={cred.id} variant="secondary" className="gap-1">
+                      {cred.deviceName}
+                      <X
+                        className="h-3 w-3 cursor-pointer"
+                        onClick={() => removeBiometricMutation.mutate(cred.id)}
+                        data-testid={`remove-biometric-${cred.id}`}
+                      />
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </div>
+            <Dialog open={isBiometricDialogOpen} onOpenChange={setIsBiometricDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" data-testid="button-setup-biometric">
+                  <Fingerprint className="h-4 w-4 mr-2" />
+                  {webAuthnCredentials && webAuthnCredentials.length > 0 ? 'Add Device' : 'Set Up'}
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Set Up Biometric Login</DialogTitle>
+                  <DialogDescription>
+                    Use your fingerprint or face recognition to quickly and securely log in to your account.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 pt-4">
+                  <div>
+                    <label className="text-sm font-medium">Device Name (optional)</label>
+                    <Input
+                      value={deviceName}
+                      onChange={(e) => setDeviceName(e.target.value)}
+                      placeholder="e.g., My Phone, My Laptop"
+                      className="mt-2"
+                      data-testid="input-device-name"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={() => {
+                        setIsBiometricDialogOpen(false);
+                        setDeviceName("");
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      onClick={() => setupBiometricMutation.mutate()}
+                      disabled={setupBiometricMutation.isPending}
+                      data-testid="button-confirm-biometric"
+                    >
+                      {setupBiometricMutation.isPending ? 'Setting up...' : 'Set Up Biometric'}
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+
           <div className="flex items-center justify-between pb-3 border-b">
             <div>
               <h4 className="font-medium">Export Your Data</h4>
