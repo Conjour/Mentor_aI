@@ -14,6 +14,10 @@ WellPath is a comprehensive personal wellness and development application that c
 - AI workout prompts include user health metrics, fitness level, and any injuries/conditions for safe personalization
 - Comprehensive data-testid coverage on all dynamic workout content for testing
 - Integrated workout plans into sidebar navigation with Dumbbell icon
+- Enhanced workout plans with muscle subcategories and movement patterns:
+  - Added specific muscle subcategories (e.g., upper chest, lower chest, front delts, side delts)
+  - Included movement patterns for each exercise (push, pull, hinge, squat, lunge, rotation, carry, combination)
+  - Updated UI to display movement patterns as badges and subcategories with visual hierarchy
 
 **October 6, 2025**
 - Implemented AI nutritionist chat feature with conversation management and OpenAI integration
