@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Send, Trash2, MessageSquare } from "lucide-react";
 import type { NutritionistConversation, NutritionistMessage } from "@shared/schema";
+import { SpeakButton } from "@/components/SpeakButton";
 
 export default function NutritionistChat() {
   const { user } = useAuth();
@@ -206,7 +207,17 @@ export default function NutritionistChat() {
                                   : "bg-muted"
                               }`}
                             >
-                              <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                              <div className="flex items-start gap-2">
+                                <p className="text-sm whitespace-pre-wrap flex-1">{message.content}</p>
+                                {message.role === "assistant" && (
+                                  <SpeakButton 
+                                    text={message.content}
+                                    variant="ghost"
+                                    size="icon"
+                                    testId={`button-speak-message-${message.id}`}
+                                  />
+                                )}
+                              </div>
                               <p className="text-xs opacity-70 mt-2">
                                 {message.createdAt ? new Date(message.createdAt).toLocaleTimeString() : ""}
                               </p>
