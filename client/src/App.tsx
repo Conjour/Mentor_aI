@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/lib/theme-provider";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { VoiceControl } from "@/components/VoiceControl";
+import { useNotifications } from "@/hooks/useNotifications";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Mic } from "lucide-react";
@@ -121,6 +122,7 @@ function Router() {
 function AppContent() {
   const { user } = useAuth();
   const [isVoiceOpen, setIsVoiceOpen] = useState(false);
+  useNotifications(); // Enable browser notifications for reminders
   const style = {
     "--sidebar-width": "16rem",
     "--sidebar-width-icon": "3rem",
