@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -823,6 +823,52 @@ Provide helpful, specific advice based on the user's profile and current food in
       console.error("AI chat error:", error);
       res.status(500).json({ error: "Failed to generate response" });
     }
+  });
+
+  // Notes routes
+  app.get("/api/users/:userId/notes", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const notes = await storage.getNotes(req.params.userId);
+    res.json(notes);
+  });
+
+  app.get("/api/users/:userId/notes/:noteId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const note = await storage.getNote(req.params.noteId, req.params.userId);
+    if (!note) {
+      return res.status(404).json({ error: "Note not found" });
+    }
+    res.json(note);
+  });
+
+  app.post("/api/users/:userId/notes", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertNoteSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const note = await storage.createNote(data);
+      res.json(note);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.patch("/api/users/:userId/notes/:noteId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = z.object({
+        title: z.string().optional(),
+        content: z.string().optional()
+      }).parse(req.body);
+      
+      const note = await storage.updateNote(req.params.noteId, req.params.userId, data);
+      res.json(note);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.delete("/api/users/:userId/notes/:noteId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    await storage.deleteNote(req.params.noteId, req.params.userId);
+    res.json({ success: true });
   });
 
   const httpServer = createServer(app);
