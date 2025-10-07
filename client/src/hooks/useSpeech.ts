@@ -1,60 +1,91 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
-export function useSpeech() {
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const [isSupported, setIsSupported] = useState(false);
+type SpeechState = {
+  currentText: string | null;
+  isSpeaking: boolean;
+  isPaused: boolean;
+};
+
+const speechState: SpeechState = {
+  currentText: null,
+  isSpeaking: false,
+  isPaused: false,
+};
+
+const listeners = new Set<() => void>();
+
+function notifyListeners() {
+  listeners.forEach(listener => listener());
+}
+
+export function useSpeech(text: string) {
+  const [, forceUpdate] = useState({});
+  const isCurrentSpeaker = speechState.currentText === text;
 
   useEffect(() => {
-    setIsSupported('speechSynthesis' in window);
+    const listener = () => forceUpdate({});
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
   }, []);
 
-  const speak = useCallback((text: string, options?: { rate?: number; pitch?: number; volume?: number }) => {
+  const isSupported = 'speechSynthesis' in window;
+
+  const speak = useCallback((options?: { rate?: number; pitch?: number; volume?: number }) => {
     if (!isSupported) return;
 
     const synth = window.speechSynthesis;
     synth.cancel();
+
+    speechState.currentText = text;
+    speechState.isSpeaking = true;
+    speechState.isPaused = false;
+    notifyListeners();
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = options?.rate || 1.0;
     utterance.pitch = options?.pitch || 1.0;
     utterance.volume = options?.volume || 1.0;
 
-    utterance.onstart = () => {
-      setIsSpeaking(true);
-      setIsPaused(false);
-    };
-
     utterance.onend = () => {
-      setIsSpeaking(false);
-      setIsPaused(false);
+      speechState.currentText = null;
+      speechState.isSpeaking = false;
+      speechState.isPaused = false;
+      notifyListeners();
     };
 
     utterance.onerror = () => {
-      setIsSpeaking(false);
-      setIsPaused(false);
+      speechState.currentText = null;
+      speechState.isSpeaking = false;
+      speechState.isPaused = false;
+      notifyListeners();
     };
 
     synth.speak(utterance);
-  }, [isSupported]);
+  }, [text, isSupported]);
 
   const pause = useCallback(() => {
-    if (!isSupported) return;
+    if (!isSupported || !isCurrentSpeaker) return;
     window.speechSynthesis.pause();
-    setIsPaused(true);
-  }, [isSupported]);
+    speechState.isPaused = true;
+    notifyListeners();
+  }, [isSupported, isCurrentSpeaker]);
 
   const resume = useCallback(() => {
-    if (!isSupported) return;
+    if (!isSupported || !isCurrentSpeaker) return;
     window.speechSynthesis.resume();
-    setIsPaused(false);
-  }, [isSupported]);
+    speechState.isPaused = false;
+    notifyListeners();
+  }, [isSupported, isCurrentSpeaker]);
 
   const stop = useCallback(() => {
     if (!isSupported) return;
     window.speechSynthesis.cancel();
-    setIsSpeaking(false);
-    setIsPaused(false);
+    speechState.currentText = null;
+    speechState.isSpeaking = false;
+    speechState.isPaused = false;
+    notifyListeners();
   }, [isSupported]);
 
   return {
@@ -62,8 +93,8 @@ export function useSpeech() {
     pause,
     resume,
     stop,
-    isSpeaking,
-    isPaused,
+    isSpeaking: isCurrentSpeaker && speechState.isSpeaking,
+    isPaused: isCurrentSpeaker && speechState.isPaused,
     isSupported,
   };
 }

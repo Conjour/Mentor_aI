@@ -11,7 +11,7 @@ interface SpeakButtonProps {
 }
 
 export function SpeakButton({ text, variant = "ghost", size = "icon", className, testId }: SpeakButtonProps) {
-  const { speak, pause, resume, stop, isSpeaking, isPaused, isSupported } = useSpeech();
+  const { speak, pause, resume, stop, isSpeaking, isPaused, isSupported } = useSpeech(text);
 
   if (!isSupported) {
     return null;
@@ -19,7 +19,7 @@ export function SpeakButton({ text, variant = "ghost", size = "icon", className,
 
   const handleClick = () => {
     if (!isSpeaking) {
-      speak(text);
+      speak();
     } else if (isPaused) {
       resume();
     } else {

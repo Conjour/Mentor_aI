@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Lightbulb, ExternalLink } from "lucide-react";
+import { SpeakButton } from "@/components/SpeakButton";
 
 interface TipCardProps {
   title: string;
@@ -20,7 +21,13 @@ export function TipCard({ title, content, category, source }: TipCardProps) {
         <div className="flex-1 space-y-3">
           <div>
             <div className="flex items-start justify-between gap-2 mb-2">
-              <h3 className="font-semibold">{title}</h3>
+              <div className="flex items-center gap-2 flex-1">
+                <h3 className="font-semibold">{title}</h3>
+                <SpeakButton 
+                  text={`${title}. ${content}`}
+                  testId={`button-speak-tip-${title.toLowerCase().replace(/\s+/g, '-')}`}
+                />
+              </div>
               <Badge variant="secondary">{category}</Badge>
             </div>
             <p className="text-sm text-muted-foreground">{content}</p>
