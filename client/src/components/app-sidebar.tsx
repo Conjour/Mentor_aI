@@ -13,6 +13,9 @@ import {
 import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
+import { useAuth } from "@/lib/auth-context";
+import { useQuery } from "@tanstack/react-query";
+import type { UserStats } from "@shared/schema";
 
 const mainItems = [
   { title: "Dashboard", url: "/", icon: Home },
@@ -34,6 +37,12 @@ const toolsItems = [
 
 export function AppSidebar() {
   const [location] = useLocation();
+  const { user } = useAuth();
+
+  const { data: stats } = useQuery<UserStats>({
+    queryKey: ['/api/users', user?.id, 'stats'],
+    enabled: !!user?.id,
+  });
 
   return (
     <Sidebar>
@@ -95,7 +104,7 @@ export function AppSidebar() {
           </SidebarMenuItem>
         </SidebarMenu>
         <div className="mt-4">
-          <CurrencyDisplay amount={1250} />
+          <CurrencyDisplay amount={stats?.currency ?? 0} />
         </div>
       </SidebarFooter>
     </Sidebar>
