@@ -179,7 +179,14 @@ export default function WorkoutPlans() {
               <Card key={index} className="p-5 hover-elevate" data-testid={`card-exercise-${index}`}>
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex-1">
-                    <h4 className="font-semibold mb-1" data-testid={`text-exercise-name-${index}`}>{exercise.name}</h4>
+                    <div className="flex items-center gap-2 mb-1">
+                      <h4 className="font-semibold" data-testid={`text-exercise-name-${index}`}>{exercise.name}</h4>
+                      {exercise.movementPattern && (
+                        <Badge variant="outline" className="text-xs capitalize" data-testid={`badge-movement-${index}`}>
+                          {exercise.movementPattern}
+                        </Badge>
+                      )}
+                    </div>
                     <div className="flex gap-2 flex-wrap mb-2">
                       {exercise.muscleGroups?.map((muscle, i) => (
                         <Badge key={i} variant="secondary" className="text-xs capitalize" data-testid={`badge-muscle-${index}-${i}`}>
@@ -187,6 +194,15 @@ export default function WorkoutPlans() {
                         </Badge>
                       ))}
                     </div>
+                    {exercise.muscleSubcategories && exercise.muscleSubcategories.length > 0 && (
+                      <div className="flex gap-1 flex-wrap mt-1">
+                        {exercise.muscleSubcategories.map((subcategory, i) => (
+                          <Badge key={i} variant="outline" className="text-xs capitalize bg-primary/5" data-testid={`badge-subcategory-${index}-${i}`}>
+                            {subcategory}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <Badge className={difficultyColors[exercise.difficulty as keyof typeof difficultyColors] || "bg-gray-500/20"} data-testid={`badge-exercise-difficulty-${index}`}>
                     {exercise.difficulty}
