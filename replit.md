@@ -2,7 +2,7 @@
 
 ## Overview
 
-WellPath is a comprehensive personal wellness and development application that combines nutrition tracking, habit building, personal growth through AI-powered insights, cryptocurrency market tracking, AI nutritionist chat, and AI personal trainer for workout plans. The application helps users track their health metrics, plan meals and workouts, complete daily challenges, monitor crypto markets with price alerts, receive personalized nutrition and fitness guidance through conversational AI, and reflect on their wellness journey. Built as a full-stack web application with a focus on mobile-first design and motivational aesthetics.
+WellPath is a comprehensive personal wellness and development application that combines nutrition tracking, habit building, personal growth through AI-powered insights, cryptocurrency market tracking, AI nutritionist chat, AI personal trainer for workout plans, and text-to-speech accessibility. The application helps users track their health metrics, plan meals and workouts, complete daily challenges, monitor crypto markets with price alerts, receive personalized nutrition and fitness guidance through conversational AI, listen to content hands-free with browser-based TTS, and reflect on their wellness journey. Built as a full-stack web application with a focus on mobile-first design, motivational aesthetics, and accessibility.
 
 ## Recent Changes
 
@@ -18,6 +18,13 @@ WellPath is a comprehensive personal wellness and development application that c
   - Added specific muscle subcategories (e.g., upper chest, lower chest, front delts, side delts)
   - Included movement patterns for each exercise (push, pull, hinge, squat, lunge, rotation, carry, combination)
   - Updated UI to display movement patterns as badges and subcategories with visual hierarchy
+- Implemented browser-based text-to-speech feature for accessibility:
+  - Created useSpeech hook with shared global state to prevent conflicts between multiple audio instances
+  - Built SpeakButton component with play/pause/stop controls
+  - Added TTS support to Workout Plans (exercise descriptions), AI Nutritionist Chat (messages), and Tips pages
+  - Uses Web Speech API (browser-native, no API keys required)
+  - Fixed critical state synchronization issues using unique instance IDs and utterance tracking
+  - Prevents zombie controls and duplicate audio playback through stale event protection
 
 **October 6, 2025**
 - Implemented AI nutritionist chat feature with conversation management and OpenAI integration
