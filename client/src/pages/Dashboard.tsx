@@ -1,7 +1,7 @@
 import { StatCard } from "@/components/StatCard";
 import { ChallengeCard } from "@/components/ChallengeCard";
 import { MoodEnergyCheckIn } from "@/components/MoodEnergyCheckIn";
-import { Flame, Droplets, Zap, TrendingUp, Snowflake, Apple, Award, Footprints } from "lucide-react";
+import { Flame, Droplets, Zap, TrendingUp, Snowflake, Apple, Award, Footprints, Shield } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -10,6 +10,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,6 +30,7 @@ export default function Dashboard() {
   const [, setLocation] = useLocation();
   const [isWaterDialogOpen, setIsWaterDialogOpen] = useState(false);
   const [waterAmount, setWaterAmount] = useState(250);
+  const [isStreakFreezeDialogOpen, setIsStreakFreezeDialogOpen] = useState(false);
   const today = new Date().toISOString().split('T')[0];
 
   const { data: stats } = useQuery<UserStats>({
@@ -86,6 +88,27 @@ export default function Dashboard() {
       toast({
         title: "Error",
         description: error.message || "Failed to log water",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const useStreakFreezeMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest('POST', `/api/users/${user?.id}/streak-freeze/use`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'stats'] });
+      toast({
+        title: "Streak Protected!",
+        description: "Your streak has been saved with a freeze token 🛡️",
+      });
+      setIsStreakFreezeDialogOpen(false);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to use streak freeze token",
         variant: "destructive",
       });
     },
@@ -161,6 +184,12 @@ export default function Dashboard() {
           value={stats?.currency?.toString() || '0'}
           subtitle="points"
           icon={Award}
+        />
+        <StatCard
+          title="Streak Freeze Tokens"
+          value={stats?.streakFreezeTokens?.toString() || '0'}
+          subtitle="available"
+          icon={Shield}
         />
       </div>
 
@@ -276,6 +305,17 @@ export default function Dashboard() {
             <TrendingUp className="h-5 w-5" />
             <span>View Nutrition</span>
           </Button>
+          {(stats?.streakFreezeTokens || 0) > 0 && (stats?.currentStreak || 0) > 0 && (
+            <Button 
+              variant="outline" 
+              className="h-auto py-4 flex-col gap-2" 
+              data-testid="button-use-streak-freeze"
+              onClick={() => setIsStreakFreezeDialogOpen(true)}
+            >
+              <Shield className="h-5 w-5" />
+              <span>Protect Streak</span>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -316,6 +356,27 @@ export default function Dashboard() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={isStreakFreezeDialogOpen} onOpenChange={setIsStreakFreezeDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Use Streak Freeze Token?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will protect your {stats?.currentStreak}-day streak from breaking. You have {stats?.streakFreezeTokens} token(s) remaining this month.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-freeze">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => useStreakFreezeMutation.mutate()}
+              disabled={useStreakFreezeMutation.isPending}
+              data-testid="button-confirm-freeze"
+            >
+              {useStreakFreezeMutation.isPending ? "Using..." : "Use Token"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
