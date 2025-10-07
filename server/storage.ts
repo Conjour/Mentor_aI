@@ -3,7 +3,7 @@ import {
   users, healthMetrics, nutritionPlans, foodLogs, supplementLogs, 
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
-  notes, habits, habitLogs,
+  notes, habits, habitLogs, reminders, moodEnergyLogs,
   type User, type InsertUser, type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
   type SupplementLog, type InsertSupplementLog, type Challenge, type InsertChallenge,
@@ -15,7 +15,9 @@ import {
   type NutritionistMessage, type InsertNutritionistMessage,
   type WorkoutPlan, type InsertWorkoutPlan,
   type Note, type InsertNote,
-  type Habit, type InsertHabit, type HabitLog, type InsertHabitLog
+  type Habit, type InsertHabit, type HabitLog, type InsertHabitLog,
+  type Reminder, type InsertReminder,
+  type MoodEnergyLog, type InsertMoodEnergyLog
 } from "@shared/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -119,6 +121,23 @@ export interface IStorage {
   getHabitLogs(habitId: string, userId: string, startDate: string, endDate: string): Promise<HabitLog[]>;
   logHabit(log: InsertHabitLog): Promise<HabitLog>;
   updateHabitStreak(habitId: string, userId: string, date: string): Promise<void>;
+  
+  // Reminders
+  getReminders(userId: string): Promise<Reminder[]>;
+  getReminder(id: string, userId: string): Promise<Reminder | undefined>;
+  createReminder(reminder: InsertReminder): Promise<Reminder>;
+  updateReminder(id: string, userId: string, data: Partial<InsertReminder>): Promise<Reminder>;
+  deleteReminder(id: string, userId: string): Promise<void>;
+  updateReminderLastTriggered(id: string, userId: string): Promise<Reminder>;
+  
+  // Streak Freeze Tokens
+  useStreakFreezeToken(userId: string): Promise<UserStats>;
+  resetMonthlyTokens(userId: string): Promise<UserStats>;
+  
+  // Mood & Energy Logs
+  getMoodEnergyLogs(userId: string, startDate: string, endDate: string): Promise<MoodEnergyLog[]>;
+  createMoodEnergyLog(log: InsertMoodEnergyLog): Promise<MoodEnergyLog>;
+  getMoodEnergyInsights(userId: string, days: number): Promise<{ avgMood: number; avgEnergy: number; totalLogs: number }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -647,6 +666,141 @@ export class DatabaseStorage implements IStorage {
         longestStreak: longestStreak
       })
       .where(eq(habits.id, habitId));
+  }
+
+  async getReminders(userId: string): Promise<Reminder[]> {
+    return db.select().from(reminders)
+      .where(eq(reminders.userId, userId))
+      .orderBy(desc(reminders.createdAt));
+  }
+
+  async getReminder(id: string, userId: string): Promise<Reminder | undefined> {
+    const [reminder] = await db.select().from(reminders)
+      .where(and(eq(reminders.id, id), eq(reminders.userId, userId)));
+    return reminder;
+  }
+
+  async createReminder(reminder: InsertReminder): Promise<Reminder> {
+    const [created] = await db.insert(reminders).values(reminder).returning();
+    return created;
+  }
+
+  async updateReminder(id: string, userId: string, data: Partial<InsertReminder>): Promise<Reminder> {
+    const [updated] = await db
+      .update(reminders)
+      .set(data)
+      .where(and(eq(reminders.id, id), eq(reminders.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteReminder(id: string, userId: string): Promise<void> {
+    await db.delete(reminders)
+      .where(and(eq(reminders.id, id), eq(reminders.userId, userId)));
+  }
+
+  async updateReminderLastTriggered(id: string, userId: string): Promise<Reminder> {
+    const [updated] = await db
+      .update(reminders)
+      .set({ lastTriggered: new Date() })
+      .where(and(eq(reminders.id, id), eq(reminders.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async useStreakFreezeToken(userId: string): Promise<UserStats> {
+    const stats = await this.getUserStats(userId);
+    
+    const currentTokens = stats.streakFreezeTokens ?? 2;
+    const tokensUsed = stats.tokensUsedThisMonth ?? 0;
+    
+    if (currentTokens <= 0) {
+      throw new Error('No streak freeze tokens available');
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+    const [updated] = await db
+      .update(userStats)
+      .set({ 
+        streakFreezeTokens: currentTokens - 1,
+        tokensUsedThisMonth: tokensUsed + 1,
+        lastActiveDate: today
+      })
+      .where(eq(userStats.userId, userId))
+      .returning();
+    
+    return updated;
+  }
+
+  async resetMonthlyTokens(userId: string): Promise<UserStats> {
+    const today = new Date().toISOString().split('T')[0];
+    const [updated] = await db
+      .update(userStats)
+      .set({ 
+        streakFreezeTokens: 2,
+        tokensUsedThisMonth: 0,
+        lastTokenResetDate: today
+      })
+      .where(eq(userStats.userId, userId))
+      .returning();
+    
+    return updated;
+  }
+
+  async getMoodEnergyLogs(userId: string, startDate: string, endDate: string): Promise<MoodEnergyLog[]> {
+    return db.select().from(moodEnergyLogs)
+      .where(and(
+        eq(moodEnergyLogs.userId, userId),
+        sql`${moodEnergyLogs.date} >= ${startDate}`,
+        sql`${moodEnergyLogs.date} <= ${endDate}`
+      ))
+      .orderBy(desc(moodEnergyLogs.date));
+  }
+
+  async createMoodEnergyLog(log: InsertMoodEnergyLog): Promise<MoodEnergyLog> {
+    const existing = await db.select().from(moodEnergyLogs)
+      .where(and(
+        eq(moodEnergyLogs.userId, log.userId),
+        eq(moodEnergyLogs.date, log.date)
+      ))
+      .limit(1);
+
+    if (existing.length > 0) {
+      const [updated] = await db
+        .update(moodEnergyLogs)
+        .set({ mood: log.mood, energy: log.energy, note: log.note })
+        .where(eq(moodEnergyLogs.id, existing[0].id))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db.insert(moodEnergyLogs).values(log).returning();
+      return created;
+    }
+  }
+
+  async getMoodEnergyInsights(userId: string, days: number): Promise<{ avgMood: number; avgEnergy: number; totalLogs: number }> {
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+    const startDateStr = startDate.toISOString().split('T')[0];
+
+    const logs = await db.select().from(moodEnergyLogs)
+      .where(and(
+        eq(moodEnergyLogs.userId, userId),
+        sql`${moodEnergyLogs.date} >= ${startDateStr}`
+      ));
+
+    if (logs.length === 0) {
+      return { avgMood: 0, avgEnergy: 0, totalLogs: 0 };
+    }
+
+    const avgMood = logs.reduce((sum, log) => sum + log.mood, 0) / logs.length;
+    const avgEnergy = logs.reduce((sum, log) => sum + log.energy, 0) / logs.length;
+
+    return {
+      avgMood: Math.round(avgMood * 10) / 10,
+      avgEnergy: Math.round(avgEnergy * 10) / 10,
+      totalLogs: logs.length
+    };
   }
 }
 

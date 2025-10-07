@@ -107,6 +107,9 @@ export const userStats = pgTable("user_stats", {
   currency: integer("currency").default(0),
   level: integer("level").default(1),
   lastActiveDate: date("last_active_date"),
+  streakFreezeTokens: integer("streak_freeze_tokens").default(2),
+  tokensUsedThisMonth: integer("tokens_used_this_month").default(0),
+  lastTokenResetDate: date("last_token_reset_date"),
 });
 
 export const achievements = pgTable("achievements", {
@@ -224,6 +227,29 @@ export const habitLogs = pgTable("habit_logs", {
   loggedAt: timestamp("logged_at").defaultNow(),
 });
 
+export const reminders = pgTable("reminders", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  type: text("type").notNull(),
+  message: text("message").notNull(),
+  triggerTime: text("trigger_time"),
+  triggerContext: text("trigger_context"),
+  repeatInterval: integer("repeat_interval"),
+  enabled: boolean("enabled").default(true),
+  lastTriggered: timestamp("last_triggered"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const moodEnergyLogs = pgTable("mood_energy_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  mood: integer("mood").notNull(),
+  energy: integer("energy").notNull(),
+  note: text("note"),
+  date: date("date").notNull(),
+  loggedAt: timestamp("logged_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -322,6 +348,17 @@ export const insertHabitLogSchema = createInsertSchema(habitLogs).omit({
   loggedAt: true,
 });
 
+export const insertReminderSchema = createInsertSchema(reminders).omit({
+  id: true,
+  createdAt: true,
+  lastTriggered: true,
+});
+
+export const insertMoodEnergyLogSchema = createInsertSchema(moodEnergyLogs).omit({
+  id: true,
+  loggedAt: true,
+});
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -376,6 +413,12 @@ export type Habit = typeof habits.$inferSelect;
 
 export type InsertHabitLog = z.infer<typeof insertHabitLogSchema>;
 export type HabitLog = typeof habitLogs.$inferSelect;
+
+export type InsertReminder = z.infer<typeof insertReminderSchema>;
+export type Reminder = typeof reminders.$inferSelect;
+
+export type InsertMoodEnergyLog = z.infer<typeof insertMoodEnergyLogSchema>;
+export type MoodEnergyLog = typeof moodEnergyLogs.$inferSelect;
 
 export type UserStats = typeof userStats.$inferSelect;
 export type Achievement = typeof achievements.$inferSelect;
