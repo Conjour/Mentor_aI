@@ -26,6 +26,7 @@ import Reflection from "@/pages/Reflection";
 import Profile from "@/pages/Profile";
 import Steps from "@/pages/Steps";
 import Notes from "@/pages/Notes";
+import Habits from "@/pages/Habits";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 
@@ -105,6 +106,9 @@ function Router() {
       </Route>
       <Route path="/notes">
         <ProtectedRouteWrapper component={Notes} />
+      </Route>
+      <Route path="/habits">
+        <ProtectedRouteWrapper component={Habits} />
       </Route>
     </Switch>
   );
