@@ -28,6 +28,7 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   verifyPassword(user: User, password: string): Promise<boolean>;
+  deleteUser(id: string): Promise<void>;
   
   // Health Metrics
   getHealthMetrics(userId: string): Promise<HealthMetrics | undefined>;
@@ -173,6 +174,10 @@ export class DatabaseStorage implements IStorage {
 
   async verifyPassword(user: User, password: string): Promise<boolean> {
     return bcrypt.compare(password, user.password);
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    await db.delete(users).where(eq(users.id, id));
   }
 
   async getHealthMetrics(userId: string): Promise<HealthMetrics | undefined> {

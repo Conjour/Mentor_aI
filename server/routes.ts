@@ -1090,6 +1090,113 @@ Provide helpful, specific advice based on the user's profile and current food in
     res.json(insights);
   });
 
+  // Data Export routes
+  app.get("/api/users/:userId/export", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.params.userId;
+      const format = req.query.format as string || 'json';
+
+      const [
+        user,
+        healthMetrics,
+        nutritionPlans,
+        foodLogs,
+        supplementLogs,
+        workoutPlans,
+        challenges,
+        tasks,
+        reflections,
+        stats,
+        achievements,
+        waterLogs,
+        stepsLogs,
+        notes,
+        habits,
+        reminders,
+        moodEnergyLogs,
+        priceAlerts,
+        favoriteAssets
+      ] = await Promise.all([
+        storage.getUser(userId),
+        storage.getHealthMetrics(userId),
+        storage.getNutritionPlans(userId, 1000),
+        storage.getFoodLogs(userId, '1900-01-01'),
+        storage.getSupplementLogs(userId, '1900-01-01'),
+        storage.getWorkoutPlans(userId, 1000),
+        storage.getChallenges(userId, '1900-01-01'),
+        storage.getTasks(userId, '1900-01-01'),
+        storage.getReflections(userId),
+        storage.getUserStats(userId),
+        storage.getAchievements(userId),
+        storage.getWaterLog(userId, new Date().toISOString().split('T')[0]),
+        storage.getStepsLog(userId, new Date().toISOString().split('T')[0]),
+        storage.getNotes(userId),
+        storage.getHabits(userId),
+        storage.getReminders(userId),
+        storage.getMoodEnergyLogs(userId, '1900-01-01', new Date().toISOString().split('T')[0]),
+        storage.getPriceAlerts(userId),
+        storage.getFavoriteAssets(userId)
+      ]);
+
+      const exportData = {
+        exportDate: new Date().toISOString(),
+        user: { id: user?.id, username: user?.username },
+        healthMetrics,
+        nutritionPlans,
+        foodLogs,
+        supplementLogs,
+        workoutPlans,
+        challenges,
+        tasks,
+        reflections,
+        stats,
+        achievements,
+        waterLogs,
+        stepsLogs,
+        notes,
+        habits,
+        reminders,
+        moodEnergyLogs,
+        priceAlerts,
+        favoriteAssets
+      };
+
+      if (format === 'json') {
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Content-Disposition', `attachment; filename="wellpath-data-${userId}-${new Date().toISOString().split('T')[0]}.json"`);
+        res.json(exportData);
+      } else {
+        res.status(400).json({ error: "Unsupported format. Use 'json'" });
+      }
+    } catch (error) {
+      console.error("Export error:", error);
+      res.status(500).json({ error: "Failed to export data" });
+    }
+  });
+
+  // Account Deletion route
+  app.delete("/api/users/:userId/account", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.params.userId;
+      const { confirmation } = z.object({ confirmation: z.literal('DELETE') }).parse(req.body);
+      
+      await storage.deleteUser(userId);
+      
+      res.clearCookie('userId', { 
+        httpOnly: true, 
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax'
+      });
+      
+      res.json({ success: true, message: "Account deleted successfully" });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid confirmation. Type 'DELETE' to confirm." });
+      }
+      res.status(500).json({ error: "Failed to delete account" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

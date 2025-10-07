@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { RewardBadge } from "@/components/RewardBadge";
 import { ProgressChart } from "@/components/ProgressChart";
-import { Flame, Trophy, Target, Star, LogOut, Edit, X } from "lucide-react";
+import { Flame, Trophy, Target, Star, LogOut, Edit, X, Download, Trash2, AlertTriangle } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -35,6 +35,8 @@ export default function Profile() {
   const { user, logout } = useAuth();
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
 
   const { data: healthMetrics, isLoading: metricsLoading } = useQuery<HealthMetrics | null>({
     queryKey: ['/api/users', user?.id, 'health-metrics'],
@@ -95,6 +97,69 @@ export default function Profile() {
 
   const handleLogout = async () => {
     await logout();
+  };
+
+  const handleExportData = async () => {
+    try {
+      const response = await fetch(`/api/users/${user?.id}/export?format=json`, {
+        credentials: 'include',
+      });
+      
+      if (!response.ok) throw new Error('Export failed');
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `wellpath-data-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+      toast({
+        title: "Success",
+        description: "Your data has been exported successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to export data",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const deleteAccountMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest('DELETE', `/api/users/${user?.id}/account`, { confirmation: 'DELETE' });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Account Deleted",
+        description: "Your account has been permanently deleted",
+      });
+      logout();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete account",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteAccount = () => {
+    if (deleteConfirmation === 'DELETE') {
+      deleteAccountMutation.mutate();
+    } else {
+      toast({
+        title: "Invalid confirmation",
+        description: "Please type 'DELETE' to confirm",
+        variant: "destructive",
+      });
+    }
   };
 
   const onSubmit = (data: HealthMetricsForm) => {
@@ -509,6 +574,86 @@ export default function Profile() {
         ) : (
           <p className="text-muted-foreground">No health metrics set. Click 'Set Up Metrics' to get started.</p>
         )}
+      </Card>
+
+      <Card className="p-6">
+        <h3 className="font-semibold mb-4">Privacy & Data</h3>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b">
+            <div>
+              <h4 className="font-medium">Export Your Data</h4>
+              <p className="text-sm text-muted-foreground mt-1">
+                Download all your data in JSON format
+              </p>
+            </div>
+            <Button variant="outline" onClick={handleExportData} data-testid="button-export-data">
+              <Download className="h-4 w-4 mr-2" />
+              Export Data
+            </Button>
+          </div>
+          
+          <div className="flex items-center justify-between pt-2">
+            <div>
+              <h4 className="font-medium text-destructive">Delete Account</h4>
+              <p className="text-sm text-muted-foreground mt-1">
+                Permanently delete your account and all data
+              </p>
+            </div>
+            <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="destructive" data-testid="button-delete-account">
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete Account
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2 text-destructive">
+                    <AlertTriangle className="h-5 w-5" />
+                    Delete Account
+                  </DialogTitle>
+                  <DialogDescription>
+                    This action cannot be undone. This will permanently delete your account and remove all your data from our servers.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 pt-4">
+                  <div>
+                    <label className="text-sm font-medium">
+                      Type <span className="font-mono bg-muted px-1">DELETE</span> to confirm
+                    </label>
+                    <Input
+                      value={deleteConfirmation}
+                      onChange={(e) => setDeleteConfirmation(e.target.value)}
+                      placeholder="Type DELETE"
+                      className="mt-2"
+                      data-testid="input-delete-confirmation"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={() => {
+                        setIsDeleteDialogOpen(false);
+                        setDeleteConfirmation("");
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      variant="destructive" 
+                      onClick={handleDeleteAccount}
+                      disabled={deleteAccountMutation.isPending || deleteConfirmation !== 'DELETE'}
+                      data-testid="button-confirm-delete"
+                    >
+                      {deleteAccountMutation.isPending ? 'Deleting...' : 'Delete My Account'}
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
       </Card>
     </div>
   );
