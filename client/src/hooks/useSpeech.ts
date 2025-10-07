@@ -1,17 +1,18 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
 type SpeechState = {
-  currentText: string | null;
+  currentId: string | null;
   isSpeaking: boolean;
   isPaused: boolean;
 };
 
 const speechState: SpeechState = {
-  currentText: null,
+  currentId: null,
   isSpeaking: false,
   isPaused: false,
 };
 
+let activeUtteranceId: string | null = null;
 const listeners = new Set<() => void>();
 
 function notifyListeners() {
@@ -20,7 +21,8 @@ function notifyListeners() {
 
 export function useSpeech(text: string) {
   const [, forceUpdate] = useState({});
-  const isCurrentSpeaker = speechState.currentText === text;
+  const instanceIdRef = useRef(Math.random().toString(36).substring(7));
+  const isCurrentSpeaker = speechState.currentId === instanceIdRef.current;
 
   useEffect(() => {
     const listener = () => forceUpdate({});
@@ -38,7 +40,10 @@ export function useSpeech(text: string) {
     const synth = window.speechSynthesis;
     synth.cancel();
 
-    speechState.currentText = text;
+    const utteranceId = Math.random().toString(36).substring(7);
+    activeUtteranceId = utteranceId;
+
+    speechState.currentId = instanceIdRef.current;
     speechState.isSpeaking = true;
     speechState.isPaused = false;
     notifyListeners();
@@ -49,17 +54,23 @@ export function useSpeech(text: string) {
     utterance.volume = options?.volume || 1.0;
 
     utterance.onend = () => {
-      speechState.currentText = null;
-      speechState.isSpeaking = false;
-      speechState.isPaused = false;
-      notifyListeners();
+      if (activeUtteranceId === utteranceId) {
+        speechState.currentId = null;
+        speechState.isSpeaking = false;
+        speechState.isPaused = false;
+        activeUtteranceId = null;
+        notifyListeners();
+      }
     };
 
     utterance.onerror = () => {
-      speechState.currentText = null;
-      speechState.isSpeaking = false;
-      speechState.isPaused = false;
-      notifyListeners();
+      if (activeUtteranceId === utteranceId) {
+        speechState.currentId = null;
+        speechState.isSpeaking = false;
+        speechState.isPaused = false;
+        activeUtteranceId = null;
+        notifyListeners();
+      }
     };
 
     synth.speak(utterance);
@@ -82,9 +93,10 @@ export function useSpeech(text: string) {
   const stop = useCallback(() => {
     if (!isSupported) return;
     window.speechSynthesis.cancel();
-    speechState.currentText = null;
+    speechState.currentId = null;
     speechState.isSpeaking = false;
     speechState.isPaused = false;
+    activeUtteranceId = null;
     notifyListeners();
   }, [isSupported]);
 
