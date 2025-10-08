@@ -6,6 +6,26 @@ WellPath is a comprehensive personal wellness and development application that c
 
 ## Recent Changes
 
+**October 8, 2025**
+- Implemented comprehensive privacy and data control features:
+  - Added data export functionality (JSON download of all user data)
+  - Implemented account deletion with confirmation dialog
+  - Built biometric login using WebAuthn API for fingerprint/face recognition
+  - Created privacy mode toggle to quickly hide sensitive health statistics
+- Enhanced dietary restriction system with comprehensive allergen and preference filters:
+  - Added allergens array (peanuts, tree nuts, dairy, eggs, wheat/gluten, soy, fish, shellfish, sesame)
+  - Added dietary preferences array (vegan, vegetarian, halal, kosher, low-FODMAP, paleo, keto, etc.)
+  - Updated AI meal plan generation to incorporate detailed allergen/preference filters
+- Implemented new advanced features:
+  - **Supplement Interaction Checker**: Database schema for flagging conflicts with medications and health conditions
+  - **Women's Health Tracking**: Menstrual cycle tracking with cycle-aware training/nutrition adjustments and symptom logging
+  - **Social Ecosystem**: Team challenges, private groups, leaderboards, accountability buddy matching system
+  - **Coach Marketplace**: Platform for connecting users with certified wellness coaches
+  - **N-of-1 Experiments**: Personal protocol tracking system (e.g., "30 days of magnesium") with outcome metrics and significance insights
+  - **Habit Contracts**: Optional deposit system where users "win back" money by hitting goals with safeguards
+  - Database schemas added for all new features with proper relationships and cascade deletion
+- Fixed MoodInsights runtime error with null-safe averageMood and averageEnergy handling
+
 **October 7, 2025**
 - Implemented AI personal trainer feature for personalized workout plan generation
 - Added workoutPlans database schema with JSONB storage for exercises (sets, reps, muscle groups, equipment, difficulty)

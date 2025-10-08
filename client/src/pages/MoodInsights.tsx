@@ -79,7 +79,7 @@ export default function MoodInsights() {
                 <CardDescription>Average Mood</CardDescription>
                 <CardTitle className="text-3xl flex items-center gap-2">
                   <Smile className="w-6 h-6" />
-                  {insights.averageMood.toFixed(1)}
+                  {insights.averageMood?.toFixed(1) || '0.0'}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -95,7 +95,7 @@ export default function MoodInsights() {
                 <CardDescription>Average Energy</CardDescription>
                 <CardTitle className="text-3xl flex items-center gap-2">
                   <Battery className="w-6 h-6" />
-                  {insights.averageEnergy.toFixed(1)}
+                  {insights.averageEnergy?.toFixed(1) || '0.0'}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -109,7 +109,7 @@ export default function MoodInsights() {
             <Card data-testid="card-total-logs">
               <CardHeader className="pb-3">
                 <CardDescription>Total Check-ins</CardDescription>
-                <CardTitle className="text-3xl">{insights.totalLogs}</CardTitle>
+                <CardTitle className="text-3xl">{insights.totalLogs || 0}</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground">Logged entries</p>
@@ -120,7 +120,7 @@ export default function MoodInsights() {
               <CardHeader className="pb-3">
                 <CardDescription>Wellbeing Score</CardDescription>
                 <CardTitle className="text-3xl">
-                  {((insights.averageMood + insights.averageEnergy) / 2).toFixed(1)}
+                  {(((insights.averageMood || 0) + (insights.averageEnergy || 0)) / 2).toFixed(1)}
                 </CardTitle>
               </CardHeader>
               <CardContent>

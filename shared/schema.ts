@@ -74,6 +74,118 @@ export const supplementLogs = pgTable("supplement_logs", {
   loggedAt: timestamp("logged_at").defaultNow(),
 });
 
+export const supplementInteractions = pgTable("supplement_interactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  supplementName: text("supplement_name").notNull(),
+  interactsWith: text("interacts_with").notNull(),
+  interactionType: text("interaction_type").notNull(),
+  severity: text("severity").notNull(),
+  description: text("description").notNull(),
+  evidence: text("evidence"),
+});
+
+export const menstrualCycles = pgTable("menstrual_cycles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date"),
+  cycleLength: integer("cycle_length"),
+  periodLength: integer("period_length"),
+  symptoms: text("symptoms").array(),
+  mood: text("mood"),
+  notes: text("notes"),
+});
+
+export const personalExperiments = pgTable("personal_experiments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  hypothesis: text("hypothesis").notNull(),
+  protocol: text("protocol").notNull(),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date"),
+  status: text("status").notNull().default('active'),
+  outcomeMetrics: text("outcome_metrics").array(),
+  results: text("results"),
+  significance: text("significance"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const experimentLogs = pgTable("experiment_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  experimentId: varchar("experiment_id").notNull().references(() => personalExperiments.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  metrics: jsonb("metrics").notNull(),
+  notes: text("notes"),
+  loggedAt: timestamp("logged_at").defaultNow(),
+});
+
+export const habitContracts = pgTable("habit_contracts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  habitId: varchar("habit_id").references(() => habits.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  deposit: integer("deposit"),
+  goal: text("goal").notNull(),
+  duration: integer("duration").notNull(),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  status: text("status").notNull().default('active'),
+  progress: integer("progress").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const teams = pgTable("teams", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  isPrivate: boolean("is_private").default(false),
+  createdBy: varchar("created_by").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const teamMembers = pgTable("team_members", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  teamId: varchar("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  role: text("role").notNull().default('member'),
+  joinedAt: timestamp("joined_at").defaultNow(),
+});
+
+export const teamChallenges = pgTable("team_challenges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  teamId: varchar("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  goal: text("goal").notNull(),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  status: text("status").notNull().default('active'),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const accountabilityPairs = pgTable("accountability_pairs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  user1Id: varchar("user1_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  user2Id: varchar("user2_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default('active'),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const coachProfiles = pgTable("coach_profiles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  specialties: text("specialties").array(),
+  bio: text("bio").notNull(),
+  certifications: text("certifications").array(),
+  hourlyRate: integer("hourly_rate"),
+  availability: text("availability"),
+  rating: integer("rating").default(0),
+  totalClients: integer("total_clients").default(0),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const challenges = pgTable("challenges", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -376,6 +488,54 @@ export const insertWebAuthnCredentialSchema = createInsertSchema(webAuthnCredent
   createdAt: true,
 });
 
+export const insertSupplementInteractionSchema = createInsertSchema(supplementInteractions).omit({
+  id: true,
+});
+
+export const insertMenstrualCycleSchema = createInsertSchema(menstrualCycles).omit({
+  id: true,
+});
+
+export const insertPersonalExperimentSchema = createInsertSchema(personalExperiments).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertExperimentLogSchema = createInsertSchema(experimentLogs).omit({
+  id: true,
+  loggedAt: true,
+});
+
+export const insertHabitContractSchema = createInsertSchema(habitContracts).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTeamSchema = createInsertSchema(teams).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTeamMemberSchema = createInsertSchema(teamMembers).omit({
+  id: true,
+  joinedAt: true,
+});
+
+export const insertTeamChallengeSchema = createInsertSchema(teamChallenges).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAccountabilityPairSchema = createInsertSchema(accountabilityPairs).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCoachProfileSchema = createInsertSchema(coachProfiles).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -442,3 +602,33 @@ export type MoodEnergyLog = typeof moodEnergyLogs.$inferSelect;
 
 export type UserStats = typeof userStats.$inferSelect;
 export type Achievement = typeof achievements.$inferSelect;
+
+export type InsertSupplementInteraction = z.infer<typeof insertSupplementInteractionSchema>;
+export type SupplementInteraction = typeof supplementInteractions.$inferSelect;
+
+export type InsertMenstrualCycle = z.infer<typeof insertMenstrualCycleSchema>;
+export type MenstrualCycle = typeof menstrualCycles.$inferSelect;
+
+export type InsertPersonalExperiment = z.infer<typeof insertPersonalExperimentSchema>;
+export type PersonalExperiment = typeof personalExperiments.$inferSelect;
+
+export type InsertExperimentLog = z.infer<typeof insertExperimentLogSchema>;
+export type ExperimentLog = typeof experimentLogs.$inferSelect;
+
+export type InsertHabitContract = z.infer<typeof insertHabitContractSchema>;
+export type HabitContract = typeof habitContracts.$inferSelect;
+
+export type InsertTeam = z.infer<typeof insertTeamSchema>;
+export type Team = typeof teams.$inferSelect;
+
+export type InsertTeamMember = z.infer<typeof insertTeamMemberSchema>;
+export type TeamMember = typeof teamMembers.$inferSelect;
+
+export type InsertTeamChallenge = z.infer<typeof insertTeamChallengeSchema>;
+export type TeamChallenge = typeof teamChallenges.$inferSelect;
+
+export type InsertAccountabilityPair = z.infer<typeof insertAccountabilityPairSchema>;
+export type AccountabilityPair = typeof accountabilityPairs.$inferSelect;
+
+export type InsertCoachProfile = z.infer<typeof insertCoachProfileSchema>;
+export type CoachProfile = typeof coachProfiles.$inferSelect;
