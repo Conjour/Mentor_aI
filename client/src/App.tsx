@@ -32,6 +32,7 @@ import Habits from "@/pages/Habits";
 import Reminders from "@/pages/Reminders";
 import MoodInsights from "@/pages/MoodInsights";
 import CycleTracking from "@/pages/CycleTracking";
+import SteroidsInfo from "@/pages/SteroidsInfo";
 import Settings from "@/pages/Settings";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
@@ -127,6 +128,9 @@ function Router() {
       </Route>
       <Route path="/cycle-tracking">
         <ProtectedRouteWrapper component={CycleTracking} />
+      </Route>
+      <Route path="/steroids-info">
+        <ProtectedRouteWrapper component={SteroidsInfo} />
       </Route>
       <Route path="/settings">
         <ProtectedRouteWrapper component={Settings} />
