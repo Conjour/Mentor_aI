@@ -81,6 +81,27 @@ export default function WorkoutPlans() {
     },
   });
 
+  const loadHomeworkMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", `/api/users/${user?.id}/workout-plans/seed-homework`);
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/workout-plans`] });
+      setCurrentPlanIndex(0);
+      toast({
+        title: "Success",
+        description: "Loaded Homework Program with weights in lbs and kg!",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load Homework workout",
+        variant: "destructive",
+      });
+    },
+  });
+
   const currentPlan = plans && plans.length > 0 ? plans[currentPlanIndex] : null;
   const exercises = currentPlan?.exercises as Exercise[] | undefined;
 
@@ -132,7 +153,7 @@ export default function WorkoutPlans() {
           <h1 className="text-3xl font-serif font-bold" data-testid="heading-workout-plans">Workout Plans</h1>
           <p className="text-muted-foreground mt-1" data-testid="text-subtitle">AI-powered personalized training</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Button 
             variant="outline"
             onClick={() => loadRockHardMutation.mutate()}
@@ -141,6 +162,15 @@ export default function WorkoutPlans() {
           >
             <Dumbbell className="h-4 w-4 mr-2" />
             {loadRockHardMutation.isPending ? "Loading..." : "Load Rock Hard Program"}
+          </Button>
+          <Button 
+            variant="outline"
+            onClick={() => loadHomeworkMutation.mutate()}
+            disabled={loadHomeworkMutation.isPending}
+            data-testid="button-load-homework"
+          >
+            <Activity className="h-4 w-4 mr-2" />
+            {loadHomeworkMutation.isPending ? "Loading..." : "Load Homework Program"}
           </Button>
           <Button 
             onClick={() => generatePlanMutation.mutate()}

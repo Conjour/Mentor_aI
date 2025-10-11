@@ -450,6 +450,116 @@ Return the response as a JSON object with this structure:
     }
   });
 
+  app.post("/api/users/:userId/workout-plans/seed-homework", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const homeworkWorkout = {
+        title: "Homework Program - Full Body",
+        exercises: [
+          { 
+            name: "Elbow Against Knee Bicep Curls", 
+            description: "Concentration curls with elbow braced against knee for strict isolation. Weight: 20lbs (9kg) per dumbbell", 
+            sets: 6, 
+            reps: "25", 
+            muscleGroups: ["biceps"], 
+            muscleSubcategories: ["biceps peak"], 
+            movementPattern: "isolation", 
+            difficulty: "beginner", 
+            restTime: "45 seconds", 
+            equipment: "20lbs (9kg) dumbbells" 
+          },
+          { 
+            name: "Zottman Curls", 
+            description: "Curl up with palms supinated, rotate to pronated at top, lower with reverse grip. Works both biceps and forearms. Weight: 20lbs (9kg) per dumbbell", 
+            sets: 4, 
+            reps: "8-12", 
+            muscleGroups: ["biceps", "forearms"], 
+            muscleSubcategories: ["biceps", "brachialis", "forearm flexors"], 
+            movementPattern: "combination", 
+            difficulty: "intermediate", 
+            restTime: "60 seconds", 
+            equipment: "20lbs (9kg) dumbbells" 
+          },
+          { 
+            name: "Wide Grip Push-Ups", 
+            description: "Hands placed slightly wider than shoulder width to emphasize chest. Focus on full range of motion and controlled tempo", 
+            sets: 5, 
+            reps: "30", 
+            muscleGroups: ["chest", "triceps", "shoulders"], 
+            muscleSubcategories: ["outer chest", "front delts", "triceps"], 
+            movementPattern: "push", 
+            difficulty: "beginner", 
+            restTime: "60 seconds", 
+            equipment: "bodyweight" 
+          },
+          { 
+            name: "Australian Pull-Ups (Wide Grip)", 
+            description: "Also called inverted rows. Wide grip targets upper back and rear delts. Keep body straight and pull chest to bar", 
+            sets: 5, 
+            reps: "20", 
+            muscleGroups: ["back", "biceps"], 
+            muscleSubcategories: ["lats", "rhomboids", "rear delts", "biceps"], 
+            movementPattern: "pull", 
+            difficulty: "intermediate", 
+            restTime: "60 seconds", 
+            equipment: "low bar or smith machine" 
+          },
+          { 
+            name: "Pull-Ups", 
+            description: "Classic pull-up for lat and bicep development. Full extension at bottom, chin over bar at top", 
+            sets: 4, 
+            reps: "10-12", 
+            muscleGroups: ["back", "biceps"], 
+            muscleSubcategories: ["lats", "biceps", "traps"], 
+            movementPattern: "pull", 
+            difficulty: "intermediate", 
+            restTime: "90 seconds", 
+            equipment: "pull-up bar" 
+          },
+          { 
+            name: "Overhead Triceps Extension", 
+            description: "Dumbbell overhead extension for triceps long head. Lower weight behind head with control. Weight: 40lbs (18kg) total", 
+            sets: 5, 
+            reps: "20", 
+            muscleGroups: ["triceps"], 
+            muscleSubcategories: ["triceps long head"], 
+            movementPattern: "isolation", 
+            difficulty: "intermediate", 
+            restTime: "60 seconds", 
+            equipment: "40lbs (18kg) dumbbell" 
+          },
+          { 
+            name: "Bulgarian Split Squat", 
+            description: "Rear foot elevated split squat. Excellent for quad and glute development with balance challenge. Weight: 40lbs (18kg) total (20lbs/9kg per hand)", 
+            sets: 4, 
+            reps: "15-20", 
+            muscleGroups: ["legs", "core"], 
+            muscleSubcategories: ["quads", "glutes", "hamstrings"], 
+            movementPattern: "lunge", 
+            difficulty: "intermediate", 
+            restTime: "90 seconds", 
+            equipment: "40lbs (18kg) total in dumbbells" 
+          }
+        ],
+        totalDuration: 50,
+        difficulty: "intermediate",
+        focus: "full body"
+      };
+
+      const created = await storage.createWorkoutPlan({
+        userId: req.params.userId,
+        exercises: homeworkWorkout.exercises,
+        totalDuration: homeworkWorkout.totalDuration,
+        difficulty: homeworkWorkout.difficulty,
+        focus: homeworkWorkout.focus
+      });
+
+      res.json({ success: true, workout: created, count: 1 });
+    } catch (error) {
+      console.error("Seed homework workout error:", error);
+      res.status(500).json({ error: "Failed to seed homework workout" });
+    }
+  });
+
   app.post("/api/users/:userId/workout-plans/generate", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
       const metrics = await storage.getHealthMetrics(req.params.userId);
