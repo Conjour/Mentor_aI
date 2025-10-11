@@ -45,6 +45,23 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### Monthly Calendar Itinerary Feature (October 2025)
+- Implemented comprehensive monthly calendar view for wellness planning and event management
+- Created calendarEvents database table with fields for event details, type, timing, and notes
+- Added CRUD API endpoints: GET /api/users/:userId/calendar-events (with date range query), POST, PUT, DELETE
+- Built interactive calendar UI component with:
+  - Monthly grid view showing all days with visual event indicators
+  - Month navigation (previous/next buttons)
+  - Event creation dialog with type selection (workout, meal, appointment, supplement, meditation, habit, other)
+  - Event editing and deletion functionality
+  - Color-coded event types for easy visual identification
+  - Time-based events with start/end time support
+  - Event details including title, description, location, and notes
+- Integrated calendar into sidebar navigation under Tools section with CalendarDays icon
+- Events support multiple types to organize different wellness activities throughout the month
+- Calendar automatically filters events by month for performance
+- Each day cell shows up to 3 events with "+X more" indicator for additional events
+
 ### Brand Relaunch - MentoraI (October 2025)
 - Renamed application from "WellPath" to "MentoraI" - Holistic Wellness Intelligence Platform
 - Updated all branding, page titles, and meta descriptions
