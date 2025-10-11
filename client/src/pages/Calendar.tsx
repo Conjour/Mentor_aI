@@ -66,7 +66,8 @@ export default function Calendar() {
 
   const createMutation = useMutation({
     mutationFn: async (data: InsertCalendarEvent) => {
-      return apiRequest(`/api/users/${user?.id}/calendar-events`, "POST", data);
+      const response = await apiRequest("POST", `/api/users/${user?.id}/calendar-events`, data);
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'calendar-events'] });
@@ -82,7 +83,8 @@ export default function Calendar() {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<InsertCalendarEvent> }) => {
-      return apiRequest(`/api/users/${user?.id}/calendar-events/${id}`, "PUT", data);
+      const response = await apiRequest("PUT", `/api/users/${user?.id}/calendar-events/${id}`, data);
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'calendar-events'] });
@@ -98,7 +100,8 @@ export default function Calendar() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      return apiRequest(`/api/users/${user?.id}/calendar-events/${id}`, "DELETE");
+      const response = await apiRequest("DELETE", `/api/users/${user?.id}/calendar-events/${id}`);
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'calendar-events'] });
@@ -114,7 +117,8 @@ export default function Calendar() {
 
   const importHolidaysMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest(`/api/users/${user?.id}/calendar-events/seed-holidays`, "POST", {});
+      const response = await apiRequest("POST", `/api/users/${user?.id}/calendar-events/seed-holidays`, {});
+      return response.json();
     },
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'calendar-events'] });
