@@ -81,3 +81,18 @@ Preferred communication style: Simple, everyday language.
 - Settings page integrated into sidebar footer navigation with visual icon
 - End-to-end tested: all customization options save, persist, and reload correctly
 - Future enhancement: Replace page reload with context-based preference application for seamless updates
+
+### Cycle-Aware Training Educational Content (October 2025)
+- Added comprehensive training guide to Women's Health (CycleTracking) page
+- Organized by 4-tab system matching menstrual cycle phases: Menstrual, Follicular, Ovulation, Luteal
+- Each phase includes detailed guidance for:
+  - Strength training recommendations (weight ranges, rep schemes, frequency)
+  - Cardio exercise types and intensity levels
+  - Safety considerations and injury prevention
+  - Nutrition and recovery tips
+  - Sample workout structures
+- Content based on peer-reviewed research (PubMed, Cleveland Clinic, Harvard studies)
+- Key insights: Follicular phase optimal for muscle building, ovulation for peak performance, luteal for maintenance
+- Includes safety warnings: ACL injury risk during ovulation, heat sensitivity during luteal phase
+- Responsive design with icon-based tabs for mobile and desktop
+- End-to-end tested: all tabs navigate correctly and display appropriate educational content
