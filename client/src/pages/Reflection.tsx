@@ -53,7 +53,7 @@ export default function Reflection() {
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'stats'] });
       toast({
         title: "Reflection saved!",
-        description: "You earned 100 WellPath points!",
+        description: "You earned 100 MentoraI points!",
       });
     },
     onError: (error: Error) => {

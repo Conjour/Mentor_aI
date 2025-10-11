@@ -1,8 +1,8 @@
-# WellPath - Personal Wellness & Development App
+# MentoraI - Holistic Wellness Intelligence Platform
 
 ## Overview
 
-WellPath is a comprehensive personal wellness and development application designed to integrate nutrition tracking, habit building, AI-powered personal growth, cryptocurrency market monitoring, and advanced accessibility features. Its core purpose is to empower users through personalized health metrics tracking, meal and workout planning, daily challenges, step counting, and menstrual cycle monitoring. The application also provides AI-driven nutritional and fitness guidance, text-to-speech for hands-free content consumption, and voice control for navigation and input. Built as a mobile-first, full-stack web application, WellPath emphasizes motivational aesthetics and accessibility to support users on their wellness journey.
+MentoraI (formerly WellPath) is a comprehensive Holistic Wellness Intelligence Platform designed to integrate nutrition tracking, habit building, AI-powered personal growth, cryptocurrency market monitoring, and advanced accessibility features. Its core purpose is to empower users through personalized health metrics tracking, meal and workout planning, daily challenges, step counting, and menstrual cycle monitoring. The application also provides AI-driven nutritional and fitness guidance, text-to-speech for hands-free content consumption, and voice control for navigation and input. Built as a mobile-first, full-stack web application, MentoraI emphasizes motivational aesthetics and accessibility to support users on their wellness transformation.
 
 ## User Preferences
 
@@ -44,6 +44,22 @@ Preferred communication style: Simple, everyday language.
 -   **Key NPM Dependencies**: @radix-ui/*, recharts, react-hook-form, @hookform/resolvers, Zod, class-variance-authority, clsx/tailwind-merge, tsx, esbuild.
 
 ## Recent Changes
+
+### Brand Relaunch - MentoraI (October 2025)
+- Renamed application from "WellPath" to "MentoraI" - Holistic Wellness Intelligence Platform
+- Updated all branding, page titles, and meta descriptions
+- Migrated localStorage keys (mentorai_recent_tools, mentorai_pinned_tools) with backward compatibility
+- Updated theme storage key to mentorai-theme
+- Changed data export filename format to mentorai-data-*.json
+- Refreshed messaging throughout application to emphasize holistic wellness transformation
+
+### Cloud White Landing Page (October 2025)
+- Redesigned dashboard with cloud white theme featuring gradient backgrounds and blur effects
+- Implemented three-tab system: Recent, Pinned, and All Tools for tool organization
+- Created useRecentTools hook to track navigation patterns and manage pinned tools
+- Added tracking to both sidebar navigation and dashboard tool cards
+- Built quick stats display showing Streak, Currency, Level, and Challenges
+- Tool cards now properly track visits when clicked from any location (dashboard or sidebar)
 
 ### Exercise Video Integration (October 2025)
 - Added `videoUrl` and `thumbnailUrl` fields to exercise library schema

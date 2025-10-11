@@ -81,7 +81,7 @@ export default function Dashboard() {
                 <h1 className="text-4xl font-bold font-serif bg-clip-text text-transparent bg-gradient-to-r from-primary to-chart-2">
                   Welcome back, {user?.username}
                 </h1>
-                <p className="text-muted-foreground mt-1">Your wellness journey continues</p>
+                <p className="text-muted-foreground mt-1">Your holistic wellness continues</p>
               </div>
             </div>
 
@@ -365,7 +365,7 @@ export default function Dashboard() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-xl">Ready to start your wellness journey today?</CardTitle>
+                <CardTitle className="text-xl">Ready to transform your wellness today?</CardTitle>
                 <CardDescription className="mt-2">Track your nutrition, complete challenges, and achieve your goals</CardDescription>
               </div>
               <Button onClick={() => setLocation('/challenges')} className="gap-2" data-testid="button-view-challenges">

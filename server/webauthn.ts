@@ -11,7 +11,7 @@ import type {
   VerifyAuthenticationResponseOpts,
 } from '@simplewebauthn/server';
 
-const rpName = 'WellPath';
+const rpName = 'MentoraI';
 const rpID = process.env.REPLIT_DEV_DOMAIN?.split(':')[0] || 'localhost';
 const origin = process.env.NODE_ENV === 'production' 
   ? `https://${process.env.REPLIT_DEV_DOMAIN}`

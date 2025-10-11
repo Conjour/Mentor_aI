@@ -113,7 +113,7 @@ export default function Profile() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `wellpath-data-${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `mentorai-data-${new Date().toISOString().split('T')[0]}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -252,7 +252,7 @@ export default function Profile() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-serif font-bold">Profile</h1>
-        <p className="text-muted-foreground mt-1">Your wellness journey and achievements</p>
+        <p className="text-muted-foreground mt-1">Your wellness progress and achievements</p>
       </div>
 
       <Card className="p-6">
@@ -324,7 +324,7 @@ export default function Profile() {
               <span className="font-mono font-semibold text-lg">{stats?.totalReflections || 0}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">WellPath Currency</span>
+              <span className="text-muted-foreground">MentoraI Currency</span>
               <span className="font-mono font-semibold text-lg text-primary">{stats?.currency || 0}</span>
             </div>
           </div>

@@ -369,7 +369,7 @@ export default function Tips() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-serif font-bold">Tips & Research</h1>
-        <p className="text-muted-foreground mt-1">Science-backed insights for your wellness journey</p>
+        <p className="text-muted-foreground mt-1">Science-backed insights for your wellness transformation</p>
       </div>
 
       <div className="relative">

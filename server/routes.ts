@@ -2061,7 +2061,7 @@ Provide helpful, specific advice based on the user's profile and current food in
 
       if (format === 'json') {
         res.setHeader('Content-Type', 'application/json');
-        res.setHeader('Content-Disposition', `attachment; filename="wellpath-data-${userId}-${new Date().toISOString().split('T')[0]}.json"`);
+        res.setHeader('Content-Disposition', `attachment; filename="mentorai-data-${userId}-${new Date().toISOString().split('T')[0]}.json"`);
         res.json(exportData);
       } else {
         res.status(400).json({ error: "Unsupported format. Use 'json'" });

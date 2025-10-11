@@ -60,7 +60,7 @@ export default function Register() {
             <Sparkles className="w-6 h-6 text-primary-foreground" />
           </div>
           <CardTitle className="text-2xl">Create Your Account</CardTitle>
-          <CardDescription>Start your personalized wellness journey today</CardDescription>
+          <CardDescription>Start your holistic wellness transformation</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">

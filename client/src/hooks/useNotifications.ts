@@ -128,7 +128,7 @@ export function useNotifications() {
       if (shouldNotify) {
         notifiedReminders.current.add(reminder.id);
         
-        const notification = new Notification('WellPath Reminder', {
+        const notification = new Notification('MentoraI Reminder', {
           body: reminder.message,
           icon: '/favicon.ico',
           tag: reminder.id,

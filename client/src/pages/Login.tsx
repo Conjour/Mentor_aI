@@ -99,7 +99,7 @@ export default function Login() {
             <Sparkles className="w-6 h-6 text-primary-foreground" />
           </div>
           <CardTitle className="text-2xl">Welcome Back</CardTitle>
-          <CardDescription>Sign in to continue your wellness journey</CardDescription>
+          <CardDescription>Sign in to your MentoraI account</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">

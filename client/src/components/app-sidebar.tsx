@@ -82,7 +82,7 @@ export function AppSidebar() {
           <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-chart-2 flex items-center justify-center">
             <Zap className="h-5 w-5 text-white" />
           </div>
-          <span className="font-serif font-bold text-lg">WellPath</span>
+          <span className="font-serif font-bold text-lg">MentoraI</span>
         </div>
       </SidebarHeader>
       <SidebarContent>
