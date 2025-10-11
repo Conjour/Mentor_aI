@@ -60,6 +60,27 @@ export default function WorkoutPlans() {
     },
   });
 
+  const loadRockHardMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", `/api/users/${user?.id}/workout-plans/seed-rock-hard`);
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/workout-plans`] });
+      setCurrentPlanIndex(0);
+      toast({
+        title: "Success",
+        description: `Loaded ${data.count} professional workout routines from Rock Hard Training Program!`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load Rock Hard workouts",
+        variant: "destructive",
+      });
+    },
+  });
+
   const currentPlan = plans && plans.length > 0 ? plans[currentPlanIndex] : null;
   const exercises = currentPlan?.exercises as Exercise[] | undefined;
 
@@ -111,14 +132,25 @@ export default function WorkoutPlans() {
           <h1 className="text-3xl font-serif font-bold" data-testid="heading-workout-plans">Workout Plans</h1>
           <p className="text-muted-foreground mt-1" data-testid="text-subtitle">AI-powered personalized training</p>
         </div>
-        <Button 
-          onClick={() => generatePlanMutation.mutate()}
-          disabled={generatePlanMutation.isPending}
-          data-testid="button-generate-workout"
-        >
-          <Sparkles className="h-4 w-4 mr-2" />
-          {generatePlanMutation.isPending ? "Generating..." : "Generate New Plan"}
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline"
+            onClick={() => loadRockHardMutation.mutate()}
+            disabled={loadRockHardMutation.isPending}
+            data-testid="button-load-rock-hard"
+          >
+            <Dumbbell className="h-4 w-4 mr-2" />
+            {loadRockHardMutation.isPending ? "Loading..." : "Load Rock Hard Program"}
+          </Button>
+          <Button 
+            onClick={() => generatePlanMutation.mutate()}
+            disabled={generatePlanMutation.isPending}
+            data-testid="button-generate-workout"
+          >
+            <Sparkles className="h-4 w-4 mr-2" />
+            {generatePlanMutation.isPending ? "Generating..." : "Generate AI Plan"}
+          </Button>
+        </div>
       </div>
 
       {currentPlan ? (

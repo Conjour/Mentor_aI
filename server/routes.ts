@@ -371,6 +371,85 @@ Return the response as a JSON object with this structure:
     res.json(plans);
   });
 
+  app.post("/api/users/:userId/workout-plans/seed-rock-hard", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const rockHardWorkouts = [
+        {
+          title: "Rock Hard - Day 1: Legs & Abs",
+          exercises: [
+            { name: "Leg Extension", description: "Warm up the quadriceps with controlled movements", sets: 4, reps: "20, 20, 15, 15", muscleGroups: ["legs"], muscleSubcategories: ["quads"], movementPattern: "isolation", difficulty: "beginner", restTime: "60 seconds", equipment: "leg extension machine" },
+            { name: "Lying Leg Curl", description: "Target the hamstrings with strict form", sets: 4, reps: "15", muscleGroups: ["legs"], muscleSubcategories: ["hamstrings"], movementPattern: "isolation", difficulty: "beginner", restTime: "60 seconds", equipment: "leg curl machine" },
+            { name: "Back Squat", description: "The king of leg exercises - compound movement for overall leg development", sets: 4, reps: "15, 12, 10, 8", muscleGroups: ["legs", "core"], muscleSubcategories: ["quads", "glutes", "hamstrings"], movementPattern: "squat", difficulty: "intermediate", restTime: "90 seconds", equipment: "barbell, squat rack" },
+            { name: "Leg Press", description: "Heavy compound pressing movement for leg mass", sets: 3, reps: "15, 12, 10", muscleGroups: ["legs"], muscleSubcategories: ["quads", "glutes"], movementPattern: "push", difficulty: "intermediate", restTime: "90 seconds", equipment: "leg press machine" },
+            { name: "Walking Dumbbell Lunge", description: "Functional unilateral leg movement", sets: 3, reps: "20 steps per leg", muscleGroups: ["legs", "core"], muscleSubcategories: ["quads", "glutes", "hamstrings"], movementPattern: "lunge", difficulty: "intermediate", restTime: "60 seconds", equipment: "dumbbells" },
+            { name: "Stiff-Legged Deadlift", description: "Hip hinge movement targeting hamstrings and glutes", sets: 3, reps: "12", muscleGroups: ["legs", "back"], muscleSubcategories: ["hamstrings", "glutes", "lower back"], movementPattern: "hinge", difficulty: "intermediate", restTime: "90 seconds", equipment: "barbell" },
+            { name: "Leg Extension (Intensity Set)", description: "High rep burnout set", sets: 1, reps: "30", muscleGroups: ["legs"], muscleSubcategories: ["quads"], movementPattern: "isolation", difficulty: "advanced", restTime: "30 seconds", equipment: "leg extension machine" },
+            { name: "Lying Leg Curl (Intensity Set)", description: "High rep burnout set", sets: 1, reps: "30", muscleGroups: ["legs"], muscleSubcategories: ["hamstrings"], movementPattern: "isolation", difficulty: "advanced", restTime: "30 seconds", equipment: "leg curl machine" },
+            { name: "Kneeling Cable Crunch", description: "Weighted ab exercise for core strength", sets: 3, reps: "30", muscleGroups: ["core"], muscleSubcategories: ["abs"], movementPattern: "rotation", difficulty: "intermediate", restTime: "45 seconds", equipment: "cable machine, rope attachment" },
+            { name: "Reverse Crunch", description: "Lower ab focused movement", sets: 3, reps: "20", muscleGroups: ["core"], muscleSubcategories: ["lower abs"], movementPattern: "rotation", difficulty: "beginner", restTime: "45 seconds", equipment: "bodyweight" }
+          ],
+          totalDuration: 60,
+          difficulty: "intermediate",
+          focus: "legs and abs"
+        },
+        {
+          title: "Rock Hard - Day 2: Chest & Triceps",
+          exercises: [
+            { name: "Dumbbell Bench Press", description: "Primary chest builder with greater range of motion than barbell", sets: 4, reps: "15, 12, 10, 8", muscleGroups: ["chest", "shoulders", "triceps"], muscleSubcategories: ["middle chest", "front delts", "triceps"], movementPattern: "push", difficulty: "intermediate", restTime: "90 seconds", equipment: "dumbbells, bench" },
+            { name: "Incline Barbell Bench Press", description: "Target the upper chest with barbell strength", sets: 4, reps: "15, 12, 10, 8", muscleGroups: ["chest", "shoulders", "triceps"], muscleSubcategories: ["upper chest", "front delts", "triceps"], movementPattern: "push", difficulty: "intermediate", restTime: "90 seconds", equipment: "barbell, incline bench" },
+            { name: "Incline Pushup", description: "Bodyweight chest activation", sets: 4, reps: "20", muscleGroups: ["chest", "triceps", "core"], muscleSubcategories: ["lower chest", "triceps"], movementPattern: "push", difficulty: "beginner", restTime: "45 seconds", equipment: "box or bench" },
+            { name: "Step-Up", description: "Leg activation between chest sets for intensity", sets: 4, reps: "20 per leg", muscleGroups: ["legs"], muscleSubcategories: ["quads", "glutes"], movementPattern: "combination", difficulty: "beginner", restTime: "45 seconds", equipment: "box or bench" },
+            { name: "Dumbbell Flye", description: "Chest isolation for stretch and contraction", sets: 4, reps: "15, 15, 10, 10", muscleGroups: ["chest"], muscleSubcategories: ["middle chest", "upper chest"], movementPattern: "isolation", difficulty: "intermediate", restTime: "60 seconds", equipment: "dumbbells, bench" },
+            { name: "Cable Crossover (Intensity Set)", description: "Constant tension chest burnout", sets: 1, reps: "30", muscleGroups: ["chest"], muscleSubcategories: ["middle chest", "lower chest"], movementPattern: "isolation", difficulty: "advanced", restTime: "30 seconds", equipment: "cable machine" },
+            { name: "Bodyweight Dip", description: "Compound triceps and chest movement", sets: 4, reps: "max reps", muscleGroups: ["chest", "triceps", "shoulders"], muscleSubcategories: ["lower chest", "triceps", "front delts"], movementPattern: "push", difficulty: "intermediate", restTime: "60 seconds", equipment: "dip station" },
+            { name: "Close-Grip Bench Press", description: "Heavy triceps builder", sets: 4, reps: "30", muscleGroups: ["triceps", "chest"], muscleSubcategories: ["triceps long head", "inner chest"], movementPattern: "push", difficulty: "intermediate", restTime: "60 seconds", equipment: "barbell, bench" },
+            { name: "Tricep Pushdown", description: "Isolation triceps work", sets: 3, reps: "15, 12, 10", muscleGroups: ["triceps"], muscleSubcategories: ["triceps lateral head"], movementPattern: "isolation", difficulty: "beginner", restTime: "45 seconds", equipment: "cable machine" },
+            { name: "Tricep Pushdown (Intensity Set)", description: "High rep triceps burnout", sets: 1, reps: "30", muscleGroups: ["triceps"], muscleSubcategories: ["triceps lateral head"], movementPattern: "isolation", difficulty: "advanced", restTime: "30 seconds", equipment: "cable machine" }
+          ],
+          totalDuration: 60,
+          difficulty: "intermediate",
+          focus: "chest and triceps"
+        },
+        {
+          title: "Rock Hard - Day 4: Back & Biceps",
+          exercises: [
+            { name: "Pull-Up", description: "King of back exercises - full body tension", sets: 4, reps: "to failure", muscleGroups: ["back", "biceps"], muscleSubcategories: ["lats", "biceps"], movementPattern: "pull", difficulty: "intermediate", restTime: "90 seconds", equipment: "pull-up bar" },
+            { name: "Reverse-Grip Pulldown", description: "Lat development with biceps engagement", sets: 4, reps: "15, 12, 10, 8", muscleGroups: ["back", "biceps"], muscleSubcategories: ["lats", "biceps"], movementPattern: "pull", difficulty: "beginner", restTime: "60 seconds", equipment: "cable machine, straight bar" },
+            { name: "Barbell Upright Row", description: "Trap and shoulder development", sets: 4, reps: "15, 12, 10, 8", muscleGroups: ["back", "shoulders"], muscleSubcategories: ["traps", "side delts"], movementPattern: "pull", difficulty: "intermediate", restTime: "60 seconds", equipment: "barbell" },
+            { name: "Seated Cable Row", description: "Mid-back thickness builder", sets: 4, reps: "20", muscleGroups: ["back"], muscleSubcategories: ["rhomboids", "lats", "traps"], movementPattern: "pull", difficulty: "beginner", restTime: "60 seconds", equipment: "cable machine, v-handle" },
+            { name: "Step-Up", description: "Active recovery between back sets", sets: 4, reps: "20 per leg", muscleGroups: ["legs"], muscleSubcategories: ["quads", "glutes"], movementPattern: "combination", difficulty: "beginner", restTime: "45 seconds", equipment: "box" },
+            { name: "Lat Pulldown (Intensity Set)", description: "Wide grip lat burnout", sets: 1, reps: "30", muscleGroups: ["back"], muscleSubcategories: ["lats"], movementPattern: "pull", difficulty: "advanced", restTime: "30 seconds", equipment: "cable machine, lat bar" },
+            { name: "Standing Dumbbell Curl", description: "Classic biceps builder", sets: 3, reps: "15, 12, 10", muscleGroups: ["biceps"], muscleSubcategories: ["biceps long head", "biceps short head"], movementPattern: "isolation", difficulty: "beginner", restTime: "45 seconds", equipment: "dumbbells" },
+            { name: "EZ-Bar Curl", description: "Biceps mass builder with wrist-friendly grip", sets: 3, reps: "15, 12, 10", muscleGroups: ["biceps"], muscleSubcategories: ["biceps"], movementPattern: "isolation", difficulty: "beginner", restTime: "45 seconds", equipment: "ez-bar" },
+            { name: "EZ-Bar Curl (Intensity Set)", description: "High rep biceps burnout", sets: 1, reps: "30", muscleGroups: ["biceps"], muscleSubcategories: ["biceps"], movementPattern: "isolation", difficulty: "advanced", restTime: "30 seconds", equipment: "ez-bar" },
+            { name: "Kneeling Cable Crunch", description: "Weighted ab work", sets: 3, reps: "30", muscleGroups: ["core"], muscleSubcategories: ["abs"], movementPattern: "rotation", difficulty: "intermediate", restTime: "45 seconds", equipment: "cable machine, rope" },
+            { name: "Reverse Crunch", description: "Lower ab focus", sets: 3, reps: "20", muscleGroups: ["core"], muscleSubcategories: ["lower abs"], movementPattern: "rotation", difficulty: "beginner", restTime: "45 seconds", equipment: "bodyweight" }
+          ],
+          totalDuration: 60,
+          difficulty: "intermediate",
+          focus: "back and biceps"
+        }
+      ];
+
+      const createdPlans = [];
+      for (const workout of rockHardWorkouts) {
+        const plan = await storage.createWorkoutPlan({
+          userId: req.params.userId,
+          exercises: workout.exercises,
+          totalDuration: workout.totalDuration,
+          difficulty: workout.difficulty,
+          focus: workout.focus
+        });
+        createdPlans.push(plan);
+      }
+
+      res.json({ success: true, plans: createdPlans, count: createdPlans.length });
+    } catch (error) {
+      console.error("Seed workout error:", error);
+      res.status(500).json({ error: "Failed to seed workout plans" });
+    }
+  });
+
   app.post("/api/users/:userId/workout-plans/generate", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
       const metrics = await storage.getHealthMetrics(req.params.userId);
