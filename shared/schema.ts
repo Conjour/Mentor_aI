@@ -10,6 +10,36 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const userPreferences = pgTable("user_preferences", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  
+  // Theme & Colors
+  primaryColor: text("primary_color").default('#14b8a6'), // teal
+  accentColor: text("accent_color").default('#a855f7'), // purple
+  backgroundColor: text("background_color").default('default'),
+  
+  // Typography
+  fontSize: text("font_size").default('medium'), // small, medium, large, xl
+  fontFamily: text("font_family").default('inter'), // inter, manrope, jetbrains
+  
+  // Layout
+  layoutDensity: text("layout_density").default('comfortable'), // compact, comfortable, spacious
+  sidebarBehavior: text("sidebar_behavior").default('default'), // default, collapsed, auto-hide
+  dashboardLayout: text("dashboard_layout").default('default'), // default, compact, minimal
+  
+  // Accessibility
+  highContrast: boolean("high_contrast").default(false),
+  reducedMotion: boolean("reduced_motion").default(false),
+  largeClickTargets: boolean("large_click_targets").default(false),
+  
+  // Display
+  showAnimations: boolean("show_animations").default(true),
+  compactMode: boolean("compact_mode").default(false),
+  
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const webAuthnCredentials = pgTable("webauthn_credentials", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -702,3 +732,7 @@ export type AccountabilityPair = typeof accountabilityPairs.$inferSelect;
 
 export type InsertCoachProfile = z.infer<typeof insertCoachProfileSchema>;
 export type CoachProfile = typeof coachProfiles.$inferSelect;
+
+export const insertUserPreferencesSchema = createInsertSchema(userPreferences).omit({ id: true, updatedAt: true });
+export type InsertUserPreferences = z.infer<typeof insertUserPreferencesSchema>;
+export type UserPreferences = typeof userPreferences.$inferSelect;

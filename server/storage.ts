@@ -4,6 +4,7 @@ import {
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
   notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
+  userPreferences,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
@@ -20,7 +21,8 @@ import {
   type Habit, type InsertHabit, type HabitLog, type InsertHabitLog,
   type Reminder, type InsertReminder,
   type MoodEnergyLog, type InsertMoodEnergyLog,
-  type MenstrualCycle, type InsertMenstrualCycle
+  type MenstrualCycle, type InsertMenstrualCycle,
+  type UserPreferences, type InsertUserPreferences
 } from "@shared/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -162,6 +164,10 @@ export interface IStorage {
   updateMenstrualCycle(id: string, userId: string, data: Partial<InsertMenstrualCycle>): Promise<MenstrualCycle>;
   deleteMenstrualCycle(id: string, userId: string): Promise<void>;
   getCurrentCyclePhase(userId: string): Promise<{ phase: string; dayOfCycle: number } | null>;
+
+  // User Preferences
+  getUserPreferences(userId: string): Promise<UserPreferences | undefined>;
+  upsertUserPreferences(preferences: InsertUserPreferences): Promise<UserPreferences>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -936,6 +942,27 @@ export class DatabaseStorage implements IStorage {
     }
 
     return { phase, dayOfCycle };
+  }
+
+  async getUserPreferences(userId: string): Promise<UserPreferences | undefined> {
+    const [prefs] = await db.select().from(userPreferences).where(eq(userPreferences.userId, userId));
+    return prefs;
+  }
+
+  async upsertUserPreferences(preferences: InsertUserPreferences): Promise<UserPreferences> {
+    const existing = await this.getUserPreferences(preferences.userId);
+    
+    if (existing) {
+      const [updated] = await db
+        .update(userPreferences)
+        .set({ ...preferences, updatedAt: new Date() })
+        .where(eq(userPreferences.userId, preferences.userId))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db.insert(userPreferences).values(preferences).returning();
+      return created;
+    }
   }
 }
 
