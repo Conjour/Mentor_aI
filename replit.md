@@ -26,7 +26,7 @@ Preferred communication style: Simple, everyday language.
 ### Data Storage Solutions
 
 -   **Database**: PostgreSQL (Neon serverless for cloud deployment) as the primary relational database, WebSocket support for real-time capabilities.
--   **ORM & Schema Management**: Drizzle ORM for type-safe queries and migrations. Schema includes: Users, Health metrics, Nutrition plans/food logs, Supplement tracking, Challenges, Reflections, User stats/achievements, Water intake, Steps logs, Notes, AI nutritionist conversations/messages, Workout plans (JSONB for exercises), Exercise library (with video URLs and muscle data), Price alerts, Favorite assets.
+-   **ORM & Schema Management**: Drizzle ORM for type-safe queries and migrations. Schema includes: Users, User preferences (UI customization), Health metrics, Nutrition plans/food logs, Supplement tracking, Challenges, Reflections, User stats/achievements, Water intake, Steps logs, Notes, AI nutritionist conversations/messages, Workout plans (JSONB for exercises), Exercise library (with video URLs and muscle data), Price alerts, Favorite assets.
 -   **Data Access Layer**: IStorage interface, Repository pattern, cascade deletion, date-based queries.
 
 ### Design System
@@ -68,3 +68,16 @@ Preferred communication style: Simple, everyday language.
 - Added security attributes to iframe embeds (allowFullScreen, appropriate permissions)
 - Currently includes videos for: Bench Press, Overhead Press
 - Future expansion: Additional exercises can be added by fetching video URLs from Muscle & Strength and updating seed data
+
+### Comprehensive UI Customization System (October 2025)
+- Created `userPreferences` database table to store per-user customization settings
+- Implemented Settings page (`/settings`) with 4 comprehensive tabs: Theme, Typography, Layout, and Accessibility
+- Added theme customization: 6 color presets (Teal, Blue, Green, Pink, Orange, Purple) with primary/accent colors, background styles (Default, Solid, Gradient)
+- Typography controls: Font size (Small, Medium, Large, XL) and font family selection (Inter, Manrope, JetBrains Mono)
+- Layout preferences: Density (Compact, Comfortable, Spacious), sidebar behavior, dashboard layout, compact mode toggle
+- Accessibility options: High contrast mode, reduced motion, large click targets, show/hide animations
+- Preferences persist in database and are locked to user accounts for cross-device consistency
+- API endpoints: GET/PUT `/api/users/:userId/preferences` with Zod validation
+- Settings page integrated into sidebar footer navigation with visual icon
+- End-to-end tested: all customization options save, persist, and reload correctly
+- Future enhancement: Replace page reload with context-based preference application for seamless updates
