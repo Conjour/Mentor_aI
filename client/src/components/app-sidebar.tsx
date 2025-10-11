@@ -16,6 +16,7 @@ import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery } from "@tanstack/react-query";
 import type { UserStats } from "@shared/schema";
+import { useRecentTools } from "@/hooks/useRecentTools";
 
 const mainItems = [
   { title: "Dashboard", url: "/", icon: Home },
@@ -42,11 +43,37 @@ const toolsItems = [
 export function AppSidebar() {
   const [location] = useLocation();
   const { user } = useAuth();
+  const { addRecentTool } = useRecentTools();
 
   const { data: stats } = useQuery<UserStats>({
     queryKey: ['/api/users', user?.id, 'stats'],
     enabled: !!user?.id,
   });
+
+  const iconNameMap: Record<string, string> = {
+    'Dashboard': 'Home',
+    'Nutrition': 'UtensilsCrossed',
+    'AI Nutritionist': 'MessageSquare',
+    'Workout Plans': 'Dumbbell',
+    'Women\'s Health': 'Heart',
+    'Track': 'Activity',
+    'Challenges': 'Zap',
+    'Daily Planner': 'ListTodo',
+    'Habit Tracker': 'Repeat',
+    'Smart Reminders': 'Bell',
+    'Mood Insights': 'SmilePlus',
+    'Step Counter': 'Footprints',
+    'Notes': 'StickyNote',
+    'Crypto Markets': 'TrendingUp',
+    'Tips & Research': 'Lightbulb',
+    'Weekly Reflection': 'Calendar',
+    'Profile': 'User'
+  };
+
+  const handleToolClick = (title: string, url: string, category: 'main' | 'tools') => {
+    const iconName = iconNameMap[title] || 'Home';
+    addRecentTool({ title, url, icon: iconName, category });
+  };
 
   return (
     <Sidebar>
@@ -66,7 +93,11 @@ export function AppSidebar() {
               {mainItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={location === item.url}>
-                    <Link href={item.url} data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}>
+                    <Link 
+                      href={item.url} 
+                      onClick={() => handleToolClick(item.title, item.url, 'main')}
+                      data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                    >
                       <item.icon />
                       <span>{item.title}</span>
                     </Link>
@@ -84,7 +115,11 @@ export function AppSidebar() {
               {toolsItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={location === item.url}>
-                    <Link href={item.url} data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}>
+                    <Link 
+                      href={item.url}
+                      onClick={() => handleToolClick(item.title, item.url, 'tools')}
+                      data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                    >
                       <item.icon />
                       <span>{item.title}</span>
                     </Link>
@@ -100,7 +135,11 @@ export function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild isActive={location === "/profile"}>
-              <Link href="/profile" data-testid="link-profile">
+              <Link 
+                href="/profile" 
+                onClick={() => handleToolClick('Profile', '/profile', 'main')}
+                data-testid="link-profile"
+              >
                 <User />
                 <span>Profile</span>
               </Link>

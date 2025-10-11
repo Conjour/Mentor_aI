@@ -1,394 +1,376 @@
-import { StatCard } from "@/components/StatCard";
-import { ChallengeCard } from "@/components/ChallengeCard";
-import { MoodEnergyCheckIn } from "@/components/MoodEnergyCheckIn";
-import { Flame, Droplets, Zap, TrendingUp, Snowflake, Apple, Award, Footprints, Shield, Eye, EyeOff } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/auth-context";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
-import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import type { UserStats, Challenge, Task, WaterLog, StepsLog, FoodLog, HealthMetrics } from "@shared/schema";
+import { useRecentTools, type Tool } from "@/hooks/useRecentTools";
+import { useEffect } from "react";
+import { 
+  Home, UtensilsCrossed, ListTodo, Zap, User, Activity, 
+  Lightbulb, Calendar, TrendingUp, MessageSquare, Dumbbell, 
+  Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart,
+  Pin, PinOff, Sparkles, Clock, Star, ArrowRight, Award
+} from "lucide-react";
+import type { UserStats } from "@shared/schema";
 
-// Helper function to get color based on percentage
-function getProgressColor(percentage: number): string {
-  if (percentage < 30) return "bg-red-500";
-  if (percentage <= 70) return "bg-yellow-500";
-  return "bg-green-500";
-}
+const allTools: Tool[] = [
+  { title: "Dashboard", url: "/", icon: "Home", category: "main" },
+  { title: "Nutrition", url: "/nutrition", icon: "UtensilsCrossed", category: "main" },
+  { title: "AI Nutritionist", url: "/nutritionist", icon: "MessageSquare", category: "main" },
+  { title: "Workout Plans", url: "/workout", icon: "Dumbbell", category: "main" },
+  { title: "Women's Health", url: "/cycle-tracking", icon: "Heart", category: "main" },
+  { title: "Track", url: "/track", icon: "Activity", category: "main" },
+  { title: "Challenges", url: "/challenges", icon: "Zap", category: "main" },
+  { title: "Daily Planner", url: "/planner", icon: "ListTodo", category: "tools" },
+  { title: "Habit Tracker", url: "/habits", icon: "Repeat", category: "tools" },
+  { title: "Smart Reminders", url: "/reminders", icon: "Bell", category: "tools" },
+  { title: "Mood Insights", url: "/mood-insights", icon: "SmilePlus", category: "tools" },
+  { title: "Step Counter", url: "/steps", icon: "Footprints", category: "tools" },
+  { title: "Notes", url: "/notes", icon: "StickyNote", category: "tools" },
+  { title: "Crypto Markets", url: "/markets", icon: "TrendingUp", category: "tools" },
+  { title: "Tips & Research", url: "/tips", icon: "Lightbulb", category: "tools" },
+  { title: "Weekly Reflection", url: "/reflection", icon: "Calendar", category: "tools" },
+];
+
+const iconMap: Record<string, any> = {
+  Home, UtensilsCrossed, ListTodo, Zap, User, Activity,
+  Lightbulb, Calendar, TrendingUp, MessageSquare, Dumbbell,
+  Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart
+};
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { toast } = useToast();
   const [, setLocation] = useLocation();
-  const [isWaterDialogOpen, setIsWaterDialogOpen] = useState(false);
-  const [waterAmount, setWaterAmount] = useState(250);
-  const [isStreakFreezeDialogOpen, setIsStreakFreezeDialogOpen] = useState(false);
-  const [isPrivacyMode, setIsPrivacyMode] = useState(false);
-  const today = new Date().toISOString().split('T')[0];
+  const { recentTools, pinnedTools, togglePinTool, isPinned } = useRecentTools();
 
   const { data: stats } = useQuery<UserStats>({
     queryKey: ['/api/users', user?.id, 'stats'],
     enabled: !!user?.id,
   });
 
-  const { data: healthMetrics } = useQuery<HealthMetrics | null>({
-    queryKey: ['/api/users', user?.id, 'health-metrics'],
-    enabled: !!user?.id,
-  });
-
-  const { data: waterLog } = useQuery<WaterLog | null>({
-    queryKey: ['/api/users', user?.id, 'water-logs'],
-    enabled: !!user?.id,
-  });
-
-  const { data: stepsLog } = useQuery<StepsLog | null>({
-    queryKey: ['/api/users', user?.id, 'steps-logs'],
-    enabled: !!user?.id,
-  });
-
-  const { data: foodLogs = [] } = useQuery<FoodLog[]>({
-    queryKey: ['/api/users', user?.id, 'food-logs'],
-    enabled: !!user?.id,
-  });
-
-  const { data: challenges = [] } = useQuery<Challenge[]>({
-    queryKey: ['/api/users', user?.id, 'challenges'],
-    enabled: !!user?.id,
-  });
-
-  const { data: tasks = [] } = useQuery<Task[]>({
-    queryKey: ['/api/users', user?.id, 'tasks'],
-    enabled: !!user?.id,
-  });
-
-  const logWaterMutation = useMutation({
-    mutationFn: async (cups: number) => {
-      return apiRequest('POST', `/api/users/${user?.id}/water-logs`, { 
-        date: today, 
-        cups 
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'water-logs'] });
-      toast({
-        title: "Success",
-        description: `Logged ${waterAmount} mL of water`,
-      });
-      setIsWaterDialogOpen(false);
-      setWaterAmount(250);
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to log water",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const useStreakFreezeMutation = useMutation({
-    mutationFn: async () => {
-      return apiRequest('POST', `/api/users/${user?.id}/streak-freeze/use`, {});
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'stats'] });
-      toast({
-        title: "Streak Protected!",
-        description: "Your streak has been saved with a freeze token 🛡️",
-      });
-      setIsStreakFreezeDialogOpen(false);
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to use streak freeze token",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const totalWaterToday = waterLog?.cups || 0;
-  const waterGoal = 2000;
-  
-  const totalStepsToday = stepsLog?.steps || 0;
-  const stepsGoal = 10000;
-  const stepsPercentage = Math.round((totalStepsToday / stepsGoal) * 100);
-  
-  const totalCaloriesToday = foodLogs.reduce((sum, log) => sum + (log.calories || 0), 0);
-  const calorieGoal = healthMetrics?.dailyCalorieGoal || 2000;
-  const caloriePercentage = Math.round((totalCaloriesToday / calorieGoal) * 100);
-
-  const todayChallenges = challenges.filter(c => c.date === today);
-  const todayTasks = tasks.filter(t => t.date === today);
-  
-  const completedChallenges = todayChallenges.filter(c => c.completed).length;
-  const challengeProgress = todayChallenges.length > 0 
-    ? Math.round((completedChallenges / todayChallenges.length) * 100) 
-    : 0;
-
-  const completedTasks = todayTasks.filter(t => t.completed).length;
-  const taskProgress = todayTasks.length > 0 
-    ? Math.round((completedTasks / todayTasks.length) * 100) 
-    : 0;
-
-  const activeChallenges = todayChallenges.filter(c => !c.completed);
-  const currentChallenge = activeChallenges[0];
-
-  const handleLogWater = () => {
-    logWaterMutation.mutate(waterAmount);
+  const getIcon = (iconName: string) => {
+    const Icon = iconMap[iconName] || Home;
+    return <Icon className="h-5 w-5" />;
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-serif font-bold">Welcome Back, {user?.username}</h1>
-          <p className="text-muted-foreground mt-1">Here's your wellness journey today</p>
-        </div>
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => setIsPrivacyMode(!isPrivacyMode)}
-          data-testid="button-privacy-toggle"
-          title={isPrivacyMode ? "Show stats" : "Hide stats"}
-        >
-          {isPrivacyMode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-        </Button>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Calories Today"
-          value={isPrivacyMode ? "•••" : totalCaloriesToday.toLocaleString()}
-          subtitle={isPrivacyMode ? "Hidden" : `Goal: ${calorieGoal.toLocaleString()}`}
-          icon={Flame}
-          trend={!isPrivacyMode && caloriePercentage > 0 ? { value: caloriePercentage, isPositive: caloriePercentage <= 100 } : undefined}
-        />
-        <StatCard
-          title="Steps Today"
-          value={isPrivacyMode ? "•••" : totalStepsToday.toLocaleString()}
-          subtitle={isPrivacyMode ? "Hidden" : `Goal: ${stepsGoal.toLocaleString()}`}
-          icon={Footprints}
-          trend={!isPrivacyMode && stepsPercentage > 0 ? { value: stepsPercentage, isPositive: true } : undefined}
-        />
-        <StatCard
-          title="Water Intake"
-          value={isPrivacyMode ? "•••" : `${totalWaterToday}/${waterGoal}`}
-          subtitle={isPrivacyMode ? "Hidden" : "mL"}
-          icon={Droplets}
-        />
-        <StatCard
-          title="Current Streak"
-          value={isPrivacyMode ? "•••" : (stats?.currentStreak?.toString() || '0')}
-          subtitle={isPrivacyMode ? "Hidden" : "days"}
-          icon={Zap}
-        />
-        <StatCard
-          title="WellPath Currency"
-          value={isPrivacyMode ? "•••" : (stats?.currency?.toString() || '0')}
-          subtitle={isPrivacyMode ? "Hidden" : "points"}
-          icon={Award}
-        />
-        <StatCard
-          title="Streak Freeze Tokens"
-          value={isPrivacyMode ? "•••" : (stats?.streakFreezeTokens?.toString() || '0')}
-          subtitle={isPrivacyMode ? "Hidden" : "available"}
-          icon={Shield}
-        />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
-        <div className="space-y-4">
-          <h2 className="text-xl font-semibold">Today's Challenge</h2>
-          {currentChallenge ? (
-            <ChallengeCard
-              title={currentChallenge.title}
-              description={currentChallenge.description}
-              category={currentChallenge.category || 'Wellness'}
-              icon={Snowflake}
-              difficulty={(currentChallenge.difficulty as 'easy' | 'medium' | 'hard') || 'medium'}
-            />
-          ) : (
-            <Card className="p-6">
-              <p className="text-muted-foreground text-center">
-                No active challenges today. Check back tomorrow!
-              </p>
-            </Card>
-          )}
+    <div className="min-h-screen bg-gradient-to-b from-white to-slate-50 dark:from-slate-950 dark:to-slate-900">
+      {/* Hero Section */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-white via-blue-50/30 to-purple-50/20 dark:from-slate-950 dark:via-blue-950/30 dark:to-purple-950/20 border-b">
+        {/* Cloud-like decorative elements */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute -top-24 -right-24 w-96 h-96 bg-blue-100/40 dark:bg-blue-900/20 rounded-full blur-3xl"></div>
+          <div className="absolute -bottom-32 -left-32 w-96 h-96 bg-purple-100/40 dark:bg-purple-900/20 rounded-full blur-3xl"></div>
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-teal-100/30 dark:bg-teal-900/20 rounded-full blur-3xl"></div>
         </div>
 
-        <MoodEnergyCheckIn />
+        <div className="relative px-6 py-16">
+          <div className="max-w-6xl mx-auto">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-primary to-chart-2 flex items-center justify-center shadow-lg">
+                <Sparkles className="h-6 w-6 text-white" />
+              </div>
+              <div>
+                <h1 className="text-4xl font-bold font-serif bg-clip-text text-transparent bg-gradient-to-r from-primary to-chart-2">
+                  Welcome back, {user?.username}
+                </h1>
+                <p className="text-muted-foreground mt-1">Your wellness journey continues</p>
+              </div>
+            </div>
 
-        <Card className="p-6">
-          <h3 className="font-semibold mb-4">Daily Goals</h3>
-          <div className="space-y-4">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-muted-foreground">Nutrition</span>
-                <span className="text-sm font-mono font-medium">{caloriePercentage}%</span>
-              </div>
-              <Progress 
-                value={Math.min(caloriePercentage, 100)} 
-                indicatorClassName={getProgressColor(caloriePercentage)}
-              />
-            </div>
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-muted-foreground">Water</span>
-                <span className="text-sm font-mono font-medium">
-                  {Math.round((totalWaterToday / waterGoal) * 100)}%
-                </span>
-              </div>
-              <Progress 
-                value={Math.min((totalWaterToday / waterGoal) * 100, 100)} 
-                indicatorClassName={getProgressColor(Math.round((totalWaterToday / waterGoal) * 100))}
-              />
-            </div>
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-muted-foreground">Tasks</span>
-                <span className="text-sm font-mono font-medium">{taskProgress}%</span>
-              </div>
-              <Progress 
-                value={taskProgress} 
-                indicatorClassName={getProgressColor(taskProgress)}
-              />
-            </div>
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-muted-foreground">Challenges</span>
-                <span className="text-sm font-mono font-medium">{challengeProgress}%</span>
-              </div>
-              <Progress 
-                value={challengeProgress} 
-                indicatorClassName={getProgressColor(challengeProgress)}
-              />
+            {/* Quick Stats */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+              <Card className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm border-white/40 dark:border-slate-800/40">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Streak</p>
+                      <p className="text-2xl font-bold text-primary">{stats?.currentStreak ?? 0}</p>
+                    </div>
+                    <Zap className="h-8 w-8 text-primary/60" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm border-white/40 dark:border-slate-800/40">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Currency</p>
+                      <p className="text-2xl font-bold text-chart-2">{stats?.currency ?? 0}</p>
+                    </div>
+                    <Star className="h-8 w-8 text-chart-2/60" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm border-white/40 dark:border-slate-800/40">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Level</p>
+                      <p className="text-2xl font-bold text-primary">{stats?.level ?? 1}</p>
+                    </div>
+                    <TrendingUp className="h-8 w-8 text-primary/60" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm border-white/40 dark:border-slate-800/40">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Challenges</p>
+                      <p className="text-2xl font-bold text-chart-2">{stats?.totalChallenges ?? 0}</p>
+                    </div>
+                    <Award className="h-8 w-8 text-chart-2/60" />
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Tools Section */}
+      <div className="max-w-6xl mx-auto px-6 py-12">
+        <Tabs defaultValue="recent" className="w-full">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h2 className="text-2xl font-bold font-serif">Your Tools</h2>
+              <p className="text-muted-foreground mt-1">Quick access to your favorite features</p>
+            </div>
+            <TabsList className="bg-white dark:bg-slate-900">
+              <TabsTrigger value="recent" className="gap-2" data-testid="tab-recent">
+                <Clock className="h-4 w-4" />
+                Recent
+              </TabsTrigger>
+              <TabsTrigger value="pinned" className="gap-2" data-testid="tab-pinned">
+                <Pin className="h-4 w-4" />
+                Pinned
+              </TabsTrigger>
+              <TabsTrigger value="all" className="gap-2" data-testid="tab-all">
+                <Sparkles className="h-4 w-4" />
+                All Tools
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          <TabsContent value="recent" className="mt-0">
+            {recentTools.length === 0 ? (
+              <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm">
+                <CardContent className="pt-12 pb-12 text-center">
+                  <Clock className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
+                  <p className="text-muted-foreground">No recent tools yet</p>
+                  <p className="text-sm text-muted-foreground mt-2">Start exploring to see your recent activity here</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {recentTools.map((tool) => (
+                  <Card 
+                    key={tool.url} 
+                    className="group hover-elevate active-elevate-2 cursor-pointer bg-white dark:bg-slate-900 transition-all"
+                    onClick={() => setLocation(tool.url)}
+                    data-testid={`card-recent-tool-${tool.url}`}
+                  >
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary/20 to-chart-2/20 flex items-center justify-center">
+                            {getIcon(tool.icon)}
+                          </div>
+                          <div>
+                            <CardTitle className="text-base">{tool.title}</CardTitle>
+                            <Badge variant="outline" className="mt-1">{tool.category}</Badge>
+                          </div>
+                        </div>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            togglePinTool(tool);
+                          }}
+                          data-testid={`button-pin-${tool.url}`}
+                        >
+                          {isPinned(tool.url) ? (
+                            <PinOff className="h-4 w-4" />
+                          ) : (
+                            <Pin className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </div>
+                    </CardHeader>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="pinned" className="mt-0">
+            {pinnedTools.length === 0 ? (
+              <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm">
+                <CardContent className="pt-12 pb-12 text-center">
+                  <Pin className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
+                  <p className="text-muted-foreground">No pinned tools yet</p>
+                  <p className="text-sm text-muted-foreground mt-2">Pin your favorite tools for quick access</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {pinnedTools.map((tool) => (
+                  <Card 
+                    key={tool.url} 
+                    className="group hover-elevate active-elevate-2 cursor-pointer bg-white dark:bg-slate-900 transition-all border-primary/20"
+                    onClick={() => setLocation(tool.url)}
+                    data-testid={`card-pinned-tool-${tool.url}`}
+                  >
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary to-chart-2 flex items-center justify-center">
+                            {getIcon(tool.icon)}
+                          </div>
+                          <div>
+                            <CardTitle className="text-base">{tool.title}</CardTitle>
+                            <Badge className="mt-1">{tool.category}</Badge>
+                          </div>
+                        </div>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            togglePinTool(tool);
+                          }}
+                          data-testid={`button-unpin-${tool.url}`}
+                        >
+                          <PinOff className="h-4 w-4 text-primary" />
+                        </Button>
+                      </div>
+                    </CardHeader>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="all" className="mt-0">
+            <div className="space-y-8">
+              {/* Main Tools */}
+              <div>
+                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <Sparkles className="h-5 w-5 text-primary" />
+                  Main Features
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {allTools.filter(t => t.category === 'main').map((tool) => (
+                    <Card 
+                      key={tool.url} 
+                      className="group hover-elevate active-elevate-2 cursor-pointer bg-white dark:bg-slate-900 transition-all"
+                      onClick={() => setLocation(tool.url)}
+                      data-testid={`card-all-tool-${tool.url}`}
+                    >
+                      <CardHeader>
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary/20 to-chart-2/20 flex items-center justify-center">
+                              {getIcon(tool.icon)}
+                            </div>
+                            <CardTitle className="text-base">{tool.title}</CardTitle>
+                          </div>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              togglePinTool(tool);
+                            }}
+                            data-testid={`button-pin-all-${tool.url}`}
+                          >
+                            {isPinned(tool.url) ? (
+                              <PinOff className="h-4 w-4" />
+                            ) : (
+                              <Pin className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </div>
+                      </CardHeader>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+
+              {/* Utility Tools */}
+              <div>
+                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <Lightbulb className="h-5 w-5 text-chart-2" />
+                  Utility Tools
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {allTools.filter(t => t.category === 'tools').map((tool) => (
+                    <Card 
+                      key={tool.url} 
+                      className="group hover-elevate active-elevate-2 cursor-pointer bg-white dark:bg-slate-900 transition-all"
+                      onClick={() => setLocation(tool.url)}
+                      data-testid={`card-all-tool-${tool.url}`}
+                    >
+                      <CardHeader>
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-chart-2/20 to-primary/20 flex items-center justify-center">
+                              {getIcon(tool.icon)}
+                            </div>
+                            <CardTitle className="text-base">{tool.title}</CardTitle>
+                          </div>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              togglePinTool(tool);
+                            }}
+                            data-testid={`button-pin-all-${tool.url}`}
+                          >
+                            {isPinned(tool.url) ? (
+                              <PinOff className="h-4 w-4" />
+                            ) : (
+                              <Pin className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </div>
+                      </CardHeader>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
+
+        {/* Call to Action */}
+        <Card className="mt-12 bg-gradient-to-br from-primary/10 to-chart-2/10 border-primary/20">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-xl">Ready to start your wellness journey today?</CardTitle>
+                <CardDescription className="mt-2">Track your nutrition, complete challenges, and achieve your goals</CardDescription>
+              </div>
+              <Button onClick={() => setLocation('/challenges')} className="gap-2" data-testid="button-view-challenges">
+                View Challenges
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </CardHeader>
         </Card>
       </div>
-
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-semibold">Quick Actions</h2>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Button 
-            variant="outline" 
-            className="h-auto py-4 flex-col gap-2" 
-            data-testid="button-log-meal"
-            onClick={() => setLocation('/track')}
-          >
-            <Apple className="h-5 w-5" />
-            <span>Log Meal</span>
-          </Button>
-          <Button 
-            variant="outline" 
-            className="h-auto py-4 flex-col gap-2" 
-            data-testid="button-log-water"
-            onClick={() => setIsWaterDialogOpen(true)}
-          >
-            <Droplets className="h-5 w-5" />
-            <span>Log Water</span>
-          </Button>
-          <Button 
-            variant="outline" 
-            className="h-auto py-4 flex-col gap-2" 
-            data-testid="button-complete-challenge"
-            onClick={() => setLocation('/challenges')}
-          >
-            <Zap className="h-5 w-5" />
-            <span>Complete Challenge</span>
-          </Button>
-          <Button 
-            variant="outline" 
-            className="h-auto py-4 flex-col gap-2" 
-            data-testid="button-view-nutrition"
-            onClick={() => setLocation('/nutrition')}
-          >
-            <TrendingUp className="h-5 w-5" />
-            <span>View Nutrition</span>
-          </Button>
-          {(stats?.streakFreezeTokens || 0) > 0 && (stats?.currentStreak || 0) > 0 && (
-            <Button 
-              variant="outline" 
-              className="h-auto py-4 flex-col gap-2" 
-              data-testid="button-use-streak-freeze"
-              onClick={() => setIsStreakFreezeDialogOpen(true)}
-            >
-              <Shield className="h-5 w-5" />
-              <span>Protect Streak</span>
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <Dialog open={isWaterDialogOpen} onOpenChange={setIsWaterDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Log Water Intake</DialogTitle>
-            <DialogDescription>
-              How much water did you drink in milliliters?
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="water-amount">Amount (mL)</Label>
-              <Input
-                id="water-amount"
-                type="number"
-                min="50"
-                max="5000"
-                step="50"
-                value={waterAmount}
-                onChange={(e) => setWaterAmount(parseInt(e.target.value) || 250)}
-                data-testid="input-water-amount"
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setIsWaterDialogOpen(false)}>
-                Cancel
-              </Button>
-              <Button 
-                onClick={handleLogWater} 
-                disabled={logWaterMutation.isPending}
-                data-testid="button-save-water"
-              >
-                {logWaterMutation.isPending ? 'Logging...' : 'Log Water'}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog open={isStreakFreezeDialogOpen} onOpenChange={setIsStreakFreezeDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Use Streak Freeze Token?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will protect your {stats?.currentStreak}-day streak from breaking. You have {stats?.streakFreezeTokens} token(s) remaining this month.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-freeze">Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => useStreakFreezeMutation.mutate()}
-              disabled={useStreakFreezeMutation.isPending}
-              data-testid="button-confirm-freeze"
-            >
-              {useStreakFreezeMutation.isPending ? "Using..." : "Use Token"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
