@@ -26,7 +26,7 @@ Preferred communication style: Simple, everyday language.
 ### Data Storage Solutions
 
 -   **Database**: PostgreSQL (Neon serverless for cloud deployment) as the primary relational database, WebSocket support for real-time capabilities.
--   **ORM & Schema Management**: Drizzle ORM for type-safe queries and migrations. Schema includes: Users, Health metrics, Nutrition plans/food logs, Supplement tracking, Challenges, Reflections, User stats/achievements, Water intake, Steps logs, Notes, AI nutritionist conversations/messages, Workout plans (JSONB for exercises), Price alerts, Favorite assets.
+-   **ORM & Schema Management**: Drizzle ORM for type-safe queries and migrations. Schema includes: Users, Health metrics, Nutrition plans/food logs, Supplement tracking, Challenges, Reflections, User stats/achievements, Water intake, Steps logs, Notes, AI nutritionist conversations/messages, Workout plans (JSONB for exercises), Exercise library (with video URLs and muscle data), Price alerts, Favorite assets.
 -   **Data Access Layer**: IStorage interface, Repository pattern, cascade deletion, date-based queries.
 
 ### Design System
@@ -40,4 +40,15 @@ Preferred communication style: Simple, everyday language.
 -   **Crypto Market Integration**: Messari API (data.messari.io) for real-time crypto market data, price alerts, favorite assets tracking, and live news feed.
 -   **Accessibility & Input**: Web Speech API (browser-native) for text-to-speech and speech recognition (voice control, voice input).
 -   **Barcode & OCR Scanning**: `html5-qrcode` for camera-based barcode scanning, Open Food Facts API for nutrition data lookup, `Tesseract.js` for OCR nutrition label scanning.
+-   **Exercise Video Library**: YouTube embeds from Muscle & Strength (muscleandstrength.com) for exercise form demonstrations. Currently integrated: Bench Press, Overhead Press. Videos displayed in responsive iframe players with proper security attributes in exercise detail dialogs.
 -   **Key NPM Dependencies**: @radix-ui/*, recharts, react-hook-form, @hookform/resolvers, Zod, class-variance-authority, clsx/tailwind-merge, tsx, esbuild.
+
+## Recent Changes
+
+### Exercise Video Integration (October 2025)
+- Added `videoUrl` and `thumbnailUrl` fields to exercise library schema
+- Integrated YouTube video demonstrations from Muscle & Strength website
+- Implemented responsive video player in exercise detail dialogs with max-w-3xl sizing
+- Added security attributes to iframe embeds (allowFullScreen, appropriate permissions)
+- Currently includes videos for: Bench Press, Overhead Press
+- Future expansion: Additional exercises can be added by fetching video URLs from Muscle & Strength and updating seed data
