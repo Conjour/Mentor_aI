@@ -113,3 +113,18 @@ Preferred communication style: Simple, everyday language.
 - Includes safety warnings: ACL injury risk during ovulation, heat sensitivity during luteal phase
 - Responsive design with icon-based tabs for mobile and desktop
 - End-to-end tested: all tabs navigate correctly and display appropriate educational content
+
+### Steroids & PEDs Educational Page (October 2025)
+- Created comprehensive educational resource on anabolic steroids and performance-enhancing drugs
+- Implemented prominent medical disclaimers warning users to consult licensed physicians before use
+- Clear statements that content is for educational purposes only - no promotion or endorsement
+- Four-tab content organization:
+  - Overview: Definition, legal status, medical uses, and why people use them
+  - Types: Common steroids (Testosterone, Nandrolone, Stanozolol, Oxandrolone) and other PEDs (HGH, EPO, SARMs)
+  - Risks: Comprehensive health risks (cardiovascular, endocrine, liver, psychological, gender-specific effects)
+  - Alternatives: Natural performance enhancement methods (proper training, nutrition, recovery, legal supplements)
+- Top and bottom medical disclaimer alerts using destructive variant styling
+- Added to sidebar navigation under Tools section with AlertTriangle icon for visibility
+- Route: /steroids-info
+- End-to-end tested: all tabs, disclaimers, and navigation verified
+- Fully compliant with no-emoji policy using only icon components
