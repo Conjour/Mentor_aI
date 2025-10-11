@@ -943,7 +943,8 @@ Return the response as a JSON object with this structure:
           description: "Classic compound chest exercise. Lie flat on bench, grip bar slightly wider than shoulder width, lower to chest, and press up.",
           primaryMuscles: ["pectoralis major", "anterior deltoid"],
           secondaryMuscles: ["triceps brachii", "serratus anterior"],
-          isCompound: true
+          isCompound: true,
+          videoUrl: "https://www.youtube.com/embed/dGqI0Z5ul4k"
         },
         {
           name: "Squat",
@@ -1023,7 +1024,8 @@ Return the response as a JSON object with this structure:
           description: "Primary shoulder mass builder. Press weight overhead from shoulder level, lock out at top, lower to shoulders.",
           primaryMuscles: ["anterior deltoid", "lateral deltoid"],
           secondaryMuscles: ["triceps brachii", "upper chest", "core"],
-          isCompound: true
+          isCompound: true,
+          videoUrl: "https://www.youtube.com/embed/j7ULT6dznNc"
         },
         {
           name: "Bicep Curls",

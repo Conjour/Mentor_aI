@@ -497,12 +497,23 @@ export default function WorkoutPlans() {
               {/* Exercise Detail Dialog */}
               {selectedExercise && (
                 <Dialog open={!!selectedExercise} onOpenChange={() => setSelectedExercise(null)}>
-                  <DialogContent>
+                  <DialogContent className="max-w-3xl">
                     <DialogHeader>
                       <DialogTitle>{selectedExercise.name}</DialogTitle>
                       <DialogDescription>{selectedExercise.description}</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
+                      {selectedExercise.videoUrl && (
+                        <div className="aspect-video w-full rounded-lg overflow-hidden bg-muted">
+                          <iframe
+                            src={selectedExercise.videoUrl}
+                            title={`${selectedExercise.name} video tutorial`}
+                            className="w-full h-full"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                          />
+                        </div>
+                      )}
                       <div>
                         <h4 className="font-semibold mb-2">Details</h4>
                         <div className="grid grid-cols-2 gap-2 text-sm">
