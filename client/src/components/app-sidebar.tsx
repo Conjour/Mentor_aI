@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
@@ -30,6 +30,7 @@ const mainItems = [
 
 const toolsItems = [
   { title: "Daily Planner", url: "/planner", icon: ListTodo },
+  { title: "Monthly Calendar", url: "/calendar", icon: CalendarDays },
   { title: "Habit Tracker", url: "/habits", icon: Repeat },
   { title: "Smart Reminders", url: "/reminders", icon: Bell },
   { title: "Mood Insights", url: "/mood-insights", icon: SmilePlus },
@@ -59,6 +60,7 @@ export function AppSidebar() {
     'Track': 'Activity',
     'Challenges': 'Zap',
     'Daily Planner': 'ListTodo',
+    'Monthly Calendar': 'CalendarDays',
     'Habit Tracker': 'Repeat',
     'Smart Reminders': 'Bell',
     'Mood Insights': 'SmilePlus',
