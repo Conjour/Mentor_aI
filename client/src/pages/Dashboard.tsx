@@ -43,7 +43,7 @@ const iconMap: Record<string, any> = {
 export default function Dashboard() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
-  const { recentTools, pinnedTools, togglePinTool, isPinned } = useRecentTools();
+  const { recentTools, pinnedTools, addRecentTool, togglePinTool, isPinned } = useRecentTools();
 
   const { data: stats } = useQuery<UserStats>({
     queryKey: ['/api/users', user?.id, 'stats'],
@@ -53,6 +53,11 @@ export default function Dashboard() {
   const getIcon = (iconName: string) => {
     const Icon = iconMap[iconName] || Home;
     return <Icon className="h-5 w-5" />;
+  };
+
+  const handleToolClick = (tool: Tool) => {
+    addRecentTool(tool);
+    setLocation(tool.url);
   };
 
   return (
@@ -173,7 +178,7 @@ export default function Dashboard() {
                   <Card 
                     key={tool.url} 
                     className="group hover-elevate active-elevate-2 cursor-pointer bg-white dark:bg-slate-900 transition-all"
-                    onClick={() => setLocation(tool.url)}
+                    onClick={() => handleToolClick(tool)}
                     data-testid={`card-recent-tool-${tool.url}`}
                   >
                     <CardHeader>
@@ -226,7 +231,7 @@ export default function Dashboard() {
                   <Card 
                     key={tool.url} 
                     className="group hover-elevate active-elevate-2 cursor-pointer bg-white dark:bg-slate-900 transition-all border-2 border-primary/30"
-                    onClick={() => setLocation(tool.url)}
+                    onClick={() => handleToolClick(tool)}
                     data-testid={`card-pinned-tool-${tool.url}`}
                   >
                     <CardHeader>
@@ -273,7 +278,7 @@ export default function Dashboard() {
                     <Card 
                       key={tool.url} 
                       className="group hover-elevate active-elevate-2 cursor-pointer bg-white dark:bg-slate-900 transition-all"
-                      onClick={() => setLocation(tool.url)}
+                      onClick={() => handleToolClick(tool)}
                       data-testid={`card-all-tool-${tool.url}`}
                     >
                       <CardHeader>
@@ -318,7 +323,7 @@ export default function Dashboard() {
                     <Card 
                       key={tool.url} 
                       className="group hover-elevate active-elevate-2 cursor-pointer bg-white dark:bg-slate-900 transition-all"
-                      onClick={() => setLocation(tool.url)}
+                      onClick={() => handleToolClick(tool)}
                       data-testid={`card-all-tool-${tool.url}`}
                     >
                       <CardHeader>
