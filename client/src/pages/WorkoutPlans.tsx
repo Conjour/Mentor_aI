@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, Dumbbell, Timer, Activity } from "lucide-react";
+import { Sparkles, Dumbbell, Timer, Activity, AlertTriangle } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -151,9 +151,13 @@ export default function WorkoutPlans() {
     return (
       <div className="space-y-6">
         <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div>
+          <div className="flex-1">
             <h1 className="text-3xl font-serif font-bold">Workout Plans</h1>
             <p className="text-muted-foreground mt-1">AI-powered personalized training</p>
+            <p className="mt-3 text-sm text-orange-600 dark:text-orange-400 font-medium flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4" />
+              Always stretch the muscle groups you intend to train to reduce chance of injury and get proper range of motion
+            </p>
           </div>
           <Skeleton className="h-10 w-40" />
         </div>
@@ -170,9 +174,13 @@ export default function WorkoutPlans() {
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
+        <div className="flex-1">
           <h1 className="text-3xl font-serif font-bold" data-testid="heading-workout-plans">Workout Plans</h1>
           <p className="text-muted-foreground mt-1" data-testid="text-subtitle">AI-powered personalized training</p>
+          <p className="mt-3 text-sm text-orange-600 dark:text-orange-400 font-medium flex items-center gap-2" data-testid="text-safety-reminder">
+            <AlertTriangle className="h-4 w-4" />
+            Always stretch the muscle groups you intend to train to reduce chance of injury and get proper range of motion
+          </p>
         </div>
         <div className="flex gap-2 flex-wrap">
           <Button 
