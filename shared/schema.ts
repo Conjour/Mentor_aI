@@ -319,6 +319,25 @@ export const workoutPlans = pgTable("workout_plans", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const exerciseLibrary = pgTable("exercise_library", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  category: text("category").notNull(),
+  muscleGroups: text("muscle_groups").array().notNull(),
+  muscleSubcategories: text("muscle_subcategories").array(),
+  movementPattern: text("movement_pattern").notNull(),
+  difficulty: text("difficulty").notNull(),
+  equipment: text("equipment").notNull(),
+  formTips: text("form_tips").array().notNull(),
+  videoUrl: text("video_url"),
+  thumbnailUrl: text("thumbnail_url"),
+  description: text("description").notNull(),
+  primaryMuscles: text("primary_muscles").array().notNull(),
+  secondaryMuscles: text("secondary_muscles").array(),
+  isCompound: boolean("is_compound").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const notes = pgTable("notes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -479,6 +498,11 @@ export const insertWorkoutPlanSchema = createInsertSchema(workoutPlans).omit({
   createdAt: true,
 });
 
+export const insertExerciseLibrarySchema = createInsertSchema(exerciseLibrary).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertNoteSchema = createInsertSchema(notes).omit({
   id: true,
   createdAt: true,
@@ -621,6 +645,9 @@ export type NutritionistMessage = typeof nutritionistMessages.$inferSelect;
 
 export type InsertWorkoutPlan = z.infer<typeof insertWorkoutPlanSchema>;
 export type WorkoutPlan = typeof workoutPlans.$inferSelect;
+
+export type InsertExerciseLibrary = z.infer<typeof insertExerciseLibrarySchema>;
+export type ExerciseLibrary = typeof exerciseLibrary.$inferSelect;
 
 export type InsertNote = z.infer<typeof insertNoteSchema>;
 export type Note = typeof notes.$inferSelect;

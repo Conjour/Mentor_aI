@@ -3,7 +3,7 @@ import {
   users, webAuthnCredentials, healthMetrics, nutritionPlans, foodLogs, supplementLogs, 
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
-  notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles,
+  notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
@@ -15,6 +15,7 @@ import {
   type NutritionistConversation, type InsertNutritionistConversation,
   type NutritionistMessage, type InsertNutritionistMessage,
   type WorkoutPlan, type InsertWorkoutPlan,
+  type ExerciseLibrary, type InsertExerciseLibrary,
   type Note, type InsertNote,
   type Habit, type InsertHabit, type HabitLog, type InsertHabitLog,
   type Reminder, type InsertReminder,
@@ -114,6 +115,11 @@ export interface IStorage {
   // Workout Plans
   getWorkoutPlans(userId: string, limit?: number): Promise<WorkoutPlan[]>;
   createWorkoutPlan(plan: InsertWorkoutPlan): Promise<WorkoutPlan>;
+  
+  // Exercise Library
+  getExerciseLibrary(category?: string, difficulty?: string): Promise<ExerciseLibrary[]>;
+  getExercise(id: string): Promise<ExerciseLibrary | undefined>;
+  createExercise(exercise: InsertExerciseLibrary): Promise<ExerciseLibrary>;
   
   // Notes
   getNotes(userId: string): Promise<Note[]>;
@@ -589,6 +595,31 @@ export class DatabaseStorage implements IStorage {
 
   async createWorkoutPlan(plan: InsertWorkoutPlan): Promise<WorkoutPlan> {
     const [created] = await db.insert(workoutPlans).values(plan).returning();
+    return created;
+  }
+
+  async getExerciseLibrary(category?: string, difficulty?: string): Promise<ExerciseLibrary[]> {
+    let query = db.select().from(exerciseLibrary);
+    
+    if (category && difficulty) {
+      return db.select().from(exerciseLibrary)
+        .where(and(eq(exerciseLibrary.category, category), eq(exerciseLibrary.difficulty, difficulty)));
+    } else if (category) {
+      return db.select().from(exerciseLibrary).where(eq(exerciseLibrary.category, category));
+    } else if (difficulty) {
+      return db.select().from(exerciseLibrary).where(eq(exerciseLibrary.difficulty, difficulty));
+    }
+    
+    return db.select().from(exerciseLibrary);
+  }
+
+  async getExercise(id: string): Promise<ExerciseLibrary | undefined> {
+    const [exercise] = await db.select().from(exerciseLibrary).where(eq(exerciseLibrary.id, id));
+    return exercise;
+  }
+
+  async createExercise(exercise: InsertExerciseLibrary): Promise<ExerciseLibrary> {
+    const [created] = await db.insert(exerciseLibrary).values(exercise).returning();
     return created;
   }
 

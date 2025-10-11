@@ -896,6 +896,210 @@ Return the response as a JSON object with this structure:
     }
   });
 
+  // Exercise Library routes
+  app.get("/api/exercise-library", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const category = req.query.category as string | undefined;
+      const difficulty = req.query.difficulty as string | undefined;
+      const exercises = await storage.getExerciseLibrary(category, difficulty);
+      res.json(exercises);
+    } catch (error) {
+      console.error("Get exercise library error:", error);
+      res.status(500).json({ error: "Failed to fetch exercise library" });
+    }
+  });
+
+  app.get("/api/exercise-library/:id", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const exercise = await storage.getExercise(req.params.id);
+      if (!exercise) {
+        return res.status(404).json({ error: "Exercise not found" });
+      }
+      res.json(exercise);
+    } catch (error) {
+      console.error("Get exercise error:", error);
+      res.status(500).json({ error: "Failed to fetch exercise" });
+    }
+  });
+
+  app.post("/api/exercise-library/seed", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const exercises = [
+        {
+          name: "Bench Press",
+          category: "chest",
+          muscleGroups: ["chest", "triceps", "shoulders"],
+          muscleSubcategories: ["middle chest", "lower chest", "triceps"],
+          movementPattern: "push",
+          difficulty: "intermediate",
+          equipment: "barbell, bench",
+          formTips: [
+            "Keep your feet flat on the ground",
+            "Retract shoulder blades and keep them down",
+            "Lower the bar to mid-chest with control",
+            "Press explosively while maintaining control",
+            "Don't bounce the bar off your chest"
+          ],
+          description: "Classic compound chest exercise. Lie flat on bench, grip bar slightly wider than shoulder width, lower to chest, and press up.",
+          primaryMuscles: ["pectoralis major", "anterior deltoid"],
+          secondaryMuscles: ["triceps brachii", "serratus anterior"],
+          isCompound: true
+        },
+        {
+          name: "Squat",
+          category: "legs",
+          muscleGroups: ["legs", "core"],
+          muscleSubcategories: ["quads", "glutes", "hamstrings"],
+          movementPattern: "squat",
+          difficulty: "intermediate",
+          equipment: "barbell, squat rack",
+          formTips: [
+            "Keep chest up and core engaged",
+            "Drive through heels",
+            "Break at hips and knees simultaneously",
+            "Go to parallel or below if mobility allows",
+            "Keep knees tracking over toes"
+          ],
+          description: "King of leg exercises. Bar on upper back, feet shoulder-width, squat down until thighs parallel to ground, drive back up.",
+          primaryMuscles: ["quadriceps", "gluteus maximus"],
+          secondaryMuscles: ["hamstrings", "erector spinae", "core"],
+          isCompound: true
+        },
+        {
+          name: "Deadlift",
+          category: "back",
+          muscleGroups: ["back", "legs", "core"],
+          muscleSubcategories: ["lower back", "lats", "traps", "hamstrings", "glutes"],
+          movementPattern: "hinge",
+          difficulty: "advanced",
+          equipment: "barbell",
+          formTips: [
+            "Maintain neutral spine throughout",
+            "Grip bar just outside shins",
+            "Push through floor with legs first",
+            "Keep bar close to body",
+            "Fully lock out at top with hips and shoulders aligned"
+          ],
+          description: "Ultimate full-body strength builder. Grip bar, hinge at hips, keep back straight, lift bar by extending hips and knees.",
+          primaryMuscles: ["erector spinae", "gluteus maximus", "hamstrings"],
+          secondaryMuscles: ["quadriceps", "trapezius", "latissimus dorsi", "core"],
+          isCompound: true
+        },
+        {
+          name: "Pull-ups",
+          category: "back",
+          muscleGroups: ["back", "biceps"],
+          muscleSubcategories: ["lats", "biceps", "rear delts"],
+          movementPattern: "pull",
+          difficulty: "intermediate",
+          equipment: "pull-up bar",
+          formTips: [
+            "Start from dead hang with arms fully extended",
+            "Pull elbows down and back",
+            "Lead with chest, not chin",
+            "Control the descent",
+            "Avoid swinging or kipping"
+          ],
+          description: "Classic bodyweight back builder. Hang from bar, pull body up until chin over bar, lower with control.",
+          primaryMuscles: ["latissimus dorsi", "biceps brachii"],
+          secondaryMuscles: ["rear deltoid", "rhomboids", "teres major"],
+          isCompound: true
+        },
+        {
+          name: "Overhead Press",
+          category: "shoulders",
+          muscleGroups: ["shoulders", "triceps", "core"],
+          muscleSubcategories: ["front delts", "side delts", "triceps"],
+          movementPattern: "push",
+          difficulty: "intermediate",
+          equipment: "barbell or dumbbells",
+          formTips: [
+            "Start with bar at shoulder height",
+            "Keep core tight and glutes engaged",
+            "Press straight up, not forward",
+            "Shrug shoulders at top",
+            "Lower with control to collarbone"
+          ],
+          description: "Primary shoulder mass builder. Press weight overhead from shoulder level, lock out at top, lower to shoulders.",
+          primaryMuscles: ["anterior deltoid", "lateral deltoid"],
+          secondaryMuscles: ["triceps brachii", "upper chest", "core"],
+          isCompound: true
+        },
+        {
+          name: "Bicep Curls",
+          category: "arms",
+          muscleGroups: ["biceps"],
+          muscleSubcategories: ["biceps brachii", "brachialis"],
+          movementPattern: "pull",
+          difficulty: "beginner",
+          equipment: "dumbbells or barbell",
+          formTips: [
+            "Keep elbows stationary at sides",
+            "Don't swing or use momentum",
+            "Fully contract biceps at top",
+            "Control the negative",
+            "Maintain wrist alignment"
+          ],
+          description: "Classic bicep isolation. Curl weight up with supinated grip, squeeze at top, lower slowly.",
+          primaryMuscles: ["biceps brachii"],
+          secondaryMuscles: ["brachialis", "brachioradialis"],
+          isCompound: false
+        },
+        {
+          name: "Plank",
+          category: "core",
+          muscleGroups: ["core"],
+          muscleSubcategories: ["abs", "obliques", "lower back"],
+          movementPattern: "hold",
+          difficulty: "beginner",
+          equipment: "none",
+          formTips: [
+            "Maintain straight line from head to heels",
+            "Don't let hips sag",
+            "Keep core and glutes engaged",
+            "Breathe steadily",
+            "Don't lift hips too high"
+          ],
+          description: "Core stability exercise. Hold position on forearms and toes with body in straight line.",
+          primaryMuscles: ["rectus abdominis", "transverse abdominis"],
+          secondaryMuscles: ["obliques", "erector spinae", "shoulders"],
+          isCompound: false
+        },
+        {
+          name: "Romanian Deadlift",
+          category: "legs",
+          muscleGroups: ["legs", "back"],
+          muscleSubcategories: ["hamstrings", "glutes", "lower back"],
+          movementPattern: "hinge",
+          difficulty: "intermediate",
+          equipment: "barbell or dumbbells",
+          formTips: [
+            "Start standing with slight knee bend",
+            "Hinge at hips, push them back",
+            "Keep bar/weights close to legs",
+            "Feel stretch in hamstrings",
+            "Return to standing by driving hips forward"
+          ],
+          description: "Hamstring and glute builder. Hinge at hips with slight knee bend, lower weight along legs, feel hamstring stretch.",
+          primaryMuscles: ["hamstrings", "gluteus maximus"],
+          secondaryMuscles: ["erector spinae", "latissimus dorsi"],
+          isCompound: true
+        }
+      ];
+
+      const created = [];
+      for (const exercise of exercises) {
+        const result = await storage.createExercise(exercise);
+        created.push(result);
+      }
+
+      res.json({ success: true, count: created.length, exercises: created });
+    } catch (error) {
+      console.error("Seed exercise library error:", error);
+      res.status(500).json({ error: "Failed to seed exercise library" });
+    }
+  });
+
   // Food Log routes
   app.get("/api/users/:userId/food-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const date = req.query.date as string || new Date().toISOString().split('T')[0];

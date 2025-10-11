@@ -1,15 +1,33 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, Dumbbell, Timer, Activity, AlertTriangle } from "lucide-react";
+import { Sparkles, Dumbbell, Timer, Activity, AlertTriangle, Plus, Library, X, Info } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { WorkoutPlan, HealthMetrics } from "@shared/schema";
+import type { WorkoutPlan, HealthMetrics, ExerciseLibrary } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SpeakButton } from "@/components/SpeakButton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface Exercise {
   name: string;
@@ -24,10 +42,21 @@ interface Exercise {
   equipment: string;
 }
 
+interface CustomExercise {
+  exercise: ExerciseLibrary;
+  sets: number;
+  reps: string;
+}
+
 export default function WorkoutPlans() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [currentPlanIndex, setCurrentPlanIndex] = useState(0);
+  const [customWorkoutOpen, setCustomWorkoutOpen] = useState(false);
+  const [selectedExercises, setSelectedExercises] = useState<CustomExercise[]>([]);
+  const [categoryFilter, setCategoryFilter] = useState<string>("");
+  const [difficultyFilter, setDifficultyFilter] = useState<string>("");
+  const [selectedExercise, setSelectedExercise] = useState<ExerciseLibrary | null>(null);
 
   const { data: plans, isLoading: plansLoading } = useQuery<WorkoutPlan[]>({
     queryKey: [`/api/users/${user?.id}/workout-plans`],
