@@ -374,6 +374,31 @@ export const moodEnergyLogs = pgTable("mood_energy_logs", {
   loggedAt: timestamp("logged_at").defaultNow(),
 });
 
+export const wearableConnections = pgTable("wearable_connections", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  provider: text("provider").notNull(),
+  accessToken: text("access_token").notNull(),
+  refreshToken: text("refresh_token"),
+  expiresAt: timestamp("expires_at"),
+  providerUserId: text("provider_user_id"),
+  scopes: text("scopes").array(),
+  connected: boolean("connected").default(true),
+  lastSyncedAt: timestamp("last_synced_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const wearableData = pgTable("wearable_data", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  connectionId: varchar("connection_id").notNull().references(() => wearableConnections.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  dataType: text("data_type").notNull(),
+  value: integer("value"),
+  data: jsonb("data"),
+  date: date("date").notNull(),
+  syncedAt: timestamp("synced_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -481,6 +506,18 @@ export const insertReminderSchema = createInsertSchema(reminders).omit({
 export const insertMoodEnergyLogSchema = createInsertSchema(moodEnergyLogs).omit({
   id: true,
   loggedAt: true,
+});
+
+export const insertWearableConnectionSchema = createInsertSchema(wearableConnections).omit({
+  id: true,
+  createdAt: true,
+  connected: true,
+  lastSyncedAt: true,
+});
+
+export const insertWearableDataSchema = createInsertSchema(wearableData).omit({
+  id: true,
+  syncedAt: true,
 });
 
 export const insertWebAuthnCredentialSchema = createInsertSchema(webAuthnCredentials).omit({
@@ -599,6 +636,12 @@ export type Reminder = typeof reminders.$inferSelect;
 
 export type InsertMoodEnergyLog = z.infer<typeof insertMoodEnergyLogSchema>;
 export type MoodEnergyLog = typeof moodEnergyLogs.$inferSelect;
+
+export type InsertWearableConnection = z.infer<typeof insertWearableConnectionSchema>;
+export type WearableConnection = typeof wearableConnections.$inferSelect;
+
+export type InsertWearableData = z.infer<typeof insertWearableDataSchema>;
+export type WearableData = typeof wearableData.$inferSelect;
 
 export type UserStats = typeof userStats.$inferSelect;
 export type Achievement = typeof achievements.$inferSelect;
