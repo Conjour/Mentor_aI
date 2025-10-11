@@ -17,7 +17,7 @@ export default function SteroidsInfo() {
           <AlertTitle className="text-lg font-bold">MEDICAL DISCLAIMER</AlertTitle>
           <AlertDescription className="space-y-2 mt-2">
             <p className="font-semibold">
-              ⚠️ ALWAYS CONSULT A LICENSED PHYSICIAN BEFORE TAKING ANY STEROIDS OR PERFORMANCE-ENHANCING DRUGS
+              ALWAYS CONSULT A LICENSED PHYSICIAN BEFORE TAKING ANY STEROIDS OR PERFORMANCE-ENHANCING DRUGS
             </p>
             <p>
               This information is provided for <strong>educational purposes only</strong>. We do NOT promote, endorse, 
