@@ -54,8 +54,8 @@ export default function WorkoutPlans() {
   const [currentPlanIndex, setCurrentPlanIndex] = useState(0);
   const [customWorkoutOpen, setCustomWorkoutOpen] = useState(false);
   const [selectedExercises, setSelectedExercises] = useState<CustomExercise[]>([]);
-  const [categoryFilter, setCategoryFilter] = useState<string>("");
-  const [difficultyFilter, setDifficultyFilter] = useState<string>("");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [difficultyFilter, setDifficultyFilter] = useState<string>("all");
   const [selectedExercise, setSelectedExercise] = useState<ExerciseLibrary | null>(null);
 
   const { data: plans, isLoading: plansLoading } = useQuery<WorkoutPlan[]>({
@@ -66,6 +66,62 @@ export default function WorkoutPlans() {
   const { data: healthMetrics } = useQuery<HealthMetrics>({
     queryKey: [`/api/users/${user?.id}/health-metrics`],
     enabled: !!user,
+  });
+
+  const { data: exerciseLibrary = [], isLoading: libraryLoading } = useQuery<ExerciseLibrary[]>({
+    queryKey: [
+      '/api/exercise-library',
+      categoryFilter === 'all' ? undefined : categoryFilter,
+      difficultyFilter === 'all' ? undefined : difficultyFilter
+    ],
+    enabled: !!user && customWorkoutOpen,
+  });
+
+  const seedLibraryMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('POST', '/api/exercise-library/seed');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/exercise-library'] });
+      toast({
+        title: "Exercise Library Seeded",
+        description: "Exercise library has been populated with common exercises.",
+      });
+    },
+  });
+
+  const createCustomWorkoutMutation = useMutation({
+    mutationFn: async (exercises: CustomExercise[]) => {
+      const workoutExercises = exercises.map(({ exercise, sets, reps }) => ({
+        name: exercise.name,
+        description: exercise.description,
+        sets,
+        reps,
+        muscleGroups: exercise.muscleGroups,
+        muscleSubcategories: exercise.muscleSubcategories || [],
+        movementPattern: exercise.movementPattern,
+        difficulty: exercise.difficulty,
+        restTime: "60 seconds",
+        equipment: exercise.equipment
+      }));
+
+      return await apiRequest('POST', `/api/users/${user?.id}/workout-plans`, {
+        exercises: workoutExercises,
+        totalDuration: exercises.length * 5,
+        difficulty: "custom",
+        focus: "custom workout"
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/workout-plans`] });
+      setCustomWorkoutOpen(false);
+      setSelectedExercises([]);
+      setCurrentPlanIndex(0);
+      toast({
+        title: "Success",
+        description: "Custom workout created!",
+      });
+    },
   });
 
   const generatePlanMutation = useMutation({
@@ -247,6 +303,264 @@ export default function WorkoutPlans() {
             <Sparkles className="h-4 w-4 mr-2" />
             {generatePlanMutation.isPending ? "Generating..." : "Generate AI Plan"}
           </Button>
+          <Dialog open={customWorkoutOpen} onOpenChange={setCustomWorkoutOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" data-testid="button-create-custom-workout">
+                <Library className="h-4 w-4 mr-2" />
+                Create Custom Workout
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl max-h-[90vh]">
+              <DialogHeader>
+                <DialogTitle>Build Custom Workout</DialogTitle>
+                <DialogDescription>
+                  Browse our exercise library and create your personalized workout routine
+                </DialogDescription>
+              </DialogHeader>
+              
+              <div className="space-y-4">
+                {/* Filters */}
+                <div className="flex gap-4 flex-wrap">
+                  <div className="flex-1 min-w-[200px]">
+                    <Label>Category</Label>
+                    <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                      <SelectTrigger data-testid="select-category-filter">
+                        <SelectValue placeholder="All categories" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All categories</SelectItem>
+                        <SelectItem value="chest">Chest</SelectItem>
+                        <SelectItem value="back">Back</SelectItem>
+                        <SelectItem value="legs">Legs</SelectItem>
+                        <SelectItem value="shoulders">Shoulders</SelectItem>
+                        <SelectItem value="arms">Arms</SelectItem>
+                        <SelectItem value="core">Core</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex-1 min-w-[200px]">
+                    <Label>Difficulty</Label>
+                    <Select value={difficultyFilter} onValueChange={setDifficultyFilter}>
+                      <SelectTrigger data-testid="select-difficulty-filter">
+                        <SelectValue placeholder="All levels" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All levels</SelectItem>
+                        <SelectItem value="beginner">Beginner</SelectItem>
+                        <SelectItem value="intermediate">Intermediate</SelectItem>
+                        <SelectItem value="advanced">Advanced</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {exerciseLibrary.length === 0 && !libraryLoading && (
+                    <Button 
+                      onClick={() => seedLibraryMutation.mutate()} 
+                      disabled={seedLibraryMutation.isPending}
+                      data-testid="button-seed-library"
+                    >
+                      {seedLibraryMutation.isPending ? "Seeding..." : "Seed Library"}
+                    </Button>
+                  )}
+                </div>
+
+                {/* Exercise Library */}
+                <ScrollArea className="h-[300px] border rounded-md p-4">
+                  {libraryLoading ? (
+                    <div className="space-y-2">
+                      {[1, 2, 3].map((i) => <Skeleton key={i} className="h-20 w-full" />)}
+                    </div>
+                  ) : exerciseLibrary.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center h-full text-center">
+                      <Library className="h-12 w-12 text-muted-foreground mb-2" />
+                      <p className="text-sm text-muted-foreground">No exercises in library. Click "Seed Library" to add exercises.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {exerciseLibrary.map((exercise) => (
+                        <Card key={exercise.id} className="p-3 hover-elevate active-elevate-2" data-testid={`card-exercise-${exercise.id}`}>
+                          <div className="flex items-start gap-3">
+                            <div className="flex-1">
+                              <div className="flex items-start justify-between gap-2 flex-wrap">
+                                <div>
+                                  <h4 className="font-semibold">{exercise.name}</h4>
+                                  <p className="text-xs text-muted-foreground mt-1">{exercise.description}</p>
+                                </div>
+                                <div className="flex gap-2">
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => setSelectedExercise(exercise)}
+                                    data-testid={`button-view-exercise-${exercise.id}`}
+                                  >
+                                    <Info className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    onClick={() => {
+                                      const exists = selectedExercises.find(e => e.exercise.id === exercise.id);
+                                      if (!exists) {
+                                        setSelectedExercises([...selectedExercises, { exercise, sets: 3, reps: "10-12" }]);
+                                        toast({
+                                          title: "Added",
+                                          description: `${exercise.name} added to workout`,
+                                        });
+                                      }
+                                    }}
+                                    disabled={selectedExercises.some(e => e.exercise.id === exercise.id)}
+                                    data-testid={`button-add-exercise-${exercise.id}`}
+                                  >
+                                    <Plus className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </div>
+                              <div className="flex gap-2 mt-2 flex-wrap">
+                                <Badge variant="outline" className="text-xs">{exercise.category}</Badge>
+                                <Badge variant="outline" className="text-xs">{exercise.difficulty}</Badge>
+                                <Badge variant="outline" className="text-xs">{exercise.equipment}</Badge>
+                              </div>
+                            </div>
+                          </div>
+                        </Card>
+                      ))}
+                    </div>
+                  )}
+                </ScrollArea>
+
+                {/* Selected Exercises */}
+                {selectedExercises.length > 0 && (
+                  <div>
+                    <h4 className="font-semibold mb-2">Selected Exercises ({selectedExercises.length})</h4>
+                    <ScrollArea className="h-[150px] border rounded-md p-4">
+                      <div className="space-y-2">
+                        {selectedExercises.map((item, index) => (
+                          <Card key={index} className="p-3" data-testid={`card-selected-exercise-${index}`}>
+                            <div className="flex items-center gap-3">
+                              <div className="flex-1">
+                                <h5 className="font-medium text-sm">{item.exercise.name}</h5>
+                              </div>
+                              <div className="flex gap-2 items-center">
+                                <div className="w-20">
+                                  <Input
+                                    type="number"
+                                    value={item.sets}
+                                    onChange={(e) => {
+                                      const newSelected = [...selectedExercises];
+                                      newSelected[index].sets = parseInt(e.target.value) || 3;
+                                      setSelectedExercises(newSelected);
+                                    }}
+                                    placeholder="Sets"
+                                    className="h-8 text-xs"
+                                    data-testid={`input-sets-${index}`}
+                                  />
+                                </div>
+                                <div className="w-24">
+                                  <Input
+                                    value={item.reps}
+                                    onChange={(e) => {
+                                      const newSelected = [...selectedExercises];
+                                      newSelected[index].reps = e.target.value;
+                                      setSelectedExercises(newSelected);
+                                    }}
+                                    placeholder="Reps"
+                                    className="h-8 text-xs"
+                                    data-testid={`input-reps-${index}`}
+                                  />
+                                </div>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    setSelectedExercises(selectedExercises.filter((_, i) => i !== index));
+                                  }}
+                                  data-testid={`button-remove-exercise-${index}`}
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          </Card>
+                        ))}
+                      </div>
+                    </ScrollArea>
+                    <Button
+                      className="w-full mt-4"
+                      onClick={() => createCustomWorkoutMutation.mutate(selectedExercises)}
+                      disabled={createCustomWorkoutMutation.isPending || selectedExercises.length === 0}
+                      data-testid="button-save-custom-workout"
+                    >
+                      {createCustomWorkoutMutation.isPending ? "Creating..." : "Create Workout"}
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {/* Exercise Detail Dialog */}
+              {selectedExercise && (
+                <Dialog open={!!selectedExercise} onOpenChange={() => setSelectedExercise(null)}>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>{selectedExercise.name}</DialogTitle>
+                      <DialogDescription>{selectedExercise.description}</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div>
+                        <h4 className="font-semibold mb-2">Details</h4>
+                        <div className="grid grid-cols-2 gap-2 text-sm">
+                          <div>
+                            <span className="text-muted-foreground">Category:</span>
+                            <span className="ml-2">{selectedExercise.category}</span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground">Difficulty:</span>
+                            <span className="ml-2">{selectedExercise.difficulty}</span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground">Equipment:</span>
+                            <span className="ml-2">{selectedExercise.equipment}</span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground">Movement:</span>
+                            <span className="ml-2">{selectedExercise.movementPattern}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold mb-2">Primary Muscles</h4>
+                        <div className="flex gap-2 flex-wrap">
+                          {selectedExercise.primaryMuscles?.map((muscle) => (
+                            <Badge key={muscle} variant="outline">{muscle}</Badge>
+                          ))}
+                        </div>
+                      </div>
+                      {selectedExercise.secondaryMuscles && selectedExercise.secondaryMuscles.length > 0 && (
+                        <div>
+                          <h4 className="font-semibold mb-2">Secondary Muscles</h4>
+                          <div className="flex gap-2 flex-wrap">
+                            {selectedExercise.secondaryMuscles.map((muscle) => (
+                              <Badge key={muscle} variant="secondary">{muscle}</Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {selectedExercise.formTips && selectedExercise.formTips.length > 0 && (
+                        <div>
+                          <h4 className="font-semibold mb-2">Form Tips</h4>
+                          <ul className="space-y-1 text-sm">
+                            {selectedExercise.formTips.map((tip, index) => (
+                              <li key={index} className="flex gap-2">
+                                <span className="text-muted-foreground">•</span>
+                                <span>{tip}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              )}
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
 
