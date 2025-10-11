@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -299,6 +299,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       res.status(400).json({ error: "Invalid input" });
     }
+  });
+
+  // Calendar Event routes
+  app.get("/api/users/:userId/calendar-events", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const { startDate, endDate } = req.query;
+    if (!startDate || !endDate || typeof startDate !== 'string' || typeof endDate !== 'string') {
+      return res.status(400).json({ error: "startDate and endDate query parameters are required" });
+    }
+    const events = await storage.getCalendarEvents(req.params.userId, startDate, endDate);
+    res.json(events);
+  });
+
+  app.get("/api/users/:userId/calendar-events/:eventId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const event = await storage.getCalendarEvent(req.params.eventId, req.params.userId);
+    if (!event) {
+      return res.status(404).json({ error: "Event not found" });
+    }
+    res.json(event);
+  });
+
+  app.post("/api/users/:userId/calendar-events", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertCalendarEventSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const event = await storage.createCalendarEvent(data);
+      res.json(event);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.put("/api/users/:userId/calendar-events/:eventId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertCalendarEventSchema.partial().parse(req.body);
+      const event = await storage.updateCalendarEvent(req.params.eventId, req.params.userId, data);
+      res.json(event);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.delete("/api/users/:userId/calendar-events/:eventId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    await storage.deleteCalendarEvent(req.params.eventId, req.params.userId);
+    res.json({ success: true });
   });
 
   // Nutrition Plan routes
