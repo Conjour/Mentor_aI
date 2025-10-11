@@ -4,7 +4,7 @@ import {
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
   notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
-  userPreferences,
+  userPreferences, calendarEvents,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
@@ -22,9 +22,10 @@ import {
   type Reminder, type InsertReminder,
   type MoodEnergyLog, type InsertMoodEnergyLog,
   type MenstrualCycle, type InsertMenstrualCycle,
-  type UserPreferences, type InsertUserPreferences
+  type UserPreferences, type InsertUserPreferences,
+  type CalendarEvent, type InsertCalendarEvent
 } from "@shared/schema";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, gte, lte } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {
@@ -168,6 +169,13 @@ export interface IStorage {
   // User Preferences
   getUserPreferences(userId: string): Promise<UserPreferences | undefined>;
   upsertUserPreferences(preferences: InsertUserPreferences): Promise<UserPreferences>;
+
+  // Calendar Events
+  getCalendarEvents(userId: string, startDate: string, endDate: string): Promise<CalendarEvent[]>;
+  getCalendarEvent(id: string, userId: string): Promise<CalendarEvent | undefined>;
+  createCalendarEvent(event: InsertCalendarEvent): Promise<CalendarEvent>;
+  updateCalendarEvent(id: string, userId: string, data: Partial<InsertCalendarEvent>): Promise<CalendarEvent>;
+  deleteCalendarEvent(id: string, userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -963,6 +971,48 @@ export class DatabaseStorage implements IStorage {
       const [created] = await db.insert(userPreferences).values(preferences).returning();
       return created;
     }
+  }
+
+  async getCalendarEvents(userId: string, startDate: string, endDate: string): Promise<CalendarEvent[]> {
+    const events = await db
+      .select()
+      .from(calendarEvents)
+      .where(
+        and(
+          eq(calendarEvents.userId, userId),
+          gte(calendarEvents.date, startDate),
+          lte(calendarEvents.date, endDate)
+        )
+      )
+      .orderBy(calendarEvents.date, calendarEvents.startTime);
+    return events;
+  }
+
+  async getCalendarEvent(id: string, userId: string): Promise<CalendarEvent | undefined> {
+    const [event] = await db
+      .select()
+      .from(calendarEvents)
+      .where(and(eq(calendarEvents.id, id), eq(calendarEvents.userId, userId)));
+    return event;
+  }
+
+  async createCalendarEvent(event: InsertCalendarEvent): Promise<CalendarEvent> {
+    const [created] = await db.insert(calendarEvents).values(event).returning();
+    return created;
+  }
+
+  async updateCalendarEvent(id: string, userId: string, data: Partial<InsertCalendarEvent>): Promise<CalendarEvent> {
+    const [updated] = await db
+      .update(calendarEvents)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(eq(calendarEvents.id, id), eq(calendarEvents.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteCalendarEvent(id: string, userId: string): Promise<void> {
+    await db.delete(calendarEvents)
+      .where(and(eq(calendarEvents.id, id), eq(calendarEvents.userId, userId)));
   }
 }
 
