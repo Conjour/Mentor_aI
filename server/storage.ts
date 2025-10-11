@@ -3,7 +3,7 @@ import {
   users, webAuthnCredentials, healthMetrics, nutritionPlans, foodLogs, supplementLogs, 
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
-  notes, habits, habitLogs, reminders, moodEnergyLogs,
+  notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
@@ -18,7 +18,8 @@ import {
   type Note, type InsertNote,
   type Habit, type InsertHabit, type HabitLog, type InsertHabitLog,
   type Reminder, type InsertReminder,
-  type MoodEnergyLog, type InsertMoodEnergyLog
+  type MoodEnergyLog, type InsertMoodEnergyLog,
+  type MenstrualCycle, type InsertMenstrualCycle
 } from "@shared/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -147,6 +148,14 @@ export interface IStorage {
   getMoodEnergyLogs(userId: string, startDate: string, endDate: string): Promise<MoodEnergyLog[]>;
   createMoodEnergyLog(log: InsertMoodEnergyLog): Promise<MoodEnergyLog>;
   getMoodEnergyInsights(userId: string, days: number): Promise<{ avgMood: number; avgEnergy: number; totalLogs: number }>;
+
+  // Menstrual Cycles
+  getMenstrualCycles(userId: string, limit?: number): Promise<MenstrualCycle[]>;
+  getMenstrualCycle(id: string, userId: string): Promise<MenstrualCycle | undefined>;
+  createMenstrualCycle(cycle: InsertMenstrualCycle): Promise<MenstrualCycle>;
+  updateMenstrualCycle(id: string, userId: string, data: Partial<InsertMenstrualCycle>): Promise<MenstrualCycle>;
+  deleteMenstrualCycle(id: string, userId: string): Promise<void>;
+  getCurrentCyclePhase(userId: string): Promise<{ phase: string; dayOfCycle: number } | null>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -838,6 +847,64 @@ export class DatabaseStorage implements IStorage {
       avgEnergy: Math.round(avgEnergy * 10) / 10,
       totalLogs: logs.length
     };
+  }
+
+  async getMenstrualCycles(userId: string, limit: number = 12): Promise<MenstrualCycle[]> {
+    return db.select().from(menstrualCycles)
+      .where(eq(menstrualCycles.userId, userId))
+      .orderBy(desc(menstrualCycles.startDate))
+      .limit(limit);
+  }
+
+  async getMenstrualCycle(id: string, userId: string): Promise<MenstrualCycle | undefined> {
+    const [cycle] = await db.select().from(menstrualCycles)
+      .where(and(eq(menstrualCycles.id, id), eq(menstrualCycles.userId, userId)));
+    return cycle;
+  }
+
+  async createMenstrualCycle(cycle: InsertMenstrualCycle): Promise<MenstrualCycle> {
+    const [created] = await db.insert(menstrualCycles).values(cycle).returning();
+    return created;
+  }
+
+  async updateMenstrualCycle(id: string, userId: string, data: Partial<InsertMenstrualCycle>): Promise<MenstrualCycle> {
+    const [updated] = await db
+      .update(menstrualCycles)
+      .set(data)
+      .where(and(eq(menstrualCycles.id, id), eq(menstrualCycles.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteMenstrualCycle(id: string, userId: string): Promise<void> {
+    await db.delete(menstrualCycles)
+      .where(and(eq(menstrualCycles.id, id), eq(menstrualCycles.userId, userId)));
+  }
+
+  async getCurrentCyclePhase(userId: string): Promise<{ phase: string; dayOfCycle: number } | null> {
+    const cycles = await this.getMenstrualCycles(userId, 1);
+    if (cycles.length === 0) return null;
+
+    const latestCycle = cycles[0];
+    const today = new Date();
+    const startDate = new Date(latestCycle.startDate);
+    const daysDiff = Math.floor((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+    
+    const avgCycleLength = latestCycle.cycleLength || 28;
+    const dayOfCycle = (daysDiff % avgCycleLength) + 1;
+    
+    let phase = '';
+    if (dayOfCycle <= 5) {
+      phase = 'menstrual';
+    } else if (dayOfCycle <= 14) {
+      phase = 'follicular';
+    } else if (dayOfCycle <= 16) {
+      phase = 'ovulation';
+    } else {
+      phase = 'luteal';
+    }
+
+    return { phase, dayOfCycle };
   }
 }
 

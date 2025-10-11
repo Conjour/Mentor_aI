@@ -30,6 +30,7 @@ import Notes from "@/pages/Notes";
 import Habits from "@/pages/Habits";
 import Reminders from "@/pages/Reminders";
 import MoodInsights from "@/pages/MoodInsights";
+import CycleTracking from "@/pages/CycleTracking";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 
@@ -118,6 +119,9 @@ function Router() {
       </Route>
       <Route path="/mood-insights">
         <ProtectedRouteWrapper component={MoodInsights} />
+      </Route>
+      <Route path="/cycle-tracking">
+        <ProtectedRouteWrapper component={CycleTracking} />
       </Route>
     </Switch>
   );

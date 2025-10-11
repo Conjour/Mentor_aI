@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -1356,6 +1356,62 @@ Provide helpful, specific advice based on the user's profile and current food in
     const days = parseInt(req.query.days as string) || 30;
     const insights = await storage.getMoodEnergyInsights(req.params.userId, days);
     res.json(insights);
+  });
+
+  // Menstrual Cycle routes
+  app.get("/api/users/:userId/menstrual-cycles", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const limit = parseInt(req.query.limit as string) || 12;
+    const cycles = await storage.getMenstrualCycles(req.params.userId, limit);
+    res.json(cycles);
+  });
+
+  app.get("/api/users/:userId/menstrual-cycles/:cycleId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const cycle = await storage.getMenstrualCycle(req.params.cycleId, req.params.userId);
+    if (!cycle) {
+      return res.status(404).json({ error: "Cycle not found" });
+    }
+    res.json(cycle);
+  });
+
+  app.post("/api/users/:userId/menstrual-cycles", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertMenstrualCycleSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const cycle = await storage.createMenstrualCycle(data);
+      res.json(cycle);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.patch("/api/users/:userId/menstrual-cycles/:cycleId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = z.object({
+        endDate: z.string().optional(),
+        cycleLength: z.number().optional(),
+        periodLength: z.number().optional(),
+        symptoms: z.array(z.string()).optional(),
+        mood: z.string().optional(),
+        notes: z.string().optional()
+      }).parse(req.body);
+      
+      const cycle = await storage.updateMenstrualCycle(req.params.cycleId, req.params.userId, data);
+      res.json(cycle);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.delete("/api/users/:userId/menstrual-cycles/:cycleId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    await storage.deleteMenstrualCycle(req.params.cycleId, req.params.userId);
+    res.json({ success: true });
+  });
+
+  app.get("/api/users/:userId/cycle-phase", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const phase = await storage.getCurrentCyclePhase(req.params.userId);
+    res.json(phase);
   });
 
   // Data Export routes
