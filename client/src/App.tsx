@@ -64,8 +64,6 @@ function ProtectedRouteWrapper({ component: Component }: { component: React.Comp
 }
 
 function Router() {
-  const [location] = useLocation();
-  
   return (
     <Switch>
       <Route path="/login">

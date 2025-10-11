@@ -225,7 +225,7 @@ export default function Dashboard() {
                 {pinnedTools.map((tool) => (
                   <Card 
                     key={tool.url} 
-                    className="group hover-elevate active-elevate-2 cursor-pointer bg-white dark:bg-slate-900 transition-all border-primary/20"
+                    className="group hover-elevate active-elevate-2 cursor-pointer bg-white dark:bg-slate-900 transition-all border-2 border-primary/30"
                     onClick={() => setLocation(tool.url)}
                     data-testid={`card-pinned-tool-${tool.url}`}
                   >
