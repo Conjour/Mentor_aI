@@ -281,6 +281,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User Preferences routes
+  app.get("/api/users/:userId/preferences", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const preferences = await storage.getUserPreferences(req.params.userId);
+    res.json(preferences || null);
+  });
+
+  app.put("/api/users/:userId/preferences", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { insertUserPreferencesSchema } = await import("@shared/schema");
+      const data = insertUserPreferencesSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const preferences = await storage.upsertUserPreferences(data);
+      res.json(preferences);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
   // Nutrition Plan routes
   app.get("/api/users/:userId/nutrition-plans", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const plans = await storage.getNutritionPlans(req.params.userId, 5);
