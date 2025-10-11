@@ -112,6 +112,19 @@ export default function Calendar() {
     },
   });
 
+  const importHolidaysMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest(`/api/users/${user?.id}/calendar-events/seed-holidays`, "POST", {});
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'calendar-events'] });
+      toast({ title: `Successfully imported ${data.count} US federal holidays for 2025` });
+    },
+    onError: () => {
+      toast({ title: "Failed to import holidays", variant: "destructive" });
+    },
+  });
+
   const onSubmit = (data: InsertCalendarEvent) => {
     if (editingEvent) {
       updateMutation.mutate({ id: editingEvent.id, data });
@@ -168,19 +181,28 @@ export default function Calendar() {
             <h1 className="text-3xl font-bold">Calendar</h1>
             <p className="text-muted-foreground">Plan your wellness journey</p>
           </div>
-          <Dialog open={isDialogOpen} onOpenChange={(open) => {
-            setIsDialogOpen(open);
-            if (!open) {
-              form.reset();
-              setEditingEvent(null);
-            }
-          }}>
-            <DialogTrigger asChild>
-              <Button data-testid="button-add-event">
-                <Plus className="w-4 h-4 mr-2" />
-                Add Event
-              </Button>
-            </DialogTrigger>
+          <div className="flex gap-2 flex-wrap">
+            <Button
+              variant="outline"
+              onClick={() => importHolidaysMutation.mutate()}
+              disabled={importHolidaysMutation.isPending}
+              data-testid="button-import-holidays"
+            >
+              Import US Holidays
+            </Button>
+            <Dialog open={isDialogOpen} onOpenChange={(open) => {
+              setIsDialogOpen(open);
+              if (!open) {
+                form.reset();
+                setEditingEvent(null);
+              }
+            }}>
+              <DialogTrigger asChild>
+                <Button data-testid="button-add-event">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Event
+                </Button>
+              </DialogTrigger>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>{editingEvent ? "Edit Event" : "Create Event"}</DialogTitle>
@@ -340,6 +362,7 @@ export default function Calendar() {
               </Form>
             </DialogContent>
           </Dialog>
+          </div>
         </div>
 
         <Card className="p-6">

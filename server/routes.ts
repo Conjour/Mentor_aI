@@ -347,6 +347,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ success: true });
   });
 
+  app.post("/api/users/:userId/calendar-events/seed-holidays", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const holidays = [
+      { title: "New Year's Day", date: "2025-01-01", description: "Federal Holiday" },
+      { title: "Martin Luther King Jr. Day", date: "2025-01-20", description: "Federal Holiday" },
+      { title: "Presidents' Day", date: "2025-02-17", description: "Federal Holiday" },
+      { title: "Memorial Day", date: "2025-05-26", description: "Federal Holiday" },
+      { title: "Juneteenth", date: "2025-06-19", description: "Federal Holiday" },
+      { title: "Independence Day", date: "2025-07-04", description: "Federal Holiday" },
+      { title: "Labor Day", date: "2025-09-01", description: "Federal Holiday" },
+      { title: "Columbus Day", date: "2025-10-13", description: "Federal Holiday" },
+      { title: "Veterans Day", date: "2025-11-11", description: "Federal Holiday" },
+      { title: "Thanksgiving Day", date: "2025-11-27", description: "Federal Holiday" },
+      { title: "Christmas Day", date: "2025-12-25", description: "Federal Holiday" },
+    ];
+
+    const createdEvents = [];
+    for (const holiday of holidays) {
+      const event = await storage.createCalendarEvent({
+        userId: req.params.userId,
+        title: holiday.title,
+        description: holiday.description,
+        date: holiday.date,
+        eventType: "other",
+        color: "#EF4444",
+        notes: "US Federal Holiday",
+      });
+      createdEvents.push(event);
+    }
+
+    res.json({ success: true, count: createdEvents.length, events: createdEvents });
+  });
+
   // Nutrition Plan routes
   app.get("/api/users/:userId/nutrition-plans", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const plans = await storage.getNutritionPlans(req.params.userId, 5);
