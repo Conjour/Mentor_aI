@@ -102,6 +102,27 @@ export default function WorkoutPlans() {
     },
   });
 
+  const loadAdvancedProgramMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", `/api/users/${user?.id}/workout-plans/advanced-program`);
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/workout-plans`] });
+      setCurrentPlanIndex(0);
+      toast({
+        title: "Success",
+        description: "Loaded 3-Day Advanced Program (Chest/Triceps/Abs, Back/Biceps, Legs/Abs)!",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load Advanced Program",
+        variant: "destructive",
+      });
+    },
+  });
+
   const currentPlan = plans && plans.length > 0 ? plans[currentPlanIndex] : null;
   const exercises = currentPlan?.exercises as Exercise[] | undefined;
 
@@ -171,6 +192,15 @@ export default function WorkoutPlans() {
           >
             <Activity className="h-4 w-4 mr-2" />
             {loadHomeworkMutation.isPending ? "Loading..." : "Load Homework Program"}
+          </Button>
+          <Button 
+            variant="outline"
+            onClick={() => loadAdvancedProgramMutation.mutate()}
+            disabled={loadAdvancedProgramMutation.isPending}
+            data-testid="button-load-advanced-program"
+          >
+            <Dumbbell className="h-4 w-4 mr-2" />
+            {loadAdvancedProgramMutation.isPending ? "Loading..." : "Load 3-Day Advanced Program"}
           </Button>
           <Button 
             onClick={() => generatePlanMutation.mutate()}
