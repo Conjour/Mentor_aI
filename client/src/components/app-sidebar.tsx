@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
@@ -55,6 +55,7 @@ const activitiesTools = [
   { title: "Recipe Builder", url: "/recipe-builder", icon: ChefHat },
   { title: "Running Circuits", url: "/running-circuits", icon: Activity },
   { title: "Trail Discovery", url: "/trails", icon: Mountain },
+  { title: "Financial Journal", url: "/financial-journal", icon: Wallet },
 ];
 
 const socialTools = [
@@ -101,7 +102,8 @@ export function AppSidebar() {
     'Teams': 'Users2',
     'Recipe Builder': 'ChefHat',
     'Running Circuits': 'Activity',
-    'Trail Discovery': 'Mountain'
+    'Trail Discovery': 'Mountain',
+    'Financial Journal': 'Wallet'
   };
 
   const handleToolClick = (title: string, url: string, category: 'main' | 'tools') => {
