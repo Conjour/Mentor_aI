@@ -253,6 +253,7 @@ export const tasks = pgTable("tasks", {
   timeBlock: text("time_block"),
   completed: boolean("completed").default(false),
   date: date("date").notNull(),
+  workoutPlanId: varchar("workout_plan_id").references(() => workoutPlans.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
