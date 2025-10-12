@@ -7,6 +7,7 @@ import {
   userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems, drugLibrary,
   teams, teamMembers, teamChallenges, accountabilityPairs, personalExperiments, experimentLogs,
   recipes, recipeIngredients, recipeInstructions, runningCircuits, runningCircuitLogs, trails, savedTrails,
+  financialTransactions,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
@@ -36,7 +37,8 @@ import {
   type Recipe, type InsertRecipe, type RecipeIngredient, type InsertRecipeIngredient,
   type RecipeInstruction, type InsertRecipeInstruction,
   type RunningCircuit, type InsertRunningCircuit, type RunningCircuitLog, type InsertRunningCircuitLog,
-  type Trail, type InsertTrail, type SavedTrail, type InsertSavedTrail
+  type Trail, type InsertTrail, type SavedTrail, type InsertSavedTrail,
+  type FinancialTransaction, type InsertFinancialTransaction
 } from "@shared/schema";
 import { eq, and, desc, sql, gte, lte, or } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -282,6 +284,14 @@ export interface IStorage {
   saveTrail(savedTrail: InsertSavedTrail): Promise<SavedTrail>;
   removeSavedTrail(id: string, userId: string): Promise<void>;
   updateSavedTrail(id: string, userId: string, data: Partial<InsertSavedTrail>): Promise<SavedTrail>;
+
+  // Financial Tracking
+  getFinancialTransactions(userId: string, startDate?: string, endDate?: string): Promise<FinancialTransaction[]>;
+  getFinancialTransaction(id: string, userId: string): Promise<FinancialTransaction | undefined>;
+  createFinancialTransaction(transaction: InsertFinancialTransaction): Promise<FinancialTransaction>;
+  updateFinancialTransaction(id: string, userId: string, data: Partial<InsertFinancialTransaction>): Promise<FinancialTransaction>;
+  deleteFinancialTransaction(id: string, userId: string): Promise<void>;
+  getMonthlyFinancialSummary(userId: string, month: string): Promise<{ category: string; total: number; count: number }[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1715,6 +1725,70 @@ export class DatabaseStorage implements IStorage {
       .where(and(eq(savedTrails.id, id), eq(savedTrails.userId, userId)))
       .returning();
     return updated;
+  }
+
+  // Financial Tracking
+  async getFinancialTransactions(userId: string, startDate?: string, endDate?: string): Promise<FinancialTransaction[]> {
+    let query = db.select().from(financialTransactions)
+      .where(eq(financialTransactions.userId, userId))
+      .$dynamic();
+
+    if (startDate && endDate) {
+      query = query.where(and(
+        gte(financialTransactions.date, startDate),
+        lte(financialTransactions.date, endDate)
+      ));
+    } else if (startDate) {
+      query = query.where(gte(financialTransactions.date, startDate));
+    } else if (endDate) {
+      query = query.where(lte(financialTransactions.date, endDate));
+    }
+
+    return query.orderBy(desc(financialTransactions.date));
+  }
+
+  async getFinancialTransaction(id: string, userId: string): Promise<FinancialTransaction | undefined> {
+    const [transaction] = await db.select().from(financialTransactions)
+      .where(and(eq(financialTransactions.id, id), eq(financialTransactions.userId, userId)));
+    return transaction;
+  }
+
+  async createFinancialTransaction(transaction: InsertFinancialTransaction): Promise<FinancialTransaction> {
+    const [created] = await db.insert(financialTransactions).values(transaction).returning();
+    return created;
+  }
+
+  async updateFinancialTransaction(id: string, userId: string, data: Partial<InsertFinancialTransaction>): Promise<FinancialTransaction> {
+    const [updated] = await db.update(financialTransactions)
+      .set(data)
+      .where(and(eq(financialTransactions.id, id), eq(financialTransactions.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteFinancialTransaction(id: string, userId: string): Promise<void> {
+    await db.delete(financialTransactions)
+      .where(and(eq(financialTransactions.id, id), eq(financialTransactions.userId, userId)));
+  }
+
+  async getMonthlyFinancialSummary(userId: string, month: string): Promise<{ category: string; total: number; count: number }[]> {
+    const startDate = `${month}-01`;
+    const endDate = `${month}-31`;
+    
+    const result = await db.select({
+      category: financialTransactions.category,
+      total: sql<number>`SUM(${financialTransactions.amount})::int`,
+      count: sql<number>`COUNT(*)::int`,
+    })
+      .from(financialTransactions)
+      .where(and(
+        eq(financialTransactions.userId, userId),
+        gte(financialTransactions.date, startDate),
+        lte(financialTransactions.date, endDate)
+      ))
+      .groupBy(financialTransactions.category);
+
+    return result;
   }
 }
 

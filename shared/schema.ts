@@ -993,3 +993,25 @@ export type Trail = typeof trails.$inferSelect;
 
 export type InsertSavedTrail = z.infer<typeof insertSavedTrailSchema>;
 export type SavedTrail = typeof savedTrails.$inferSelect;
+
+// Financial Tracking
+export const financialTransactions = pgTable("financial_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  amount: integer("amount").notNull(), // in cents
+  category: text("category").notNull(), // utilities, necessities, entertainment, food, transport, healthcare, other
+  subcategory: text("subcategory"), // specific type within category
+  description: text("description").notNull(),
+  paymentMethod: text("payment_method"), // cash, card, bank_transfer, etc.
+  date: date("date").notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertFinancialTransactionSchema = createInsertSchema(financialTransactions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertFinancialTransaction = z.infer<typeof insertFinancialTransactionSchema>;
+export type FinancialTransaction = typeof financialTransactions.$inferSelect;
