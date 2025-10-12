@@ -19,6 +19,7 @@ import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 
 const formSchema = insertPersonalExperimentSchema.omit({ userId: true }).extend({
+  endDate: z.string().optional().transform((val) => val && val.trim() !== '' ? val : null),
   outcomeMetrics: z.string().optional().transform((val) => val ? val.split(',').map(m => m.trim()) : []),
 });
 
