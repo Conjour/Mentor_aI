@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertPersonalExperimentSchema, insertExperimentLogSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -2552,6 +2552,105 @@ Provide helpful, specific advice based on the user's profile and current food in
     } catch (error) {
       console.error("Create team challenge error:", error);
       res.status(500).json({ error: "Failed to create team challenge" });
+    }
+  });
+
+  // Personal Experiments (N-of-1)
+  app.get("/api/users/:userId/experiments", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const experiments = await storage.getExperiments(req.params.userId);
+      res.json(experiments);
+    } catch (error) {
+      console.error("Get experiments error:", error);
+      res.status(500).json({ error: "Failed to fetch experiments" });
+    }
+  });
+
+  app.get("/api/users/:userId/experiments/:experimentId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const experiment = await storage.getExperiment(req.params.experimentId, req.params.userId);
+      if (!experiment) {
+        return res.status(404).json({ error: "Experiment not found" });
+      }
+      res.json(experiment);
+    } catch (error) {
+      console.error("Get experiment error:", error);
+      res.status(500).json({ error: "Failed to fetch experiment" });
+    }
+  });
+
+  app.post("/api/users/:userId/experiments", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const validatedData = insertPersonalExperimentSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const experiment = await storage.createExperiment(validatedData);
+      res.json(experiment);
+    } catch (error) {
+      console.error("Create experiment error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create experiment" });
+    }
+  });
+
+  app.patch("/api/users/:userId/experiments/:experimentId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const experiment = await storage.updateExperiment(req.params.experimentId, req.params.userId, req.body);
+      res.json(experiment);
+    } catch (error) {
+      console.error("Update experiment error:", error);
+      res.status(500).json({ error: "Failed to update experiment" });
+    }
+  });
+
+  app.delete("/api/users/:userId/experiments/:experimentId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      await storage.deleteExperiment(req.params.experimentId, req.params.userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete experiment error:", error);
+      res.status(500).json({ error: "Failed to delete experiment" });
+    }
+  });
+
+  // Experiment Logs
+  app.get("/api/experiments/:experimentId/logs", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const logs = await storage.getExperimentLogs(req.params.experimentId);
+      res.json(logs);
+    } catch (error) {
+      console.error("Get experiment logs error:", error);
+      res.status(500).json({ error: "Failed to fetch experiment logs" });
+    }
+  });
+
+  app.post("/api/experiments/:experimentId/logs", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const validatedData = insertExperimentLogSchema.parse({
+        ...req.body,
+        experimentId: req.params.experimentId
+      });
+      const log = await storage.createExperimentLog(validatedData);
+      res.json(log);
+    } catch (error) {
+      console.error("Create experiment log error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create experiment log" });
+    }
+  });
+
+  app.delete("/api/experiments/:experimentId/logs/:logId", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      await storage.deleteExperimentLog(req.params.logId, req.params.experimentId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete experiment log error:", error);
+      res.status(500).json({ error: "Failed to delete experiment log" });
     }
   });
 
