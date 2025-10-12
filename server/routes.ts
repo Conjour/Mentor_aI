@@ -533,6 +533,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Drug Library routes (read-only educational resource)
+  app.get("/api/drug-library", async (req, res) => {
+    const drugs = await storage.getAllDrugs();
+    res.json(drugs);
+  });
+
+  app.get("/api/drug-library/type/:drugType", async (req, res) => {
+    const drugs = await storage.getDrugsByType(req.params.drugType);
+    res.json(drugs);
+  });
+
+  app.get("/api/drug-library/:id", async (req, res) => {
+    const drug = await storage.getDrugById(req.params.id);
+    if (!drug) {
+      return res.status(404).json({ error: "Drug not found" });
+    }
+    res.json(drug);
+  });
+
   // Nutrition Plan routes
   app.get("/api/users/:userId/nutrition-plans", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const plans = await storage.getNutritionPlans(req.params.userId, 5);
