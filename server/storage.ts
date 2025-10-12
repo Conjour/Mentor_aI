@@ -4,7 +4,7 @@ import {
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
   notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
-  userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems,
+  userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems, drugLibrary,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
@@ -26,7 +26,8 @@ import {
   type CalendarEvent, type InsertCalendarEvent,
   type PantryItem, type InsertPantryItem,
   type FridgeItem, type InsertFridgeItem,
-  type GroceryListItem, type InsertGroceryListItem
+  type GroceryListItem, type InsertGroceryListItem,
+  type DrugLibrary
 } from "@shared/schema";
 import { eq, and, desc, sql, gte, lte } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -200,6 +201,11 @@ export interface IStorage {
   createGroceryListItem(item: InsertGroceryListItem): Promise<GroceryListItem>;
   updateGroceryListItem(id: string, userId: string, data: Partial<InsertGroceryListItem>): Promise<GroceryListItem>;
   deleteGroceryListItem(id: string, userId: string): Promise<void>;
+
+  // Drug Library (read-only educational resource)
+  getAllDrugs(): Promise<DrugLibrary[]>;
+  getDrugsByType(drugType: string): Promise<DrugLibrary[]>;
+  getDrugById(id: string): Promise<DrugLibrary | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1136,6 +1142,24 @@ export class DatabaseStorage implements IStorage {
   async deleteGroceryListItem(id: string, userId: string): Promise<void> {
     await db.delete(groceryListItems)
       .where(and(eq(groceryListItems.id, id), eq(groceryListItems.userId, userId)));
+  }
+
+  // Drug Library
+  async getAllDrugs(): Promise<DrugLibrary[]> {
+    const drugs = await db.select().from(drugLibrary).orderBy(drugLibrary.name);
+    return drugs;
+  }
+
+  async getDrugsByType(drugType: string): Promise<DrugLibrary[]> {
+    const drugs = await db.select().from(drugLibrary)
+      .where(eq(drugLibrary.drugType, drugType))
+      .orderBy(drugLibrary.name);
+    return drugs;
+  }
+
+  async getDrugById(id: string): Promise<DrugLibrary | undefined> {
+    const [drug] = await db.select().from(drugLibrary).where(eq(drugLibrary.id, id));
+    return drug;
   }
 }
 
