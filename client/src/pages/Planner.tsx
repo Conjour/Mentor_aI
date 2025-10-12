@@ -72,26 +72,38 @@ export default function Planner() {
             async (position) => {
               const { latitude, longitude } = position.coords;
               
-              // Fetch weather from Open-Meteo with mph wind speed
-              const weatherRes = await fetch(
-                `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&temperature_unit=fahrenheit&windspeed_unit=mph`
-              );
-              const weatherData = await weatherRes.json();
-              
-              // Fetch location name using reverse geocoding
-              const geoRes = await fetch(
-                `https://geocoding-api.open-meteo.com/v1/reverse?latitude=${latitude}&longitude=${longitude}`
-              );
-              const geoData = await geoRes.json();
-              const location = geoData.results?.[0]?.name || geoData.results?.[0]?.admin1 || 'Unknown';
-              
-              setWeather({
-                temperature: Math.round(weatherData.current_weather.temperature),
-                weatherCode: weatherData.current_weather.weathercode,
-                windSpeed: Math.round(weatherData.current_weather.windspeed),
-                location,
-              });
-              setWeatherLoading(false);
+              try {
+                // Fetch weather from Open-Meteo with mph wind speed
+                const weatherRes = await fetch(
+                  `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&temperature_unit=fahrenheit&windspeed_unit=mph`
+                );
+                const weatherData = await weatherRes.json();
+                
+                // Try to fetch location name (optional - won't break if it fails)
+                let location = 'Your Location';
+                try {
+                  const geoRes = await fetch(
+                    `https://geocoding-api.open-meteo.com/v1/search?name=${latitude.toFixed(2)},${longitude.toFixed(2)}&count=1&format=json`
+                  );
+                  const geoData = await geoRes.json();
+                  if (geoData.results && geoData.results.length > 0) {
+                    location = geoData.results[0].name || 'Your Location';
+                  }
+                } catch (geoError) {
+                  console.log('Location name lookup failed, using default');
+                }
+                
+                setWeather({
+                  temperature: Math.round(weatherData.current_weather.temperature),
+                  weatherCode: weatherData.current_weather.weathercode,
+                  windSpeed: Math.round(weatherData.current_weather.windspeed),
+                  location,
+                });
+                setWeatherLoading(false);
+              } catch (error) {
+                console.error('Weather fetch error:', error);
+                setWeatherLoading(false);
+              }
             },
             (error) => {
               console.error('Geolocation error:', error);
