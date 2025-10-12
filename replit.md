@@ -128,3 +128,25 @@ Preferred communication style: Simple, everyday language.
 - Route: /steroids-info
 - End-to-end tested: all tabs, disclaimers, and navigation verified
 - Fully compliant with no-emoji policy using only icon components
+
+### Daily Planner Weather Integration & Workout Selection (October 2025)
+- Integrated real-time weather data using Open-Meteo API (no API key required)
+- Weather features:
+  - Browser geolocation API to detect user's current location
+  - Displays temperature (°F), weather condition, location name, and wind speed (mph)
+  - Dynamic weather icons based on conditions (Sun, Cloud, Rain, Snow, Drizzle, Fog)
+  - Intelligent weather-based recommendations for indoor/outdoor activities
+  - Recommendations consider: rain, snow, extreme temperatures, high winds
+  - Uses reverse geocoding to display city/region name
+- Workout plan integration:
+  - Added workoutPlanId field to tasks table (nullable, references workout_plans with cascade set null)
+  - Two-tab task creation dialog: "Manual Task" and "Select Workout"
+  - Users can select from saved workout plans and add them to daily planner
+  - Auto-generates task titles from workout plan focus area (e.g., "Workout: Full Body")
+  - Workout details shown in selector: focus, difficulty, duration
+- Technical implementation:
+  - Open-Meteo Forecast API with fahrenheit and mph units
+  - Open-Meteo Reverse Geocoding API for location names
+  - Database schema updated via Drizzle migration
+  - Weather card with responsive design and weather-based activity alerts
+- End-to-end tested: weather display, location detection, workout selection, task creation all verified
