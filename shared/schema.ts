@@ -718,6 +718,49 @@ export type WearableConnection = typeof wearableConnections.$inferSelect;
 export type InsertWearableData = z.infer<typeof insertWearableDataSchema>;
 export type WearableData = typeof wearableData.$inferSelect;
 
+// Pantry & Fridge Management
+export const pantryItems = pgTable("pantry_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  quantity: integer("quantity").default(1),
+  unit: text("unit"),
+  category: text("category"),
+  expiryDate: date("expiry_date"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const fridgeItems = pgTable("fridge_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  quantity: integer("quantity").default(1),
+  unit: text("unit"),
+  category: text("category"),
+  expiryDate: date("expiry_date"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const groceryListItems = pgTable("grocery_list_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  quantity: integer("quantity").default(1),
+  unit: text("unit"),
+  category: text("category"),
+  checked: boolean("checked").default(false),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertPantryItemSchema = createInsertSchema(pantryItems).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertFridgeItemSchema = createInsertSchema(fridgeItems).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertGroceryListItemSchema = createInsertSchema(groceryListItems).omit({ id: true, createdAt: true });
+
 export type UserStats = typeof userStats.$inferSelect;
 export type Achievement = typeof achievements.$inferSelect;
 
@@ -758,3 +801,12 @@ export type UserPreferences = typeof userPreferences.$inferSelect;
 export const insertCalendarEventSchema = createInsertSchema(calendarEvents).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertCalendarEvent = z.infer<typeof insertCalendarEventSchema>;
 export type CalendarEvent = typeof calendarEvents.$inferSelect;
+
+export type InsertPantryItem = z.infer<typeof insertPantryItemSchema>;
+export type PantryItem = typeof pantryItems.$inferSelect;
+
+export type InsertFridgeItem = z.infer<typeof insertFridgeItemSchema>;
+export type FridgeItem = typeof fridgeItems.$inferSelect;
+
+export type InsertGroceryListItem = z.infer<typeof insertGroceryListItemSchema>;
+export type GroceryListItem = typeof groceryListItems.$inferSelect;

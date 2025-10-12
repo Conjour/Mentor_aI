@@ -4,7 +4,7 @@ import {
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
   notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
-  userPreferences, calendarEvents,
+  userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
@@ -23,7 +23,10 @@ import {
   type MoodEnergyLog, type InsertMoodEnergyLog,
   type MenstrualCycle, type InsertMenstrualCycle,
   type UserPreferences, type InsertUserPreferences,
-  type CalendarEvent, type InsertCalendarEvent
+  type CalendarEvent, type InsertCalendarEvent,
+  type PantryItem, type InsertPantryItem,
+  type FridgeItem, type InsertFridgeItem,
+  type GroceryListItem, type InsertGroceryListItem
 } from "@shared/schema";
 import { eq, and, desc, sql, gte, lte } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -176,6 +179,27 @@ export interface IStorage {
   createCalendarEvent(event: InsertCalendarEvent): Promise<CalendarEvent>;
   updateCalendarEvent(id: string, userId: string, data: Partial<InsertCalendarEvent>): Promise<CalendarEvent>;
   deleteCalendarEvent(id: string, userId: string): Promise<void>;
+
+  // Pantry Items
+  getPantryItems(userId: string): Promise<PantryItem[]>;
+  getPantryItem(id: string, userId: string): Promise<PantryItem | undefined>;
+  createPantryItem(item: InsertPantryItem): Promise<PantryItem>;
+  updatePantryItem(id: string, userId: string, data: Partial<InsertPantryItem>): Promise<PantryItem>;
+  deletePantryItem(id: string, userId: string): Promise<void>;
+
+  // Fridge Items
+  getFridgeItems(userId: string): Promise<FridgeItem[]>;
+  getFridgeItem(id: string, userId: string): Promise<FridgeItem | undefined>;
+  createFridgeItem(item: InsertFridgeItem): Promise<FridgeItem>;
+  updateFridgeItem(id: string, userId: string, data: Partial<InsertFridgeItem>): Promise<FridgeItem>;
+  deleteFridgeItem(id: string, userId: string): Promise<void>;
+
+  // Grocery List Items
+  getGroceryListItems(userId: string): Promise<GroceryListItem[]>;
+  getGroceryListItem(id: string, userId: string): Promise<GroceryListItem | undefined>;
+  createGroceryListItem(item: InsertGroceryListItem): Promise<GroceryListItem>;
+  updateGroceryListItem(id: string, userId: string, data: Partial<InsertGroceryListItem>): Promise<GroceryListItem>;
+  deleteGroceryListItem(id: string, userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1013,6 +1037,105 @@ export class DatabaseStorage implements IStorage {
   async deleteCalendarEvent(id: string, userId: string): Promise<void> {
     await db.delete(calendarEvents)
       .where(and(eq(calendarEvents.id, id), eq(calendarEvents.userId, userId)));
+  }
+
+  // Pantry Items
+  async getPantryItems(userId: string): Promise<PantryItem[]> {
+    const items = await db.select().from(pantryItems)
+      .where(eq(pantryItems.userId, userId))
+      .orderBy(desc(pantryItems.createdAt));
+    return items;
+  }
+
+  async getPantryItem(id: string, userId: string): Promise<PantryItem | undefined> {
+    const [item] = await db.select().from(pantryItems)
+      .where(and(eq(pantryItems.id, id), eq(pantryItems.userId, userId)));
+    return item;
+  }
+
+  async createPantryItem(item: InsertPantryItem): Promise<PantryItem> {
+    const [created] = await db.insert(pantryItems).values(item).returning();
+    return created;
+  }
+
+  async updatePantryItem(id: string, userId: string, data: Partial<InsertPantryItem>): Promise<PantryItem> {
+    const [updated] = await db
+      .update(pantryItems)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(eq(pantryItems.id, id), eq(pantryItems.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async deletePantryItem(id: string, userId: string): Promise<void> {
+    await db.delete(pantryItems)
+      .where(and(eq(pantryItems.id, id), eq(pantryItems.userId, userId)));
+  }
+
+  // Fridge Items
+  async getFridgeItems(userId: string): Promise<FridgeItem[]> {
+    const items = await db.select().from(fridgeItems)
+      .where(eq(fridgeItems.userId, userId))
+      .orderBy(desc(fridgeItems.createdAt));
+    return items;
+  }
+
+  async getFridgeItem(id: string, userId: string): Promise<FridgeItem | undefined> {
+    const [item] = await db.select().from(fridgeItems)
+      .where(and(eq(fridgeItems.id, id), eq(fridgeItems.userId, userId)));
+    return item;
+  }
+
+  async createFridgeItem(item: InsertFridgeItem): Promise<FridgeItem> {
+    const [created] = await db.insert(fridgeItems).values(item).returning();
+    return created;
+  }
+
+  async updateFridgeItem(id: string, userId: string, data: Partial<InsertFridgeItem>): Promise<FridgeItem> {
+    const [updated] = await db
+      .update(fridgeItems)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(eq(fridgeItems.id, id), eq(fridgeItems.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteFridgeItem(id: string, userId: string): Promise<void> {
+    await db.delete(fridgeItems)
+      .where(and(eq(fridgeItems.id, id), eq(fridgeItems.userId, userId)));
+  }
+
+  // Grocery List Items
+  async getGroceryListItems(userId: string): Promise<GroceryListItem[]> {
+    const items = await db.select().from(groceryListItems)
+      .where(eq(groceryListItems.userId, userId))
+      .orderBy(desc(groceryListItems.createdAt));
+    return items;
+  }
+
+  async getGroceryListItem(id: string, userId: string): Promise<GroceryListItem | undefined> {
+    const [item] = await db.select().from(groceryListItems)
+      .where(and(eq(groceryListItems.id, id), eq(groceryListItems.userId, userId)));
+    return item;
+  }
+
+  async createGroceryListItem(item: InsertGroceryListItem): Promise<GroceryListItem> {
+    const [created] = await db.insert(groceryListItems).values(item).returning();
+    return created;
+  }
+
+  async updateGroceryListItem(id: string, userId: string, data: Partial<InsertGroceryListItem>): Promise<GroceryListItem> {
+    const [updated] = await db
+      .update(groceryListItems)
+      .set(data)
+      .where(and(eq(groceryListItems.id, id), eq(groceryListItems.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteGroceryListItem(id: string, userId: string): Promise<void> {
+    await db.delete(groceryListItems)
+      .where(and(eq(groceryListItems.id, id), eq(groceryListItems.userId, userId)));
   }
 }
 

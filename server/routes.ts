@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -377,6 +377,160 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/users/:userId/calendar-events/:eventId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     await storage.deleteCalendarEvent(req.params.eventId, req.params.userId);
     res.json({ success: true });
+  });
+
+  // Pantry Item routes
+  app.get("/api/users/:userId/pantry-items", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const items = await storage.getPantryItems(req.params.userId);
+    res.json(items);
+  });
+
+  app.post("/api/users/:userId/pantry-items", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertPantryItemSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const item = await storage.createPantryItem(data);
+      res.json(item);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.put("/api/users/:userId/pantry-items/:itemId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertPantryItemSchema.partial().parse(req.body);
+      const item = await storage.updatePantryItem(req.params.itemId, req.params.userId, data);
+      res.json(item);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.delete("/api/users/:userId/pantry-items/:itemId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    await storage.deletePantryItem(req.params.itemId, req.params.userId);
+    res.json({ success: true });
+  });
+
+  // Fridge Item routes
+  app.get("/api/users/:userId/fridge-items", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const items = await storage.getFridgeItems(req.params.userId);
+    res.json(items);
+  });
+
+  app.post("/api/users/:userId/fridge-items", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertFridgeItemSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const item = await storage.createFridgeItem(data);
+      res.json(item);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.put("/api/users/:userId/fridge-items/:itemId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertFridgeItemSchema.partial().parse(req.body);
+      const item = await storage.updateFridgeItem(req.params.itemId, req.params.userId, data);
+      res.json(item);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.delete("/api/users/:userId/fridge-items/:itemId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    await storage.deleteFridgeItem(req.params.itemId, req.params.userId);
+    res.json({ success: true });
+  });
+
+  // Grocery List Item routes
+  app.get("/api/users/:userId/grocery-items", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const items = await storage.getGroceryListItems(req.params.userId);
+    res.json(items);
+  });
+
+  app.post("/api/users/:userId/grocery-items", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertGroceryListItemSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const item = await storage.createGroceryListItem(data);
+      res.json(item);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.put("/api/users/:userId/grocery-items/:itemId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertGroceryListItemSchema.partial().parse(req.body);
+      const item = await storage.updateGroceryListItem(req.params.itemId, req.params.userId, data);
+      res.json(item);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.delete("/api/users/:userId/grocery-items/:itemId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    await storage.deleteGroceryListItem(req.params.itemId, req.params.userId);
+    res.json({ success: true });
+  });
+
+  // Recipe Search Route (Spoonacular API)
+  app.get("/api/users/:userId/recipes/search", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const ingredients = req.query.ingredients as string;
+      if (!ingredients) {
+        return res.status(400).json({ error: "ingredients query parameter is required" });
+      }
+
+      const apiKey = process.env.SPOONACULAR_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "Recipe API not configured" });
+      }
+
+      const response = await fetch(
+        `https://api.spoonacular.com/recipes/findByIngredients?ingredients=${encodeURIComponent(ingredients)}&number=10&ranking=1&apiKey=${apiKey}`
+      );
+
+      if (!response.ok) {
+        throw new Error(`Spoonacular API error: ${response.statusText}`);
+      }
+
+      const recipes = await response.json();
+      res.json(recipes);
+    } catch (error) {
+      console.error("Recipe search error:", error);
+      res.status(500).json({ error: "Failed to search recipes" });
+    }
+  });
+
+  app.get("/api/users/:userId/recipes/:recipeId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const apiKey = process.env.SPOONACULAR_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "Recipe API not configured" });
+      }
+
+      const response = await fetch(
+        `https://api.spoonacular.com/recipes/${req.params.recipeId}/information?apiKey=${apiKey}`
+      );
+
+      if (!response.ok) {
+        throw new Error(`Spoonacular API error: ${response.statusText}`);
+      }
+
+      const recipe = await response.json();
+      res.json(recipe);
+    } catch (error) {
+      console.error("Recipe details error:", error);
+      res.status(500).json({ error: "Failed to get recipe details" });
+    }
   });
 
   // Nutrition Plan routes
