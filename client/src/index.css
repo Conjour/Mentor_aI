@@ -352,4 +352,69 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
     inset: -1px;
   }
+
+  /* Weather Animations */
+  @keyframes rain {
+    0% {
+      top: -10%;
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    100% {
+      top: 110%;
+      opacity: 1;
+    }
+  }
+
+  @keyframes snow {
+    0% {
+      top: -10%;
+      opacity: 0;
+      transform: translateX(0);
+    }
+    10% {
+      opacity: 1;
+    }
+    100% {
+      top: 110%;
+      opacity: 0.8;
+      transform: translateX(30px);
+    }
+  }
+
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-20px);
+    }
+  }
+
+  @keyframes float-delay {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-15px);
+    }
+  }
+
+  .animate-rain {
+    animation: rain linear infinite;
+  }
+
+  .animate-snow {
+    animation: snow linear infinite;
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .animate-float-delay {
+    animation: float-delay 8s ease-in-out infinite;
+  }
 }
