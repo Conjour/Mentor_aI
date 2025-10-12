@@ -346,6 +346,11 @@ const allTips: Tip[] = [
     title: "Cinnamon + Clove + Honey Immunity Syrup",
     content: "Helps fight infections, soothe sore throats & boost immunity. Simmer 1 cup water with 1 cinnamon stick & 3 cloves for 10 mins. Cool slightly, then mix in 1 tbsp raw honey. Take 1 spoon daily. Note: Not intended as medical advice. Always check with a health care professional before making dietary changes.",
     category: "Wellness"
+  },
+  {
+    title: "Your Spice Cabinet is More Powerful Than You Think",
+    content: "Forget expensive supplements and miracle pills – nature has already given us powerful healing tools hidden in everyday spices. Ginger eases nausea and boosts digestion. Garlic strengthens immunity and protects your heart. Turmeric is a natural pain reliever and anti-inflammatory. Cinnamon helps regulate blood sugar. Cayenne pepper speeds up metabolism. Cardamom supports digestion. Cloves fight bacteria and strengthen oral health. Just a pinch a day can make a massive difference. These spices have been used for centuries in traditional medicine, and modern science is finally catching up. By adding them to your diet, you're enhancing flavor while giving your body natural support for immunity, energy, weight management, and long-term health.",
+    category: "Nutrition"
   }
 ];
 
