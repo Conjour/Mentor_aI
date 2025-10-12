@@ -58,6 +58,74 @@ Preferred communication style: Simple, everyday language.
 - Maintained all existing functionality: tool tracking, test IDs, active states, navigation
 - End-to-end tested: all 28 test steps passed verifying category labels, tool accessibility, and navigation
 
+### Privacy Mode & Social Features (October 2025)
+- **Privacy Mode**: Implemented comprehensive privacy controls for sensitive health data
+  - Added `privacyMode` boolean field to userPreferences table
+  - Created PrivateData component that wraps sensitive data with blur-sm class
+  - Applied to Profile page health metrics: weight, goal weight, calorie goal, protein target
+  - Hover interaction reveals blurred data with smooth transition (hover:blur-none)
+  - Toggle control in Settings > Accessibility tab with persistence
+  
+- **Leaderboards System**: Built competitive ranking system across multiple wellness categories
+  - Backend: getLeaderboard(category, period) storage method with PostgreSQL aggregations
+  - Categories: Steps (sum from stepsLogs), Workouts (count completed), Habits (count completed), Challenges (count completed)
+  - Time periods: Weekly (7 days), Monthly (30 days), All-Time (no filter)
+  - Returns ranked data: { rank, userId, username, score, period }
+  - Frontend: /leaderboards route with period tabs, category filters, user avatars, highlighted current user position
+  - Test IDs: link-leaderboards, tab-weekly, tab-monthly, tab-all-time, filter buttons
+
+- **Accountability Partners**: Created partner matching and progress tracking system
+  - Database: accountabilityPairs table with user1Id, user2Id, status (active/pending)
+  - Storage methods: getAccountabilityPairs, createAccountabilityPairRequest, acceptAccountabilityPair, rejectAccountabilityPair, getPartnerProgress, getAllUsers
+  - API routes with requireAuth + validateUserAccess middleware:
+    - GET /api/users/:userId/accountability-pairs (fetch pairs)
+    - POST /api/users/:userId/accountability-pairs (send request)
+    - PATCH /api/users/:userId/accountability-pairs/:pairId/accept (accept request)
+    - DELETE /api/users/:userId/accountability-pairs/:pairId (reject/remove)
+    - GET /api/users/:userId/accountability-pairs/:partnerId/progress (partner stats)
+    - GET /api/browse-users (find partners, excludes current user)
+  - Frontend: /accountability route with 3 tabs - My Partners (active with stats), Find Partners (browse/send requests), Pending Requests (accept/decline)
+  - Partner progress tracking: recent stats, activity comparison, shared goals
+  - Test IDs: link-accountability-partners, tab-my-partners, tab-find-partners, tab-requests, button-add-partner
+
+- **Teams & Team Challenges**: Built collaborative team system with shared challenges
+  - Database: teams (name, description, isPrivate, createdBy), teamMembers (teamId, userId, role), teamChallenges (teamId, title, goal, dates, status)
+  - Storage methods: getAllTeams, getTeam, createTeam, joinTeam, leaveTeam, getTeamMembers, createTeamChallenge, getTeamChallenges, updateTeamChallengeProgress
+  - API routes with requireAuth middleware:
+    - GET /api/teams (browse all teams)
+    - POST /api/teams (create team with createdBy)
+    - GET /api/teams/:teamId (team details)
+    - POST /api/teams/:teamId/join (join team)
+    - DELETE /api/teams/:teamId/leave (leave team)
+    - GET /api/teams/:teamId/members (fetch members)
+    - GET /api/teams/:teamId/challenges (team challenges)
+    - POST /api/teams/:teamId/challenges (create challenge)
+  - Frontend: /teams route with Browse Teams / My Teams tabs, Create Team dialog, team detail modals, member management
+  - Team challenges: title, description, goal, start/end dates, progress tracking
+  - Test IDs: link-teams, tab-browse-teams, tab-my-teams, button-create-team, button-submit-team
+
+- **Sidebar Integration**: Added new "Social" section to app sidebar
+  - Leaderboards (TrendingUp icon)
+  - Accountability Partners (Users icon)
+  - Teams (Users2 icon)
+  - Updated Dashboard.tsx allTools array with all 3 social features
+  - Proper test IDs for all sidebar links
+
+- **Technical Fixes Applied**:
+  - Fixed apiRequest format: Changed from {method, body: JSON.stringify(data)} to ('METHOD', url, data) pattern
+  - Applied to all mutations in Teams.tsx and AccountabilityPartners.tsx
+  - Fixed validateUserAccess middleware: Changed from manual function calls to proper Express middleware in route definitions
+  - Consistent error handling and Zod validation across all new routes
+  - TypeScript types from shared/schema.ts used throughout
+  - data-testid attributes on all interactive elements
+
+- **End-to-end Testing**: 40-step comprehensive test completed successfully
+  - Privacy mode toggle, save, and blur verification
+  - Leaderboards navigation, period tabs, category filters
+  - Accountability partner browsing, request sending, toast confirmation
+  - Team creation, dialog interaction, team display verification
+  - All core flows functional with proper UI feedback
+
 ### Drug & Medication Library (October 2025)
 - Created comprehensive educational library for recreational drugs and prescription medications
 - Database schema with `drugLibrary` table containing:

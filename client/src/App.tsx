@@ -38,6 +38,9 @@ import PantryFridge from "@/pages/PantryFridge";
 import DrugLibrary from "@/pages/DrugLibrary";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
+import Leaderboards from "@/pages/Leaderboards";
+import AccountabilityPartners from "@/pages/AccountabilityPartners";
+import Teams from "@/pages/Teams";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
@@ -139,6 +142,15 @@ function Router() {
       </Route>
       <Route path="/drug-library">
         <ProtectedRouteWrapper component={DrugLibrary} />
+      </Route>
+      <Route path="/leaderboards">
+        <ProtectedRouteWrapper component={Leaderboards} />
+      </Route>
+      <Route path="/accountability">
+        <ProtectedRouteWrapper component={AccountabilityPartners} />
+      </Route>
+      <Route path="/teams">
+        <ProtectedRouteWrapper component={Teams} />
       </Route>
       <Route path="/settings">
         <ProtectedRouteWrapper component={Settings} />

@@ -2366,6 +2366,195 @@ Provide helpful, specific advice based on the user's profile and current food in
     }
   });
 
+  // Leaderboards routes
+  app.get("/api/leaderboards/:category", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { category } = req.params;
+      const { period = 'weekly' } = req.query;
+      
+      const validCategories = ['steps', 'workouts', 'habits', 'challenges'];
+      const validPeriods = ['weekly', 'monthly', 'all-time'];
+      
+      if (!validCategories.includes(category)) {
+        return res.status(400).json({ error: "Invalid category" });
+      }
+      
+      if (!validPeriods.includes(period as string)) {
+        return res.status(400).json({ error: "Invalid period" });
+      }
+      
+      const leaderboard = await storage.getLeaderboard(category as any, period as any);
+      res.json(leaderboard);
+    } catch (error) {
+      console.error("Leaderboard error:", error);
+      res.status(500).json({ error: "Failed to fetch leaderboard" });
+    }
+  });
+
+  // Accountability Partners routes
+  app.get("/api/users/:userId/accountability-pairs", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.userId!;
+      await validateUserAccess(req, res, req.params.userId);
+      const pairs = await storage.getAccountabilityPairs(userId);
+      res.json(pairs);
+    } catch (error) {
+      console.error("Get accountability pairs error:", error);
+      res.status(500).json({ error: "Failed to fetch accountability pairs" });
+    }
+  });
+
+  app.post("/api/users/:userId/accountability-pairs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.userId!;
+      const { partnerId } = req.body;
+      const pair = await storage.createAccountabilityPairRequest(userId, partnerId);
+      res.json(pair);
+    } catch (error) {
+      console.error("Create accountability pair error:", error);
+      res.status(500).json({ error: "Failed to create accountability pair" });
+    }
+  });
+
+  app.patch("/api/users/:userId/accountability-pairs/:pairId/accept", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.userId!;
+      const pair = await storage.acceptAccountabilityPair(req.params.pairId, userId);
+      res.json(pair);
+    } catch (error) {
+      console.error("Accept accountability pair error:", error);
+      res.status(500).json({ error: "Failed to accept accountability pair" });
+    }
+  });
+
+  app.delete("/api/users/:userId/accountability-pairs/:pairId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      await storage.rejectAccountabilityPair(req.params.pairId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete accountability pair error:", error);
+      res.status(500).json({ error: "Failed to delete accountability pair" });
+    }
+  });
+
+  app.get("/api/users/:userId/accountability-pairs/:partnerId/progress", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.userId!;
+      const progress = await storage.getPartnerProgress(req.params.partnerId, userId);
+      res.json(progress);
+    } catch (error) {
+      console.error("Get partner progress error:", error);
+      res.status(500).json({ error: "Failed to fetch partner progress" });
+    }
+  });
+
+  app.get("/api/browse-users", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.userId!;
+      const users = await storage.getAllUsers(userId);
+      res.json(users.map(u => ({ id: u.id, username: u.username })));
+    } catch (error) {
+      console.error("Browse users error:", error);
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
+  // Teams routes
+  app.get("/api/teams", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const teams = await storage.getAllTeams();
+      res.json(teams);
+    } catch (error) {
+      console.error("Get teams error:", error);
+      res.status(500).json({ error: "Failed to fetch teams" });
+    }
+  });
+
+  app.post("/api/teams", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.userId!;
+      const { name, description, isPrivate } = req.body;
+      const team = await storage.createTeam({ name, description, isPrivate: isPrivate || false, createdBy: userId });
+      res.json(team);
+    } catch (error) {
+      console.error("Create team error:", error);
+      res.status(500).json({ error: "Failed to create team" });
+    }
+  });
+
+  app.get("/api/teams/:teamId", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const team = await storage.getTeam(req.params.teamId);
+      if (!team) {
+        return res.status(404).json({ error: "Team not found" });
+      }
+      res.json(team);
+    } catch (error) {
+      console.error("Get team error:", error);
+      res.status(500).json({ error: "Failed to fetch team" });
+    }
+  });
+
+  app.post("/api/teams/:teamId/join", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.userId!;
+      const member = await storage.joinTeam(req.params.teamId, userId);
+      res.json(member);
+    } catch (error) {
+      console.error("Join team error:", error);
+      res.status(500).json({ error: "Failed to join team" });
+    }
+  });
+
+  app.delete("/api/teams/:teamId/leave", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.userId!;
+      await storage.leaveTeam(req.params.teamId, userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Leave team error:", error);
+      res.status(500).json({ error: "Failed to leave team" });
+    }
+  });
+
+  app.get("/api/teams/:teamId/members", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const members = await storage.getTeamMembers(req.params.teamId);
+      res.json(members);
+    } catch (error) {
+      console.error("Get team members error:", error);
+      res.status(500).json({ error: "Failed to fetch team members" });
+    }
+  });
+
+  app.get("/api/teams/:teamId/challenges", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const challenges = await storage.getTeamChallenges(req.params.teamId);
+      res.json(challenges);
+    } catch (error) {
+      console.error("Get team challenges error:", error);
+      res.status(500).json({ error: "Failed to fetch team challenges" });
+    }
+  });
+
+  app.post("/api/teams/:teamId/challenges", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { title, description, goal, startDate, endDate } = req.body;
+      const challenge = await storage.createTeamChallenge({
+        teamId: req.params.teamId,
+        title,
+        description,
+        goal,
+        startDate,
+        endDate
+      });
+      res.json(challenge);
+    } catch (error) {
+      console.error("Create team challenge error:", error);
+      res.status(500).json({ error: "Failed to create team challenge" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

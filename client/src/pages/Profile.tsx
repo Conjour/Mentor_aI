@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { RewardBadge } from "@/components/RewardBadge";
 import { ProgressChart } from "@/components/ProgressChart";
+import { PrivateData } from "@/components/PrivateData";
 import { Flame, Trophy, Target, Star, LogOut, Edit, X, Download, Trash2, AlertTriangle, Fingerprint } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -625,19 +626,27 @@ export default function Profile() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <p className="text-sm text-muted-foreground mb-1">Current Weight</p>
-              <p className="font-mono font-semibold text-xl">{healthMetrics.weight} lbs</p>
+              <p className="font-mono font-semibold text-xl">
+                <PrivateData>{healthMetrics.weight} lbs</PrivateData>
+              </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground mb-1">Goal Weight</p>
-              <p className="font-mono font-semibold text-xl">{healthMetrics.goalWeight || 'Not set'} lbs</p>
+              <p className="font-mono font-semibold text-xl">
+                <PrivateData>{healthMetrics.goalWeight || 'Not set'} lbs</PrivateData>
+              </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground mb-1">Daily Calorie Goal</p>
-              <p className="font-mono font-semibold text-xl">{healthMetrics.dailyCalorieGoal || 2000}</p>
+              <p className="font-mono font-semibold text-xl">
+                <PrivateData>{healthMetrics.dailyCalorieGoal || 2000}</PrivateData>
+              </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground mb-1">Protein Target</p>
-              <p className="font-mono font-semibold text-xl">{healthMetrics.proteinTarget || 150}g</p>
+              <p className="font-mono font-semibold text-xl">
+                <PrivateData>{healthMetrics.proteinTarget || 150}g</PrivateData>
+              </p>
             </div>
           </div>
         ) : (

@@ -37,6 +37,9 @@ export const userPreferences = pgTable("user_preferences", {
   showAnimations: boolean("show_animations").default(true),
   compactMode: boolean("compact_mode").default(false),
   
+  // Privacy
+  privacyMode: boolean("privacy_mode").default(false),
+  
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 

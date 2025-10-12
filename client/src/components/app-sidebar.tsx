@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
@@ -50,6 +50,12 @@ const executionTools = [
   { title: "Crypto Markets", url: "/markets", icon: TrendingUp },
 ];
 
+const socialTools = [
+  { title: "Leaderboards", url: "/leaderboards", icon: TrendingUp },
+  { title: "Accountability Partners", url: "/accountability", icon: Users },
+  { title: "Teams", url: "/teams", icon: Users2 },
+];
+
 export function AppSidebar() {
   const [location] = useLocation();
   const { user } = useAuth();
@@ -81,7 +87,10 @@ export function AppSidebar() {
     'Drug Library': 'Pill',
     'Steroids & PEDs Info': 'AlertTriangle',
     'Weekly Reflection': 'Calendar',
-    'Profile': 'User'
+    'Profile': 'User',
+    'Leaderboards': 'TrendingUp',
+    'Accountability Partners': 'Users',
+    'Teams': 'Users2'
   };
 
   const handleToolClick = (title: string, url: string, category: 'main' | 'tools') => {
@@ -171,6 +180,28 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {executionTools.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild isActive={location === item.url}>
+                    <Link 
+                      href={item.url}
+                      onClick={() => handleToolClick(item.title, item.url, 'tools')}
+                      data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Social</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {socialTools.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={location === item.url}>
                     <Link 

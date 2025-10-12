@@ -44,6 +44,7 @@ export default function Settings() {
     largeClickTargets: false,
     showAnimations: true,
     compactMode: false,
+    privacyMode: false,
   });
 
   useEffect(() => {
@@ -62,6 +63,7 @@ export default function Settings() {
         largeClickTargets: preferences.largeClickTargets || false,
         showAnimations: preferences.showAnimations ?? true,
         compactMode: preferences.compactMode || false,
+        privacyMode: preferences.privacyMode || false,
       });
     }
   }, [preferences]);
@@ -103,6 +105,7 @@ export default function Settings() {
       largeClickTargets: false,
       showAnimations: true,
       compactMode: false,
+      privacyMode: false,
     });
   };
 
@@ -379,6 +382,19 @@ export default function Settings() {
                   checked={formData.showAnimations}
                   onCheckedChange={(checked) => setFormData({ ...formData, showAnimations: checked })}
                   data-testid="switch-show-animations"
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="privacy-mode">Privacy Mode</Label>
+                  <p className="text-sm text-muted-foreground">Blur sensitive health data for privacy</p>
+                </div>
+                <Switch
+                  id="privacy-mode"
+                  checked={formData.privacyMode}
+                  onCheckedChange={(checked) => setFormData({ ...formData, privacyMode: checked })}
+                  data-testid="switch-privacy-mode"
                 />
               </div>
             </CardContent>

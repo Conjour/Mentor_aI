@@ -5,6 +5,7 @@ import {
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
   notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
   userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems, drugLibrary,
+  teams, teamMembers, teamChallenges, accountabilityPairs,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
@@ -27,9 +28,11 @@ import {
   type PantryItem, type InsertPantryItem,
   type FridgeItem, type InsertFridgeItem,
   type GroceryListItem, type InsertGroceryListItem,
-  type DrugLibrary
+  type DrugLibrary,
+  type Team, type InsertTeam, type TeamMember, type InsertTeamMember,
+  type TeamChallenge, type InsertTeamChallenge, type AccountabilityPair, type InsertAccountabilityPair
 } from "@shared/schema";
-import { eq, and, desc, sql, gte, lte } from "drizzle-orm";
+import { eq, and, desc, sql, gte, lte, or } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {
@@ -206,6 +209,30 @@ export interface IStorage {
   getAllDrugs(): Promise<DrugLibrary[]>;
   getDrugsByType(drugType: string): Promise<DrugLibrary[]>;
   getDrugById(id: string): Promise<DrugLibrary | undefined>;
+
+  // Leaderboards
+  getLeaderboard(category: 'steps' | 'workouts' | 'habits' | 'challenges', period: 'weekly' | 'monthly' | 'all-time'): Promise<Array<{ rank: number; userId: string; username: string; score: number; period: string }>>;
+
+  // Accountability Partners
+  getAccountabilityPairs(userId: string): Promise<any[]>;
+  createAccountabilityPairRequest(user1Id: string, user2Id: string): Promise<any>;
+  acceptAccountabilityPair(pairId: string, userId: string): Promise<any>;
+  rejectAccountabilityPair(pairId: string): Promise<void>;
+  getPartnerProgress(partnerId: string, userId: string): Promise<any>;
+  getAllUsers(excludeUserId: string): Promise<User[]>;
+
+  // Teams
+  getAllTeams(): Promise<any[]>;
+  getTeam(teamId: string): Promise<any | undefined>;
+  createTeam(data: any): Promise<any>;
+  joinTeam(teamId: string, userId: string): Promise<any>;
+  leaveTeam(teamId: string, userId: string): Promise<void>;
+  getTeamMembers(teamId: string): Promise<any[]>;
+  
+  // Team Challenges
+  createTeamChallenge(data: any): Promise<any>;
+  getTeamChallenges(teamId: string): Promise<any[]>;
+  updateTeamChallengeProgress(challengeId: string, progress: any): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1160,6 +1187,276 @@ export class DatabaseStorage implements IStorage {
   async getDrugById(id: string): Promise<DrugLibrary | undefined> {
     const [drug] = await db.select().from(drugLibrary).where(eq(drugLibrary.id, id));
     return drug;
+  }
+
+  // Leaderboards
+  async getLeaderboard(
+    category: 'steps' | 'workouts' | 'habits' | 'challenges',
+    period: 'weekly' | 'monthly' | 'all-time'
+  ): Promise<Array<{ rank: number; userId: string; username: string; score: number; period: string }>> {
+    const now = new Date();
+    const periodDays = period === 'weekly' ? 7 : period === 'monthly' ? 30 : 0;
+    const startDate = periodDays > 0 
+      ? new Date(now.getTime() - periodDays * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      : null;
+
+    let results: any[] = [];
+
+    if (category === 'steps') {
+      const query = db
+        .select({
+          userId: users.id,
+          username: users.username,
+          score: sql<number>`COALESCE(SUM(${stepsLogs.steps}), 0)`.as('score')
+        })
+        .from(users)
+        .leftJoin(stepsLogs, eq(stepsLogs.userId, users.id))
+        .$dynamic();
+
+      if (startDate) {
+        results = await query.where(gte(stepsLogs.date, startDate)).groupBy(users.id, users.username).orderBy(desc(sql`score`));
+      } else {
+        results = await query.groupBy(users.id, users.username).orderBy(desc(sql`score`));
+      }
+    } else if (category === 'workouts') {
+      const query = db
+        .select({
+          userId: users.id,
+          username: users.username,
+          score: sql<number>`COUNT(DISTINCT ${tasks.workoutPlanId})`.as('score')
+        })
+        .from(users)
+        .leftJoin(tasks, and(eq(tasks.userId, users.id), eq(tasks.completed, true)))
+        .$dynamic();
+
+      if (startDate) {
+        results = await query.where(gte(tasks.date, startDate)).groupBy(users.id, users.username).orderBy(desc(sql`score`));
+      } else {
+        results = await query.groupBy(users.id, users.username).orderBy(desc(sql`score`));
+      }
+    } else if (category === 'habits') {
+      const query = db
+        .select({
+          userId: users.id,
+          username: users.username,
+          score: sql<number>`COUNT(${habitLogs.id})`.as('score')
+        })
+        .from(users)
+        .leftJoin(habitLogs, eq(habitLogs.userId, users.id))
+        .$dynamic();
+
+      if (startDate) {
+        results = await query.where(gte(habitLogs.date, startDate)).groupBy(users.id, users.username).orderBy(desc(sql`score`));
+      } else {
+        results = await query.groupBy(users.id, users.username).orderBy(desc(sql`score`));
+      }
+    } else if (category === 'challenges') {
+      const query = db
+        .select({
+          userId: users.id,
+          username: users.username,
+          score: sql<number>`COUNT(${challenges.id})`.as('score')
+        })
+        .from(users)
+        .leftJoin(challenges, and(eq(challenges.userId, users.id), eq(challenges.completed, true)))
+        .$dynamic();
+
+      if (startDate) {
+        results = await query.where(gte(challenges.completedAt, startDate)).groupBy(users.id, users.username).orderBy(desc(sql`score`));
+      } else {
+        results = await query.groupBy(users.id, users.username).orderBy(desc(sql`score`));
+      }
+    }
+
+    return results.map((r, index) => ({
+      rank: index + 1,
+      userId: r.userId,
+      username: r.username,
+      score: Number(r.score || 0),
+      period
+    }));
+  }
+
+  // Accountability Partners
+  async getAccountabilityPairs(userId: string): Promise<any[]> {
+    const pairs = await db
+      .select()
+      .from(accountabilityPairs)
+      .where(
+        and(
+          or(eq(accountabilityPairs.user1Id, userId), eq(accountabilityPairs.user2Id, userId)),
+          eq(accountabilityPairs.status, 'active')
+        )
+      );
+
+    const pairsWithUsers = await Promise.all(
+      pairs.map(async (pair) => {
+        const partnerId = pair.user1Id === userId ? pair.user2Id : pair.user1Id;
+        const [partner] = await db.select().from(users).where(eq(users.id, partnerId));
+        return {
+          ...pair,
+          partner: { id: partner.id, username: partner.username }
+        };
+      })
+    );
+
+    return pairsWithUsers;
+  }
+
+  async createAccountabilityPairRequest(user1Id: string, user2Id: string): Promise<any> {
+    const [pair] = await db
+      .insert(accountabilityPairs)
+      .values({ user1Id, user2Id, status: 'pending' })
+      .returning();
+    return pair;
+  }
+
+  async acceptAccountabilityPair(pairId: string, userId: string): Promise<any> {
+    const [updated] = await db
+      .update(accountabilityPairs)
+      .set({ status: 'active' })
+      .where(eq(accountabilityPairs.id, pairId))
+      .returning();
+    return updated;
+  }
+
+  async rejectAccountabilityPair(pairId: string): Promise<void> {
+    await db.delete(accountabilityPairs).where(eq(accountabilityPairs.id, pairId));
+  }
+
+  async getPartnerProgress(partnerId: string, userId: string): Promise<any> {
+    const today = new Date().toISOString().split('T')[0];
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
+    const [stats] = await db.select().from(userStats).where(eq(userStats.userId, partnerId));
+    const recentSteps = await db
+      .select()
+      .from(stepsLogs)
+      .where(and(eq(stepsLogs.userId, partnerId), gte(stepsLogs.date, sevenDaysAgo)));
+    const recentHabits = await db
+      .select()
+      .from(habitLogs)
+      .where(and(eq(habitLogs.userId, partnerId), gte(habitLogs.date, sevenDaysAgo)));
+    const recentChallenges = await db
+      .select()
+      .from(challenges)
+      .where(and(eq(challenges.userId, partnerId), eq(challenges.completed, true), gte(challenges.date, sevenDaysAgo)));
+
+    return {
+      stats,
+      recentSteps: recentSteps.reduce((sum, log) => sum + log.steps, 0),
+      recentHabits: recentHabits.length,
+      recentChallenges: recentChallenges.length
+    };
+  }
+
+  async getAllUsers(excludeUserId: string): Promise<User[]> {
+    return db
+      .select({ id: users.id, username: users.username, createdAt: users.createdAt, password: users.password })
+      .from(users)
+      .where(sql`${users.id} != ${excludeUserId}`);
+  }
+
+  // Teams
+  async getAllTeams(): Promise<any[]> {
+    const allTeams = await db
+      .select()
+      .from(teams)
+      .where(eq(teams.isPrivate, false))
+      .orderBy(desc(teams.createdAt));
+
+    const teamsWithCounts = await Promise.all(
+      allTeams.map(async (team) => {
+        const memberCount = await db
+          .select({ count: sql<number>`count(*)` })
+          .from(teamMembers)
+          .where(eq(teamMembers.teamId, team.id));
+        return {
+          ...team,
+          memberCount: Number(memberCount[0]?.count || 0)
+        };
+      })
+    );
+
+    return teamsWithCounts;
+  }
+
+  async getTeam(teamId: string): Promise<any | undefined> {
+    const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
+    if (!team) return undefined;
+
+    const memberCount = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(teamMembers)
+      .where(eq(teamMembers.teamId, teamId));
+
+    return {
+      ...team,
+      memberCount: Number(memberCount[0]?.count || 0)
+    };
+  }
+
+  async createTeam(data: InsertTeam): Promise<Team> {
+    const [team] = await db.insert(teams).values(data).returning();
+    await db.insert(teamMembers).values({
+      teamId: team.id,
+      userId: data.createdBy,
+      role: 'admin'
+    });
+    return team;
+  }
+
+  async joinTeam(teamId: string, userId: string): Promise<TeamMember> {
+    const [member] = await db
+      .insert(teamMembers)
+      .values({ teamId, userId, role: 'member' })
+      .returning();
+    return member;
+  }
+
+  async leaveTeam(teamId: string, userId: string): Promise<void> {
+    await db
+      .delete(teamMembers)
+      .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)));
+  }
+
+  async getTeamMembers(teamId: string): Promise<any[]> {
+    const members = await db
+      .select({
+        id: teamMembers.id,
+        teamId: teamMembers.teamId,
+        userId: teamMembers.userId,
+        role: teamMembers.role,
+        joinedAt: teamMembers.joinedAt,
+        username: users.username
+      })
+      .from(teamMembers)
+      .innerJoin(users, eq(users.id, teamMembers.userId))
+      .where(eq(teamMembers.teamId, teamId));
+
+    return members;
+  }
+
+  async createTeamChallenge(data: InsertTeamChallenge): Promise<TeamChallenge> {
+    const [challenge] = await db.insert(teamChallenges).values(data).returning();
+    return challenge;
+  }
+
+  async getTeamChallenges(teamId: string): Promise<TeamChallenge[]> {
+    return db
+      .select()
+      .from(teamChallenges)
+      .where(eq(teamChallenges.teamId, teamId))
+      .orderBy(desc(teamChallenges.createdAt));
+  }
+
+  async updateTeamChallengeProgress(challengeId: string, progress: any): Promise<TeamChallenge> {
+    const [updated] = await db
+      .update(teamChallenges)
+      .set({ status: progress.status })
+      .where(eq(teamChallenges.id, challengeId))
+      .returning();
+    return updated;
   }
 }
 
