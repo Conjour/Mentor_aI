@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertPersonalExperimentSchema, insertExperimentLogSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -2651,6 +2651,376 @@ Provide helpful, specific advice based on the user's profile and current food in
     } catch (error) {
       console.error("Delete experiment log error:", error);
       res.status(500).json({ error: "Failed to delete experiment log" });
+    }
+  });
+
+  // Recipe Builder Routes
+  app.get("/api/users/:userId/recipes", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const recipes = await storage.getRecipes(req.params.userId);
+      res.json(recipes);
+    } catch (error) {
+      console.error("Get recipes error:", error);
+      res.status(500).json({ error: "Failed to fetch recipes" });
+    }
+  });
+
+  app.get("/api/recipes/community", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const recipes = await storage.getCommunityRecipes();
+      res.json(recipes);
+    } catch (error) {
+      console.error("Get community recipes error:", error);
+      res.status(500).json({ error: "Failed to fetch community recipes" });
+    }
+  });
+
+  app.get("/api/users/:userId/recipes/:recipeId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const recipe = await storage.getRecipe(req.params.recipeId, req.params.userId);
+      if (!recipe) {
+        return res.status(404).json({ error: "Recipe not found" });
+      }
+      const [ingredients, instructions] = await Promise.all([
+        storage.getRecipeIngredients(req.params.recipeId),
+        storage.getRecipeInstructions(req.params.recipeId)
+      ]);
+      res.json({ ...recipe, ingredients, instructions });
+    } catch (error) {
+      console.error("Get recipe error:", error);
+      res.status(500).json({ error: "Failed to fetch recipe" });
+    }
+  });
+
+  app.post("/api/users/:userId/recipes", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { ingredients, instructions, ...recipeData } = req.body;
+      
+      const validatedRecipe = insertRecipeSchema.parse({
+        ...recipeData,
+        userId: req.params.userId
+      });
+      
+      const recipe = await storage.createRecipe(validatedRecipe);
+      
+      if (ingredients && Array.isArray(ingredients)) {
+        const validatedIngredients = ingredients.map((ing: any, index: number) => 
+          insertRecipeIngredientSchema.parse({
+            ...ing,
+            recipeId: recipe.id,
+            orderIndex: index
+          })
+        );
+        
+        await Promise.all(
+          validatedIngredients.map(ing => storage.createRecipeIngredient(ing))
+        );
+      }
+      
+      if (instructions && Array.isArray(instructions)) {
+        const validatedInstructions = instructions.map((inst: any) =>
+          insertRecipeInstructionSchema.parse({
+            recipeId: recipe.id,
+            stepNumber: inst.stepNumber,
+            instruction: inst.instruction
+          })
+        );
+        
+        await Promise.all(
+          validatedInstructions.map(inst => storage.createRecipeInstruction(inst))
+        );
+      }
+      
+      res.json(recipe);
+    } catch (error) {
+      console.error("Create recipe error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create recipe" });
+    }
+  });
+
+  app.put("/api/users/:userId/recipes/:recipeId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const recipe = await storage.updateRecipe(req.params.recipeId, req.params.userId, req.body);
+      res.json(recipe);
+    } catch (error) {
+      console.error("Update recipe error:", error);
+      res.status(500).json({ error: "Failed to update recipe" });
+    }
+  });
+
+  app.delete("/api/users/:userId/recipes/:recipeId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      await storage.deleteRecipe(req.params.recipeId, req.params.userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete recipe error:", error);
+      res.status(500).json({ error: "Failed to delete recipe" });
+    }
+  });
+
+  app.post("/api/recipes/:recipeId/verify", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const verificationSchema = z.object({
+        status: z.enum(['pending', 'verified', 'rejected']),
+        notes: z.string().optional(),
+        totalCalories: z.number().optional(),
+        totalProtein: z.number().optional(),
+        totalCarbs: z.number().optional(),
+        totalFat: z.number().optional()
+      });
+
+      const { status, notes, totalCalories, totalProtein, totalCarbs, totalFat } = verificationSchema.parse(req.body);
+      
+      // AI Verification with OpenAI
+      if (status === 'verified') {
+        const apiKey = process.env.OPENAI_API_KEY;
+        if (apiKey) {
+          const openai = new OpenAI({ apiKey });
+          
+          const recipe = await storage.getRecipe(req.params.recipeId, req.userId!);
+          if (recipe) {
+            const ingredients = await storage.getRecipeIngredients(req.params.recipeId);
+            
+            const prompt = `Verify the macro calculations for this recipe:
+Recipe: ${recipe.title}
+Servings: ${recipe.servings}
+Ingredients: ${ingredients.map(ing => `${ing.amount} ${ing.unit} ${ing.name}`).join(', ')}
+
+Provided macros:
+- Calories: ${totalCalories || 0}
+- Protein: ${totalProtein || 0}g
+- Carbs: ${totalCarbs || 0}g
+- Fat: ${totalFat || 0}g
+
+Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or 'REJECTED' with explanation if incorrect.`;
+
+            const completion = await openai.chat.completions.create({
+              model: "gpt-4o-mini",
+              messages: [
+                { role: "system", content: "You are a nutrition expert that verifies recipe macro calculations." },
+                { role: "user", content: prompt }
+              ],
+              max_tokens: 200
+            });
+
+            const aiResponse = completion.choices[0]?.message?.content || '';
+            const aiVerified = aiResponse.toUpperCase().includes('VERIFIED');
+            
+            const finalStatus = aiVerified ? 'verified' : 'rejected';
+            const finalNotes = aiVerified ? (notes || 'AI verified macro calculations') : aiResponse;
+            
+            const verifiedRecipe = await storage.verifyRecipe(req.params.recipeId, finalStatus, finalNotes);
+            
+            if (finalStatus === 'verified' && totalCalories) {
+              await storage.updateRecipe(req.params.recipeId, verifiedRecipe.userId, {
+                totalCalories,
+                totalProtein,
+                totalCarbs,
+                totalFat
+              });
+            }
+            
+            return res.json(verifiedRecipe);
+          }
+        }
+      }
+      
+      const recipe = await storage.verifyRecipe(req.params.recipeId, status, notes);
+      
+      if (status === 'verified' && totalCalories) {
+        await storage.updateRecipe(req.params.recipeId, recipe.userId, {
+          totalCalories,
+          totalProtein,
+          totalCarbs,
+          totalFat
+        });
+      }
+      
+      res.json(recipe);
+    } catch (error) {
+      console.error("Verify recipe error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to verify recipe" });
+    }
+  });
+
+  // Running Circuit Tracker Routes
+  app.get("/api/users/:userId/running-circuits", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const circuits = await storage.getRunningCircuits(req.params.userId);
+      res.json(circuits);
+    } catch (error) {
+      console.error("Get running circuits error:", error);
+      res.status(500).json({ error: "Failed to fetch running circuits" });
+    }
+  });
+
+  app.get("/api/users/:userId/running-circuits/:circuitId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const circuit = await storage.getRunningCircuit(req.params.circuitId, req.params.userId);
+      if (!circuit) {
+        return res.status(404).json({ error: "Circuit not found" });
+      }
+      const logs = await storage.getRunningCircuitLogs(req.params.circuitId);
+      res.json({ ...circuit, logs });
+    } catch (error) {
+      console.error("Get running circuit error:", error);
+      res.status(500).json({ error: "Failed to fetch running circuit" });
+    }
+  });
+
+  app.post("/api/users/:userId/running-circuits", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const validatedData = insertRunningCircuitSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const circuit = await storage.createRunningCircuit(validatedData);
+      res.json(circuit);
+    } catch (error) {
+      console.error("Create running circuit error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create running circuit" });
+    }
+  });
+
+  app.put("/api/users/:userId/running-circuits/:circuitId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const circuit = await storage.updateRunningCircuit(req.params.circuitId, req.params.userId, req.body);
+      res.json(circuit);
+    } catch (error) {
+      console.error("Update running circuit error:", error);
+      res.status(500).json({ error: "Failed to update running circuit" });
+    }
+  });
+
+  app.delete("/api/users/:userId/running-circuits/:circuitId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      await storage.deleteRunningCircuit(req.params.circuitId, req.params.userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete running circuit error:", error);
+      res.status(500).json({ error: "Failed to delete running circuit" });
+    }
+  });
+
+  app.post("/api/running-circuits/:circuitId/logs", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const validatedData = insertRunningCircuitLogSchema.parse({
+        ...req.body,
+        circuitId: req.params.circuitId,
+        userId: req.userId!
+      });
+      const log = await storage.createRunningCircuitLog(validatedData);
+      res.json(log);
+    } catch (error) {
+      console.error("Create running circuit log error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create running circuit log" });
+    }
+  });
+
+  // Trail Discovery Routes
+  app.get("/api/trails", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { search, difficulty } = req.query;
+      const trails = await storage.getTrails(search as string, difficulty as string);
+      res.json(trails);
+    } catch (error) {
+      console.error("Get trails error:", error);
+      res.status(500).json({ error: "Failed to fetch trails" });
+    }
+  });
+
+  app.get("/api/trails/:trailId", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const trail = await storage.getTrail(req.params.trailId);
+      if (!trail) {
+        return res.status(404).json({ error: "Trail not found" });
+      }
+      res.json(trail);
+    } catch (error) {
+      console.error("Get trail error:", error);
+      res.status(500).json({ error: "Failed to fetch trail" });
+    }
+  });
+
+  app.get("/api/trails/nps/search", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { q } = req.query;
+      if (!q) {
+        return res.status(400).json({ error: "Search query required" });
+      }
+
+      const response = await fetch(
+        `https://developer.nps.gov/api/v1/parks?q=${encodeURIComponent(q as string)}&limit=20&api_key=DEMO_KEY`
+      );
+
+      if (!response.ok) {
+        throw new Error(`NPS API error: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      res.json(data.data || []);
+    } catch (error) {
+      console.error("NPS search error:", error);
+      res.status(500).json({ error: "Failed to search trails" });
+    }
+  });
+
+  app.get("/api/users/:userId/saved-trails", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const savedTrails = await storage.getSavedTrails(req.params.userId);
+      res.json(savedTrails);
+    } catch (error) {
+      console.error("Get saved trails error:", error);
+      res.status(500).json({ error: "Failed to fetch saved trails" });
+    }
+  });
+
+  app.post("/api/users/:userId/saved-trails", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const validatedData = insertSavedTrailSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const savedTrail = await storage.saveTrail(validatedData);
+      res.json(savedTrail);
+    } catch (error) {
+      console.error("Save trail error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to save trail" });
+    }
+  });
+
+  app.put("/api/users/:userId/saved-trails/:savedTrailId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const savedTrail = await storage.updateSavedTrail(req.params.savedTrailId, req.params.userId, req.body);
+      res.json(savedTrail);
+    } catch (error) {
+      console.error("Update saved trail error:", error);
+      res.status(500).json({ error: "Failed to update saved trail" });
+    }
+  });
+
+  app.delete("/api/users/:userId/saved-trails/:savedTrailId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      await storage.removeSavedTrail(req.params.savedTrailId, req.params.userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete saved trail error:", error);
+      res.status(500).json({ error: "Failed to delete saved trail" });
     }
   });
 

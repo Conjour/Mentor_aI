@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
@@ -49,6 +49,12 @@ const executionTools = [
   { title: "Mood Insights", url: "/mood-insights", icon: SmilePlus },
   { title: "N-of-1 Experiments", url: "/experiments", icon: Beaker },
   { title: "Crypto Markets", url: "/markets", icon: TrendingUp },
+];
+
+const activitiesTools = [
+  { title: "Recipe Builder", url: "/recipe-builder", icon: ChefHat },
+  { title: "Running Circuits", url: "/running-circuits", icon: Activity },
+  { title: "Trail Discovery", url: "/trails", icon: Mountain },
 ];
 
 const socialTools = [
@@ -92,7 +98,10 @@ export function AppSidebar() {
     'Profile': 'User',
     'Leaderboards': 'TrendingUp',
     'Accountability Partners': 'Users',
-    'Teams': 'Users2'
+    'Teams': 'Users2',
+    'Recipe Builder': 'ChefHat',
+    'Running Circuits': 'Activity',
+    'Trail Discovery': 'Mountain'
   };
 
   const handleToolClick = (title: string, url: string, category: 'main' | 'tools') => {
@@ -182,6 +191,28 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {executionTools.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild isActive={location === item.url}>
+                    <Link 
+                      href={item.url}
+                      onClick={() => handleToolClick(item.title, item.url, 'tools')}
+                      data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Activities</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {activitiesTools.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={location === item.url}>
                     <Link 

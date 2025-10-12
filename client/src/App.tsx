@@ -42,6 +42,9 @@ import Leaderboards from "@/pages/Leaderboards";
 import AccountabilityPartners from "@/pages/AccountabilityPartners";
 import Teams from "@/pages/Teams";
 import PersonalExperiments from "@/pages/PersonalExperiments";
+import RecipeBuilder from "@/pages/RecipeBuilder";
+import RunningCircuits from "@/pages/RunningCircuits";
+import TrailDiscovery from "@/pages/TrailDiscovery";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
@@ -155,6 +158,15 @@ function Router() {
       </Route>
       <Route path="/experiments">
         <ProtectedRouteWrapper component={PersonalExperiments} />
+      </Route>
+      <Route path="/recipe-builder">
+        <ProtectedRouteWrapper component={RecipeBuilder} />
+      </Route>
+      <Route path="/running-circuits">
+        <ProtectedRouteWrapper component={RunningCircuits} />
+      </Route>
+      <Route path="/trails">
+        <ProtectedRouteWrapper component={TrailDiscovery} />
       </Route>
       <Route path="/settings">
         <ProtectedRouteWrapper component={Settings} />

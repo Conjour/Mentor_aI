@@ -6,6 +6,7 @@ import {
   notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
   userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems, drugLibrary,
   teams, teamMembers, teamChallenges, accountabilityPairs, personalExperiments, experimentLogs,
+  recipes, recipeIngredients, recipeInstructions, runningCircuits, runningCircuitLogs, trails, savedTrails,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
@@ -31,7 +32,11 @@ import {
   type DrugLibrary,
   type Team, type InsertTeam, type TeamMember, type InsertTeamMember,
   type TeamChallenge, type InsertTeamChallenge, type AccountabilityPair, type InsertAccountabilityPair,
-  type PersonalExperiment, type InsertPersonalExperiment, type ExperimentLog, type InsertExperimentLog
+  type PersonalExperiment, type InsertPersonalExperiment, type ExperimentLog, type InsertExperimentLog,
+  type Recipe, type InsertRecipe, type RecipeIngredient, type InsertRecipeIngredient,
+  type RecipeInstruction, type InsertRecipeInstruction,
+  type RunningCircuit, type InsertRunningCircuit, type RunningCircuitLog, type InsertRunningCircuitLog,
+  type Trail, type InsertTrail, type SavedTrail, type InsertSavedTrail
 } from "@shared/schema";
 import { eq, and, desc, sql, gte, lte, or } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -246,6 +251,37 @@ export interface IStorage {
   getExperimentLogs(experimentId: string): Promise<ExperimentLog[]>;
   createExperimentLog(log: InsertExperimentLog): Promise<ExperimentLog>;
   deleteExperimentLog(id: string, experimentId: string): Promise<void>;
+
+  // Recipe Builder
+  getRecipes(userId: string): Promise<Recipe[]>;
+  getRecipe(id: string, userId: string): Promise<Recipe | undefined>;
+  getCommunityRecipes(): Promise<Recipe[]>;
+  createRecipe(recipe: InsertRecipe): Promise<Recipe>;
+  updateRecipe(id: string, userId: string, data: Partial<InsertRecipe>): Promise<Recipe>;
+  deleteRecipe(id: string, userId: string): Promise<void>;
+  createRecipeIngredient(ingredient: InsertRecipeIngredient): Promise<RecipeIngredient>;
+  getRecipeIngredients(recipeId: string): Promise<RecipeIngredient[]>;
+  createRecipeInstruction(instruction: InsertRecipeInstruction): Promise<RecipeInstruction>;
+  getRecipeInstructions(recipeId: string): Promise<RecipeInstruction[]>;
+  verifyRecipe(id: string, status: string, notes?: string): Promise<Recipe>;
+
+  // Running Circuit Tracker
+  getRunningCircuits(userId: string): Promise<RunningCircuit[]>;
+  getRunningCircuit(id: string, userId: string): Promise<RunningCircuit | undefined>;
+  createRunningCircuit(circuit: InsertRunningCircuit): Promise<RunningCircuit>;
+  updateRunningCircuit(id: string, userId: string, data: Partial<InsertRunningCircuit>): Promise<RunningCircuit>;
+  deleteRunningCircuit(id: string, userId: string): Promise<void>;
+  getRunningCircuitLogs(circuitId: string): Promise<RunningCircuitLog[]>;
+  createRunningCircuitLog(log: InsertRunningCircuitLog): Promise<RunningCircuitLog>;
+  
+  // Trail Discovery
+  getTrails(search?: string, difficulty?: string): Promise<Trail[]>;
+  getTrail(id: string): Promise<Trail | undefined>;
+  createTrail(trail: InsertTrail): Promise<Trail>;
+  getSavedTrails(userId: string): Promise<SavedTrail[]>;
+  saveTrail(savedTrail: InsertSavedTrail): Promise<SavedTrail>;
+  removeSavedTrail(id: string, userId: string): Promise<void>;
+  updateSavedTrail(id: string, userId: string, data: Partial<InsertSavedTrail>): Promise<SavedTrail>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1275,7 +1311,7 @@ export class DatabaseStorage implements IStorage {
         .$dynamic();
 
       if (startDate) {
-        results = await query.where(gte(challenges.completedAt, startDate)).groupBy(users.id, users.username).orderBy(desc(sql`score`));
+        results = await query.where(sql`${challenges.completedAt} >= ${startDate}`).groupBy(users.id, users.username).orderBy(desc(sql`score`));
       } else {
         results = await query.groupBy(users.id, users.username).orderBy(desc(sql`score`));
       }
@@ -1518,6 +1554,167 @@ export class DatabaseStorage implements IStorage {
   async deleteExperimentLog(id: string, experimentId: string): Promise<void> {
     await db.delete(experimentLogs)
       .where(and(eq(experimentLogs.id, id), eq(experimentLogs.experimentId, experimentId)));
+  }
+
+  // Recipe Builder
+  async getRecipes(userId: string): Promise<Recipe[]> {
+    return db.select().from(recipes)
+      .where(eq(recipes.userId, userId))
+      .orderBy(desc(recipes.createdAt));
+  }
+
+  async getRecipe(id: string, userId: string): Promise<Recipe | undefined> {
+    const [recipe] = await db.select().from(recipes)
+      .where(and(eq(recipes.id, id), eq(recipes.userId, userId)));
+    return recipe;
+  }
+
+  async getCommunityRecipes(): Promise<Recipe[]> {
+    return db.select().from(recipes)
+      .where(and(eq(recipes.isPublic, true), eq(recipes.verificationStatus, 'verified')))
+      .orderBy(desc(recipes.createdAt));
+  }
+
+  async createRecipe(recipe: InsertRecipe): Promise<Recipe> {
+    const [created] = await db.insert(recipes).values(recipe).returning();
+    return created;
+  }
+
+  async updateRecipe(id: string, userId: string, data: Partial<InsertRecipe>): Promise<Recipe> {
+    const [updated] = await db.update(recipes)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(eq(recipes.id, id), eq(recipes.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteRecipe(id: string, userId: string): Promise<void> {
+    await db.delete(recipes)
+      .where(and(eq(recipes.id, id), eq(recipes.userId, userId)));
+  }
+
+  async createRecipeIngredient(ingredient: InsertRecipeIngredient): Promise<RecipeIngredient> {
+    const [created] = await db.insert(recipeIngredients).values(ingredient).returning();
+    return created;
+  }
+
+  async getRecipeIngredients(recipeId: string): Promise<RecipeIngredient[]> {
+    return db.select().from(recipeIngredients)
+      .where(eq(recipeIngredients.recipeId, recipeId))
+      .orderBy(recipeIngredients.orderIndex);
+  }
+
+  async createRecipeInstruction(instruction: InsertRecipeInstruction): Promise<RecipeInstruction> {
+    const [created] = await db.insert(recipeInstructions).values(instruction).returning();
+    return created;
+  }
+
+  async getRecipeInstructions(recipeId: string): Promise<RecipeInstruction[]> {
+    return db.select().from(recipeInstructions)
+      .where(eq(recipeInstructions.recipeId, recipeId))
+      .orderBy(recipeInstructions.stepNumber);
+  }
+
+  async verifyRecipe(id: string, status: string, notes?: string): Promise<Recipe> {
+    const [updated] = await db.update(recipes)
+      .set({ verificationStatus: status, verificationNotes: notes, updatedAt: new Date() })
+      .where(eq(recipes.id, id))
+      .returning();
+    return updated;
+  }
+
+  // Running Circuit Tracker
+  async getRunningCircuits(userId: string): Promise<RunningCircuit[]> {
+    return db.select().from(runningCircuits)
+      .where(eq(runningCircuits.userId, userId))
+      .orderBy(desc(runningCircuits.createdAt));
+  }
+
+  async getRunningCircuit(id: string, userId: string): Promise<RunningCircuit | undefined> {
+    const [circuit] = await db.select().from(runningCircuits)
+      .where(and(eq(runningCircuits.id, id), eq(runningCircuits.userId, userId)));
+    return circuit;
+  }
+
+  async createRunningCircuit(circuit: InsertRunningCircuit): Promise<RunningCircuit> {
+    const [created] = await db.insert(runningCircuits).values(circuit).returning();
+    return created;
+  }
+
+  async updateRunningCircuit(id: string, userId: string, data: Partial<InsertRunningCircuit>): Promise<RunningCircuit> {
+    const [updated] = await db.update(runningCircuits)
+      .set(data)
+      .where(and(eq(runningCircuits.id, id), eq(runningCircuits.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteRunningCircuit(id: string, userId: string): Promise<void> {
+    await db.delete(runningCircuits)
+      .where(and(eq(runningCircuits.id, id), eq(runningCircuits.userId, userId)));
+  }
+
+  async getRunningCircuitLogs(circuitId: string): Promise<RunningCircuitLog[]> {
+    return db.select().from(runningCircuitLogs)
+      .where(eq(runningCircuitLogs.circuitId, circuitId))
+      .orderBy(desc(runningCircuitLogs.date));
+  }
+
+  async createRunningCircuitLog(log: InsertRunningCircuitLog): Promise<RunningCircuitLog> {
+    const [created] = await db.insert(runningCircuitLogs).values(log).returning();
+    return created;
+  }
+
+  // Trail Discovery
+  async getTrails(search?: string, difficulty?: string): Promise<Trail[]> {
+    let query = db.select().from(trails).$dynamic();
+    
+    if (search) {
+      query = query.where(or(
+        sql`${trails.name} ILIKE ${`%${search}%`}`,
+        sql`${trails.location} ILIKE ${`%${search}%`}`
+      ));
+    }
+    
+    if (difficulty) {
+      query = query.where(eq(trails.difficulty, difficulty));
+    }
+    
+    return query.orderBy(desc(trails.rating));
+  }
+
+  async getTrail(id: string): Promise<Trail | undefined> {
+    const [trail] = await db.select().from(trails).where(eq(trails.id, id));
+    return trail;
+  }
+
+  async createTrail(trail: InsertTrail): Promise<Trail> {
+    const [created] = await db.insert(trails).values(trail).returning();
+    return created;
+  }
+
+  async getSavedTrails(userId: string): Promise<SavedTrail[]> {
+    return db.select().from(savedTrails)
+      .where(eq(savedTrails.userId, userId))
+      .orderBy(desc(savedTrails.savedAt));
+  }
+
+  async saveTrail(savedTrail: InsertSavedTrail): Promise<SavedTrail> {
+    const [created] = await db.insert(savedTrails).values(savedTrail).returning();
+    return created;
+  }
+
+  async removeSavedTrail(id: string, userId: string): Promise<void> {
+    await db.delete(savedTrails)
+      .where(and(eq(savedTrails.id, id), eq(savedTrails.userId, userId)));
+  }
+
+  async updateSavedTrail(id: string, userId: string, data: Partial<InsertSavedTrail>): Promise<SavedTrail> {
+    const [updated] = await db.update(savedTrails)
+      .set(data)
+      .where(and(eq(savedTrails.id, id), eq(savedTrails.userId, userId)))
+      .returning();
+    return updated;
   }
 }
 

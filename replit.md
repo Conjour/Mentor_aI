@@ -21,18 +21,42 @@ Preferred communication style: Simple, everyday language.
 
 ### Data Storage Solutions
 -   **Database**: PostgreSQL (Neon serverless) with WebSocket support.
--   **ORM & Schema Management**: Drizzle ORM. Schema includes: Users, User preferences, Health metrics, Nutrition plans/food logs, Supplement tracking, Challenges, Reflections, User stats/achievements, Water intake, Steps logs, Notes, AI nutritionist conversations/messages, Workout plans (JSONB), Exercise library, Price alerts, Favorite assets, `drugLibrary`, `calendarEvents`, `personalExperiments`, `experimentLogs`, `accountabilityPairs`, `teams`, `teamMembers`, `teamChallenges`.
+-   **ORM & Schema Management**: Drizzle ORM. Schema includes: Users, User preferences, Health metrics, Nutrition plans/food logs, Supplement tracking, Challenges, Reflections, User stats/achievements, Water intake, Steps logs, Notes, AI nutritionist conversations/messages, Workout plans (JSONB), Exercise library, Price alerts, Favorite assets, `drugLibrary`, `calendarEvents`, `personalExperiments`, `experimentLogs`, `accountabilityPairs`, `teams`, `teamMembers`, `teamChallenges`, `recipes`, `recipeIngredients`, `recipeInstructions`, `communityRecipes`, `runningCircuits`, `runningCircuitLogs`, `trails`, `savedTrails`, `trailReviews`.
 -   **Data Access Layer**: IStorage interface, Repository pattern, cascade deletion, date-based queries.
 
 ### Design System
 -   **Color Scheme**: Dark mode primary (deep navy-black), vibrant teal primary, soft purple accent, semantic colors. Light mode support.
 
 ## External Dependencies
--   **AI Integration**: OpenAI API (GPT-4o-mini) for personalized plans and chat.
+-   **AI Integration**: OpenAI API (GPT-4o-mini) for personalized plans, chat, and recipe macro verification.
 -   **Third-Party Services**: Google Fonts CDN.
 -   **Crypto Market Integration**: Messari API (data.messari.io) for real-time market data, price alerts, and news.
 -   **Accessibility & Input**: Web Speech API for text-to-speech and speech recognition.
 -   **Barcode & OCR Scanning**: `html5-qrcode` for barcode scanning, Open Food Facts API for nutrition data, `Tesseract.js` for OCR.
 -   **Exercise Video Library**: YouTube embeds from Muscle & Strength (muscleandstrength.com).
 -   **Weather Integration**: Open-Meteo API for real-time weather data and reverse geocoding.
+-   **Trail Discovery**: National Park Service API (nps.gov) for trail and park information.
 -   **Key NPM Dependencies**: @radix-ui/*, recharts, react-hook-form, @hookform/resolvers, Zod, class-variance-authority, clsx/tailwind-merge, tsx, esbuild.
+
+## Recent Changes (October 12, 2025)
+### New Features
+1. **Recipe Builder** (/recipe-builder):
+   - Create custom recipes with ingredients and cooking instructions
+   - Automatic macro calculation (calories, protein, carbs, fat)
+   - AI-powered verification using OpenAI GPT-4o-mini
+   - Community recipe sharing with verification status badges
+   - Multi-serving support and cooking time tracking
+
+2. **Running Circuit Tracker** (/running-circuits):
+   - GPS-enabled route creation and storage
+   - Performance metric logging (pace, heart rate, calories)
+   - Distance and elevation gain tracking
+   - Circuit difficulty ratings
+   - Historical run log viewing
+
+3. **Trail Discovery** (/trails):
+   - National Park Service API integration for trail search
+   - Save favorite trails with personal notes
+   - Trail completion tracking
+   - Difficulty filtering
+   - Park information and external links
