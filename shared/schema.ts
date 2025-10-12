@@ -804,6 +804,122 @@ export const drugLibrary = pgTable("drug_library", {
 
 export const insertDrugLibrarySchema = createInsertSchema(drugLibrary).omit({ id: true, createdAt: true, updatedAt: true });
 
+// Recipe Builder
+export const recipes = pgTable("recipes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description"),
+  servings: integer("servings").notNull(),
+  prepTime: integer("prep_time"), // minutes
+  cookTime: integer("cook_time"), // minutes
+  difficulty: text("difficulty"), // easy, medium, hard
+  cuisine: text("cuisine"),
+  dietaryTags: text("dietary_tags").array(), // vegan, gluten-free, etc.
+  imageUrl: text("image_url"),
+  isPublic: boolean("is_public").default(false),
+  verificationStatus: text("verification_status").default('pending'), // pending, verified, rejected
+  verificationNotes: text("verification_notes"),
+  totalCalories: integer("total_calories"),
+  totalProtein: integer("total_protein"),
+  totalCarbs: integer("total_carbs"),
+  totalFat: integer("total_fat"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const recipeIngredients = pgTable("recipe_ingredients", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  recipeId: varchar("recipe_id").notNull().references(() => recipes.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  amount: text("amount").notNull(), // 1.5, 2, etc.
+  unit: text("unit").notNull(), // cup, tbsp, g, oz, etc.
+  calories: integer("calories"),
+  protein: integer("protein"),
+  carbs: integer("carbs"),
+  fat: integer("fat"),
+  orderIndex: integer("order_index").notNull(),
+});
+
+export const recipeInstructions = pgTable("recipe_instructions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  recipeId: varchar("recipe_id").notNull().references(() => recipes.id, { onDelete: "cascade" }),
+  stepNumber: integer("step_number").notNull(),
+  instruction: text("instruction").notNull(),
+});
+
+// Running Circuit Tracker
+export const runningCircuits = pgTable("running_circuits", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  description: text("description"),
+  distance: text("distance"), // in km or miles
+  elevationGain: integer("elevation_gain"), // in meters
+  difficulty: text("difficulty"), // easy, moderate, hard, expert
+  surfaceType: text("surface_type"), // trail, road, track, mixed
+  routeData: jsonb("route_data"), // GPS coordinates array
+  startLocation: text("start_location"),
+  endLocation: text("end_location"),
+  isLoop: boolean("is_loop").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const runningCircuitLogs = pgTable("running_circuit_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  circuitId: varchar("circuit_id").notNull().references(() => runningCircuits.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  duration: integer("duration"), // in minutes
+  pace: text("pace"), // min/km or min/mile
+  averageHeartRate: integer("average_heart_rate"),
+  maxHeartRate: integer("max_heart_rate"),
+  caloriesBurned: integer("calories_burned"),
+  notes: text("notes"),
+  completedAt: timestamp("completed_at").defaultNow(),
+});
+
+// Trail Discovery
+export const trails = pgTable("trails", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  location: text("location").notNull(),
+  parkCode: text("park_code"), // NPS park code
+  difficulty: text("difficulty"), // easy, moderate, hard
+  length: text("length"), // in miles or km
+  elevationGain: integer("elevation_gain"), // in meters
+  routeType: text("route_type"), // loop, out and back, point to point
+  description: text("description"),
+  latitude: text("latitude"),
+  longitude: text("longitude"),
+  activities: text("activities").array(), // hiking, running, biking, etc.
+  rating: integer("rating"), // 1-5 stars
+  reviewCount: integer("review_count").default(0),
+  imageUrl: text("image_url"),
+  trailUrl: text("trail_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const savedTrails = pgTable("saved_trails", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  trailId: varchar("trail_id").notNull().references(() => trails.id, { onDelete: "cascade" }),
+  notes: text("notes"),
+  completed: boolean("completed").default(false),
+  completedAt: timestamp("completed_at"),
+  savedAt: timestamp("saved_at").defaultNow(),
+});
+
+// Insert schemas
+export const insertRecipeSchema = createInsertSchema(recipes).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertRecipeIngredientSchema = createInsertSchema(recipeIngredients).omit({ id: true });
+export const insertRecipeInstructionSchema = createInsertSchema(recipeInstructions).omit({ id: true });
+export const insertRunningCircuitSchema = createInsertSchema(runningCircuits).omit({ id: true, createdAt: true });
+export const insertRunningCircuitLogSchema = createInsertSchema(runningCircuitLogs).omit({ id: true, completedAt: true });
+export const insertTrailSchema = createInsertSchema(trails).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertSavedTrailSchema = createInsertSchema(savedTrails).omit({ id: true, savedAt: true });
+
 export type UserStats = typeof userStats.$inferSelect;
 export type Achievement = typeof achievements.$inferSelect;
 
@@ -856,3 +972,24 @@ export type GroceryListItem = typeof groceryListItems.$inferSelect;
 
 export type InsertDrugLibrary = z.infer<typeof insertDrugLibrarySchema>;
 export type DrugLibrary = typeof drugLibrary.$inferSelect;
+
+export type InsertRecipe = z.infer<typeof insertRecipeSchema>;
+export type Recipe = typeof recipes.$inferSelect;
+
+export type InsertRecipeIngredient = z.infer<typeof insertRecipeIngredientSchema>;
+export type RecipeIngredient = typeof recipeIngredients.$inferSelect;
+
+export type InsertRecipeInstruction = z.infer<typeof insertRecipeInstructionSchema>;
+export type RecipeInstruction = typeof recipeInstructions.$inferSelect;
+
+export type InsertRunningCircuit = z.infer<typeof insertRunningCircuitSchema>;
+export type RunningCircuit = typeof runningCircuits.$inferSelect;
+
+export type InsertRunningCircuitLog = z.infer<typeof insertRunningCircuitLogSchema>;
+export type RunningCircuitLog = typeof runningCircuitLogs.$inferSelect;
+
+export type InsertTrail = z.infer<typeof insertTrailSchema>;
+export type Trail = typeof trails.$inferSelect;
+
+export type InsertSavedTrail = z.infer<typeof insertSavedTrailSchema>;
+export type SavedTrail = typeof savedTrails.$inferSelect;
