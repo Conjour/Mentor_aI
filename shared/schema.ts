@@ -761,6 +761,46 @@ export const insertPantryItemSchema = createInsertSchema(pantryItems).omit({ id:
 export const insertFridgeItemSchema = createInsertSchema(fridgeItems).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertGroceryListItemSchema = createInsertSchema(groceryListItems).omit({ id: true, createdAt: true });
 
+// Drug Library
+export const drugLibrary = pgTable("drug_library", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  drugType: text("drug_type").notNull(), // recreational, prescription
+  category: text("category").notNull(), // stimulant, depressant, opioid, hallucinogen, prescription_antibiotic, prescription_antidepressant, etc.
+  description: text("description").notNull(),
+  commonNames: text("common_names").array(), // street names or brand names
+  
+  // Body system effects
+  brainEffects: text("brain_effects").array(),
+  heartEffects: text("heart_effects").array(),
+  liverEffects: text("liver_effects").array(),
+  lungEffects: text("lung_effects").array(),
+  kidneyEffects: text("kidney_effects").array(),
+  digestiveEffects: text("digestive_effects").array(),
+  
+  // Duration and effects
+  shortTermEffects: text("short_term_effects").array(),
+  longTermEffects: text("long_term_effects").array(),
+  
+  // Risk information
+  addictionPotential: text("addiction_potential"), // low, moderate, high, very high
+  overdoseRisk: text("overdose_risk"), // low, moderate, high, severe
+  withdrawalSymptoms: text("withdrawal_symptoms").array(),
+  
+  // Medical information
+  medicalUses: text("medical_uses").array(), // for prescriptions
+  commonDosage: text("common_dosage"),
+  interactions: text("interactions").array(), // drug interactions
+  
+  // Visual info
+  iconColor: text("icon_color"), // hex color for visual identification
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertDrugLibrarySchema = createInsertSchema(drugLibrary).omit({ id: true, createdAt: true, updatedAt: true });
+
 export type UserStats = typeof userStats.$inferSelect;
 export type Achievement = typeof achievements.$inferSelect;
 
@@ -810,3 +850,6 @@ export type FridgeItem = typeof fridgeItems.$inferSelect;
 
 export type InsertGroceryListItem = z.infer<typeof insertGroceryListItemSchema>;
 export type GroceryListItem = typeof groceryListItems.$inferSelect;
+
+export type InsertDrugLibrary = z.infer<typeof insertDrugLibrarySchema>;
+export type DrugLibrary = typeof drugLibrary.$inferSelect;
