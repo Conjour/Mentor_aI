@@ -5,7 +5,7 @@ import {
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
   notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
   userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems, drugLibrary,
-  teams, teamMembers, teamChallenges, accountabilityPairs,
+  teams, teamMembers, teamChallenges, accountabilityPairs, personalExperiments, experimentLogs,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
@@ -30,7 +30,8 @@ import {
   type GroceryListItem, type InsertGroceryListItem,
   type DrugLibrary,
   type Team, type InsertTeam, type TeamMember, type InsertTeamMember,
-  type TeamChallenge, type InsertTeamChallenge, type AccountabilityPair, type InsertAccountabilityPair
+  type TeamChallenge, type InsertTeamChallenge, type AccountabilityPair, type InsertAccountabilityPair,
+  type PersonalExperiment, type InsertPersonalExperiment, type ExperimentLog, type InsertExperimentLog
 } from "@shared/schema";
 import { eq, and, desc, sql, gte, lte, or } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -233,6 +234,18 @@ export interface IStorage {
   createTeamChallenge(data: any): Promise<any>;
   getTeamChallenges(teamId: string): Promise<any[]>;
   updateTeamChallengeProgress(challengeId: string, progress: any): Promise<any>;
+
+  // Personal Experiments (N-of-1)
+  getExperiments(userId: string): Promise<PersonalExperiment[]>;
+  getExperiment(id: string, userId: string): Promise<PersonalExperiment | undefined>;
+  createExperiment(experiment: InsertPersonalExperiment): Promise<PersonalExperiment>;
+  updateExperiment(id: string, userId: string, data: Partial<InsertPersonalExperiment>): Promise<PersonalExperiment>;
+  deleteExperiment(id: string, userId: string): Promise<void>;
+  
+  // Experiment Logs
+  getExperimentLogs(experimentId: string): Promise<ExperimentLog[]>;
+  createExperimentLog(log: InsertExperimentLog): Promise<ExperimentLog>;
+  deleteExperimentLog(id: string, experimentId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1457,6 +1470,54 @@ export class DatabaseStorage implements IStorage {
       .where(eq(teamChallenges.id, challengeId))
       .returning();
     return updated;
+  }
+
+  // Personal Experiments (N-of-1)
+  async getExperiments(userId: string): Promise<PersonalExperiment[]> {
+    return db.select().from(personalExperiments)
+      .where(eq(personalExperiments.userId, userId))
+      .orderBy(desc(personalExperiments.createdAt));
+  }
+
+  async getExperiment(id: string, userId: string): Promise<PersonalExperiment | undefined> {
+    const [experiment] = await db.select().from(personalExperiments)
+      .where(and(eq(personalExperiments.id, id), eq(personalExperiments.userId, userId)));
+    return experiment;
+  }
+
+  async createExperiment(experiment: InsertPersonalExperiment): Promise<PersonalExperiment> {
+    const [created] = await db.insert(personalExperiments).values(experiment).returning();
+    return created;
+  }
+
+  async updateExperiment(id: string, userId: string, data: Partial<InsertPersonalExperiment>): Promise<PersonalExperiment> {
+    const [updated] = await db.update(personalExperiments)
+      .set(data)
+      .where(and(eq(personalExperiments.id, id), eq(personalExperiments.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteExperiment(id: string, userId: string): Promise<void> {
+    await db.delete(personalExperiments)
+      .where(and(eq(personalExperiments.id, id), eq(personalExperiments.userId, userId)));
+  }
+
+  // Experiment Logs
+  async getExperimentLogs(experimentId: string): Promise<ExperimentLog[]> {
+    return db.select().from(experimentLogs)
+      .where(eq(experimentLogs.experimentId, experimentId))
+      .orderBy(desc(experimentLogs.date));
+  }
+
+  async createExperimentLog(log: InsertExperimentLog): Promise<ExperimentLog> {
+    const [created] = await db.insert(experimentLogs).values(log).returning();
+    return created;
+  }
+
+  async deleteExperimentLog(id: string, experimentId: string): Promise<void> {
+    await db.delete(experimentLogs)
+      .where(and(eq(experimentLogs.id, id), eq(experimentLogs.experimentId, experimentId)));
   }
 }
 
