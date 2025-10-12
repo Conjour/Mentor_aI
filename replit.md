@@ -43,3 +43,51 @@ Preferred communication style: Simple, everyday language.
 -   **Exercise Video Library**: YouTube embeds from Muscle & Strength (muscleandstrength.com).
 -   **Weather Integration**: Open-Meteo API for real-time weather data and reverse geocoding.
 -   **Key NPM Dependencies**: @radix-ui/*, recharts, react-hook-form, @hookform/resolvers, Zod, class-variance-authority, clsx/tailwind-merge, tsx, esbuild.
+
+## Recent Changes
+
+### Sidebar Tools Reorganization (October 2025)
+- Reorganized sidebar tools from single "Tools" section into three logical categories for improved navigation
+- **Planning** (4 tools): Daily Planner, Monthly Calendar, Weekly Reflection, Smart Reminders
+  - Tools for scheduling and organizing future wellness activities
+- **Preparation** (5 tools): Pantry & Fridge, Notes, Tips & Research, Drug Library, Steroids & PEDs Info
+  - Tools for learning, researching, and preparing resources
+- **Execution** (4 tools): Habit Tracker, Step Counter, Mood Insights, Crypto Markets
+  - Tools for tracking and monitoring ongoing activities
+- Updated Dashboard.tsx to include all tools in Recent/Pinned/All Tools tabs
+- Maintained all existing functionality: tool tracking, test IDs, active states, navigation
+- End-to-end tested: all 28 test steps passed verifying category labels, tool accessibility, and navigation
+
+### Drug & Medication Library (October 2025)
+- Created comprehensive educational library for recreational drugs and prescription medications
+- Database schema with `drugLibrary` table containing:
+  - Basic information: name, drugType (recreational/prescription), category, description, common names
+  - Body system effects: brain, heart, liver, lungs, kidneys, digestive system
+  - Effects timeline: short-term and long-term effects
+  - Risk information: addiction potential, overdose risk, withdrawal symptoms
+  - Medical information: medical uses, common dosage, drug interactions
+- Seeded 12 educational entries:
+  - 6 recreational drugs: Alcohol, Cannabis, Cocaine, Methamphetamine, Heroin, MDMA
+  - 6 prescription medications: Ibuprofen, Amoxicillin, Sertraline (Zoloft), Metformin, Prednisone, Oxycodone
+- Backend implementation:
+  - Storage methods: getAllDrugs(), getDrugsByType(), getDrugById()
+  - API endpoints: GET /api/drug-library (all drugs), GET /api/drug-library/type/:drugType (filter), GET /api/drug-library/:id (details)
+  - No authentication required - public educational resource
+- Frontend UI features:
+  - Two-tab interface: Recreational Drugs and Prescription Medications
+  - Drug cards displaying: name, description, category, addiction potential, overdose risk
+  - Detail dialogs showing:
+    - Body system effects organized by organ (Brain, Heart, Liver, Lungs, Kidneys, Digestive)
+    - Short-term and long-term effects with visual lists
+    - Withdrawal symptoms
+    - Medical uses and dosage information (for prescriptions)
+    - Drug interactions and safety warnings
+  - Color-coded risk indicators for addiction and overdose
+  - Medical disclaimers at top and bottom of page
+- Safety and educational focus:
+  - Prominent warnings: "for educational purposes only"
+  - Clear messaging against drug use promotion
+  - Encourages professional medical consultation
+  - Visual risk indicators and comprehensive warnings
+- Route: /drug-library with Pill icon in sidebar under Preparation section
+- End-to-end tested: all 28 test steps passed including navigation, tabs, cards, dialogs, disclaimers
