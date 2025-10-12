@@ -21,7 +21,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Data Storage Solutions
 -   **Database**: PostgreSQL (Neon serverless) with WebSocket support.
--   **ORM & Schema Management**: Drizzle ORM. Schema includes: Users, User preferences, Health metrics, Nutrition plans/food logs, Supplement tracking, Challenges, Reflections, User stats/achievements, Water intake, Steps logs, Notes, AI nutritionist conversations/messages, Workout plans (JSONB), Exercise library, Price alerts, Favorite assets, `drugLibrary`, `calendarEvents`, `personalExperiments`, `experimentLogs`, `accountabilityPairs`, `teams`, `teamMembers`, `teamChallenges`, `recipes`, `recipeIngredients`, `recipeInstructions`, `communityRecipes`, `runningCircuits`, `runningCircuitLogs`, `trails`, `savedTrails`, `trailReviews`.
+-   **ORM & Schema Management**: Drizzle ORM. Schema includes: Users, User preferences, Health metrics, Nutrition plans/food logs, Supplement tracking, Challenges, Reflections, User stats/achievements, Water intake, Steps logs, Notes, AI nutritionist conversations/messages, Workout plans (JSONB), Exercise library, Price alerts, Favorite assets, `drugLibrary`, `calendarEvents`, `personalExperiments`, `experimentLogs`, `accountabilityPairs`, `teams`, `teamMembers`, `teamChallenges`, `recipes`, `recipeIngredients`, `recipeInstructions`, `communityRecipes`, `runningCircuits`, `runningCircuitLogs`, `trails`, `savedTrails`, `trailReviews`, `financialTransactions`.
 -   **Data Access Layer**: IStorage interface, Repository pattern, cascade deletion, date-based queries.
 
 ### Design System
@@ -60,3 +60,11 @@ Preferred communication style: Simple, everyday language.
    - Trail completion tracking
    - Difficulty filtering
    - Park information and external links
+
+4. **Financial Journal** (/financial-journal):
+   - Track spending habits across 7 categories (utilities, necessities, entertainment, food, transport, healthcare, other)
+   - Log transactions with amount, payment method, date, and notes
+   - Monthly financial statement with category breakdowns
+   - Visual category breakdown with progress bars
+   - Amount precision using cents storage (integer)
+   - Transaction list with color-coded category badges
