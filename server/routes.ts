@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -3021,6 +3021,90 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     } catch (error) {
       console.error("Delete saved trail error:", error);
       res.status(500).json({ error: "Failed to delete saved trail" });
+    }
+  });
+
+  // Financial Tracking Routes
+  app.get("/api/users/:userId/financial-transactions", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      const transactions = await storage.getFinancialTransactions(
+        req.params.userId,
+        startDate as string,
+        endDate as string
+      );
+      res.json(transactions);
+    } catch (error) {
+      console.error("Get financial transactions error:", error);
+      res.status(500).json({ error: "Failed to fetch transactions" });
+    }
+  });
+
+  app.get("/api/users/:userId/financial-transactions/:transactionId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const transaction = await storage.getFinancialTransaction(
+        req.params.transactionId,
+        req.params.userId
+      );
+      if (!transaction) {
+        return res.status(404).json({ error: "Transaction not found" });
+      }
+      res.json(transaction);
+    } catch (error) {
+      console.error("Get financial transaction error:", error);
+      res.status(500).json({ error: "Failed to fetch transaction" });
+    }
+  });
+
+  app.post("/api/users/:userId/financial-transactions", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertFinancialTransactionSchema.parse({
+        ...req.body,
+        userId: req.params.userId,
+      });
+      const transaction = await storage.createFinancialTransaction(data);
+      res.json(transaction);
+    } catch (error: any) {
+      console.error("Create financial transaction error:", error);
+      res.status(400).json({ error: error.message || "Failed to create transaction" });
+    }
+  });
+
+  app.put("/api/users/:userId/financial-transactions/:transactionId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertFinancialTransactionSchema.partial().parse(req.body);
+      const transaction = await storage.updateFinancialTransaction(
+        req.params.transactionId,
+        req.params.userId,
+        data
+      );
+      res.json(transaction);
+    } catch (error: any) {
+      console.error("Update financial transaction error:", error);
+      res.status(400).json({ error: error.message || "Failed to update transaction" });
+    }
+  });
+
+  app.delete("/api/users/:userId/financial-transactions/:transactionId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      await storage.deleteFinancialTransaction(req.params.transactionId, req.params.userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete financial transaction error:", error);
+      res.status(500).json({ error: "Failed to delete transaction" });
+    }
+  });
+
+  app.get("/api/users/:userId/financial-summary/:month", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const summary = await storage.getMonthlyFinancialSummary(
+        req.params.userId,
+        req.params.month
+      );
+      res.json(summary);
+    } catch (error) {
+      console.error("Get financial summary error:", error);
+      res.status(500).json({ error: "Failed to fetch financial summary" });
     }
   });
 
