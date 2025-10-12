@@ -321,6 +321,31 @@ const allTips: Tip[] = [
     title: "The 80/20 Rule of Life",
     content: "Health is 80% eating, 20% exercising. Wealth is 80% habits, 20% math. Happiness is 80% purpose, 20% fun. We often chase the 20% details while neglecting the 80% foundation that truly matters. Focus on what really counts: your mindset, your purpose, your consistency. When you prioritize the things that actually matter, the rest falls into place naturally. Stop trying to do it all. Start doing what really counts.",
     category: "Philosophy"
+  },
+  {
+    title: "Onion + Garlic + Honey Hair Treatment",
+    content: "Helps reduce hair loss, strengthen follicles & promote growth. Blend 1 small onion & 2 garlic cloves. Mix with 1 tbsp raw honey until it becomes a smooth paste. Apply to scalp for 30 mins, then rinse. Use 2–3× weekly. Note: Not intended as medical advice. Always check with a health care professional before making dietary changes.",
+    category: "Wellness"
+  },
+  {
+    title: "Turmeric + Ginger + Black Pepper Tonic",
+    content: "Helps reduce inflammation, boost energy & support immunity. Simmer 1 cup of water with ½ tsp turmeric powder & ½ tsp grated ginger. Add a pinch of black pepper. Drink warm once daily. Note: Not intended as medical advice. Always check with a health care professional before making dietary changes.",
+    category: "Wellness"
+  },
+  {
+    title: "Lemon + Cucumber + Mint Detox Water",
+    content: "Helps improve digestion, flush toxins & clear skin. Slice ½ cucumber & ½ lemon. Add to 1 litre of water with a few mint leaves. Let sit for 30 mins before drinking throughout the day. Note: Not intended as medical advice. Always check with a health care professional before making dietary changes.",
+    category: "Wellness"
+  },
+  {
+    title: "Chamomile + Lavender + Honey Sleep Tea",
+    content: "Helps reduce stress, calm nerves & improve sleep. Steep 1 tsp dried chamomile & ½ tsp dried lavender in hot water for 5–7 mins. Stir in 1 tsp raw honey. Drink 1 hour before bed. Note: Not intended as medical advice. Always check with a health care professional before making dietary changes.",
+    category: "Wellness"
+  },
+  {
+    title: "Cinnamon + Clove + Honey Immunity Syrup",
+    content: "Helps fight infections, soothe sore throats & boost immunity. Simmer 1 cup water with 1 cinnamon stick & 3 cloves for 10 mins. Cool slightly, then mix in 1 tbsp raw honey. Take 1 spoon daily. Note: Not intended as medical advice. Always check with a health care professional before making dietary changes.",
+    category: "Wellness"
   }
 ];
 
