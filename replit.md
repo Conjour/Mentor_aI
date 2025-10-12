@@ -138,6 +138,13 @@ Preferred communication style: Simple, everyday language.
   - Intelligent weather-based recommendations for indoor/outdoor activities
   - Recommendations consider: rain, snow, extreme temperatures, high winds
   - Uses reverse geocoding to display city/region name
+- Animated weather backgrounds with conditional glassmorphism UI:
+  - WeatherBackground component with weather-specific animations (rain streaks, snow particles, floating clouds, sun rays)
+  - Dynamic gradient backgrounds matching weather conditions (blue for sunny, gray for cloudy, dark for rain, light slate for snow)
+  - Semi-transparent planner cards with backdrop blur when weather data is available
+  - White text with drop shadows for readability over animated backgrounds
+  - Conditional styling that falls back to normal UI if geolocation is denied or weather API fails
+  - CSS animations: animate-rain, animate-snow, animate-float for smooth weather effects
 - Workout plan integration:
   - Added workoutPlanId field to tasks table (nullable, references workout_plans with cascade set null)
   - Two-tab task creation dialog: "Manual Task" and "Select Workout"
@@ -149,4 +156,5 @@ Preferred communication style: Simple, everyday language.
   - Open-Meteo Reverse Geocoding API for location names
   - Database schema updated via Drizzle migration
   - Weather card with responsive design and weather-based activity alerts
+  - Conditional styling pattern ensures readability in all scenarios (weather available or unavailable)
 - End-to-end tested: weather display, location detection, workout selection, task creation all verified
