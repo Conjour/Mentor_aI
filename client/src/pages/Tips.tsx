@@ -316,6 +316,11 @@ const allTips: Tip[] = [
     content: "Your mind is your spiritual estate. Protect and use it with care. Negative influences include people who discourage you, doubt your abilities, or drain your energy. Guard your mind against them.",
     category: "Philosophy",
     source: "Napoleon Hill - Think and Grow Rich"
+  },
+  {
+    title: "The 80/20 Rule of Life",
+    content: "Health is 80% eating, 20% exercising. Wealth is 80% habits, 20% math. Happiness is 80% purpose, 20% fun. We often chase the 20% details while neglecting the 80% foundation that truly matters. Focus on what really counts: your mindset, your purpose, your consistency. When you prioritize the things that actually matter, the rest falls into place naturally. Stop trying to do it all. Start doing what really counts.",
+    category: "Philosophy"
   }
 ];
 
