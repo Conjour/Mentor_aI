@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
@@ -39,6 +39,7 @@ const toolsItems = [
   { title: "Notes", url: "/notes", icon: StickyNote },
   { title: "Crypto Markets", url: "/markets", icon: TrendingUp },
   { title: "Tips & Research", url: "/tips", icon: Lightbulb },
+  { title: "Drug Library", url: "/drug-library", icon: Pill },
   { title: "Steroids & PEDs Info", url: "/steroids-info", icon: AlertTriangle },
   { title: "Weekly Reflection", url: "/reflection", icon: Calendar },
 ];
@@ -71,6 +72,7 @@ export function AppSidebar() {
     'Notes': 'StickyNote',
     'Crypto Markets': 'TrendingUp',
     'Tips & Research': 'Lightbulb',
+    'Drug Library': 'Pill',
     'Steroids & PEDs Info': 'AlertTriangle',
     'Weekly Reflection': 'Calendar',
     'Profile': 'User'
