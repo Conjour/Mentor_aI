@@ -28,20 +28,26 @@ const mainItems = [
   { title: "Challenges", url: "/challenges", icon: Zap },
 ];
 
-const toolsItems = [
+const planningTools = [
   { title: "Daily Planner", url: "/planner", icon: ListTodo },
   { title: "Monthly Calendar", url: "/calendar", icon: CalendarDays },
-  { title: "Pantry & Fridge", url: "/pantry-fridge", icon: ChefHat },
-  { title: "Habit Tracker", url: "/habits", icon: Repeat },
+  { title: "Weekly Reflection", url: "/reflection", icon: Calendar },
   { title: "Smart Reminders", url: "/reminders", icon: Bell },
-  { title: "Mood Insights", url: "/mood-insights", icon: SmilePlus },
-  { title: "Step Counter", url: "/steps", icon: Footprints },
+];
+
+const preparationTools = [
+  { title: "Pantry & Fridge", url: "/pantry-fridge", icon: ChefHat },
   { title: "Notes", url: "/notes", icon: StickyNote },
-  { title: "Crypto Markets", url: "/markets", icon: TrendingUp },
   { title: "Tips & Research", url: "/tips", icon: Lightbulb },
   { title: "Drug Library", url: "/drug-library", icon: Pill },
   { title: "Steroids & PEDs Info", url: "/steroids-info", icon: AlertTriangle },
-  { title: "Weekly Reflection", url: "/reflection", icon: Calendar },
+];
+
+const executionTools = [
+  { title: "Habit Tracker", url: "/habits", icon: Repeat },
+  { title: "Step Counter", url: "/steps", icon: Footprints },
+  { title: "Mood Insights", url: "/mood-insights", icon: SmilePlus },
+  { title: "Crypto Markets", url: "/markets", icon: TrendingUp },
 ];
 
 export function AppSidebar() {
@@ -117,10 +123,54 @@ export function AppSidebar() {
         </SidebarGroup>
         
         <SidebarGroup>
-          <SidebarGroupLabel>Tools</SidebarGroupLabel>
+          <SidebarGroupLabel>Planning</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {toolsItems.map((item) => (
+              {planningTools.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild isActive={location === item.url}>
+                    <Link 
+                      href={item.url}
+                      onClick={() => handleToolClick(item.title, item.url, 'tools')}
+                      data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Preparation</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {preparationTools.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild isActive={location === item.url}>
+                    <Link 
+                      href={item.url}
+                      onClick={() => handleToolClick(item.title, item.url, 'tools')}
+                      data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Execution</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {executionTools.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={location === item.url}>
                     <Link 

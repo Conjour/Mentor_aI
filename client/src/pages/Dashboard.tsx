@@ -11,7 +11,8 @@ import {
   Home, UtensilsCrossed, ListTodo, Zap, User, Activity, 
   Lightbulb, Calendar, TrendingUp, MessageSquare, Dumbbell, 
   Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart,
-  Pin, PinOff, Sparkles, Clock, Star, ArrowRight, Award
+  Pin, PinOff, Sparkles, Clock, Star, ArrowRight, Award,
+  CalendarDays, ChefHat, Pill, AlertTriangle
 } from "lucide-react";
 import type { UserStats } from "@shared/schema";
 
@@ -24,20 +25,25 @@ const allTools: Tool[] = [
   { title: "Track", url: "/track", icon: "Activity", category: "main" },
   { title: "Challenges", url: "/challenges", icon: "Zap", category: "main" },
   { title: "Daily Planner", url: "/planner", icon: "ListTodo", category: "tools" },
-  { title: "Habit Tracker", url: "/habits", icon: "Repeat", category: "tools" },
-  { title: "Smart Reminders", url: "/reminders", icon: "Bell", category: "tools" },
-  { title: "Mood Insights", url: "/mood-insights", icon: "SmilePlus", category: "tools" },
-  { title: "Step Counter", url: "/steps", icon: "Footprints", category: "tools" },
-  { title: "Notes", url: "/notes", icon: "StickyNote", category: "tools" },
-  { title: "Crypto Markets", url: "/markets", icon: "TrendingUp", category: "tools" },
-  { title: "Tips & Research", url: "/tips", icon: "Lightbulb", category: "tools" },
+  { title: "Monthly Calendar", url: "/calendar", icon: "CalendarDays", category: "tools" },
   { title: "Weekly Reflection", url: "/reflection", icon: "Calendar", category: "tools" },
+  { title: "Smart Reminders", url: "/reminders", icon: "Bell", category: "tools" },
+  { title: "Pantry & Fridge", url: "/pantry-fridge", icon: "ChefHat", category: "tools" },
+  { title: "Notes", url: "/notes", icon: "StickyNote", category: "tools" },
+  { title: "Tips & Research", url: "/tips", icon: "Lightbulb", category: "tools" },
+  { title: "Drug Library", url: "/drug-library", icon: "Pill", category: "tools" },
+  { title: "Steroids & PEDs Info", url: "/steroids-info", icon: "AlertTriangle", category: "tools" },
+  { title: "Habit Tracker", url: "/habits", icon: "Repeat", category: "tools" },
+  { title: "Step Counter", url: "/steps", icon: "Footprints", category: "tools" },
+  { title: "Mood Insights", url: "/mood-insights", icon: "SmilePlus", category: "tools" },
+  { title: "Crypto Markets", url: "/markets", icon: "TrendingUp", category: "tools" },
 ];
 
 const iconMap: Record<string, any> = {
   Home, UtensilsCrossed, ListTodo, Zap, User, Activity,
   Lightbulb, Calendar, TrendingUp, MessageSquare, Dumbbell,
-  Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart
+  Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart,
+  CalendarDays, ChefHat, Pill, AlertTriangle
 };
 
 export default function Dashboard() {
