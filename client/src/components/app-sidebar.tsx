@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2 } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
@@ -47,6 +47,7 @@ const executionTools = [
   { title: "Habit Tracker", url: "/habits", icon: Repeat },
   { title: "Step Counter", url: "/steps", icon: Footprints },
   { title: "Mood Insights", url: "/mood-insights", icon: SmilePlus },
+  { title: "N-of-1 Experiments", url: "/experiments", icon: Beaker },
   { title: "Crypto Markets", url: "/markets", icon: TrendingUp },
 ];
 
@@ -82,6 +83,7 @@ export function AppSidebar() {
     'Mood Insights': 'SmilePlus',
     'Step Counter': 'Footprints',
     'Notes': 'StickyNote',
+    'N-of-1 Experiments': 'Beaker',
     'Crypto Markets': 'TrendingUp',
     'Tips & Research': 'Lightbulb',
     'Drug Library': 'Pill',

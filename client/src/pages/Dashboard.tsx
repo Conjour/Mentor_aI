@@ -12,7 +12,7 @@ import {
   Lightbulb, Calendar, TrendingUp, MessageSquare, Dumbbell, 
   Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart,
   Pin, PinOff, Sparkles, Clock, Star, ArrowRight, Award,
-  CalendarDays, ChefHat, Pill, AlertTriangle, Users, Users2
+  CalendarDays, ChefHat, Pill, AlertTriangle, Users, Users2, Beaker
 } from "lucide-react";
 import type { UserStats } from "@shared/schema";
 
@@ -36,6 +36,7 @@ const allTools: Tool[] = [
   { title: "Habit Tracker", url: "/habits", icon: "Repeat", category: "tools" },
   { title: "Step Counter", url: "/steps", icon: "Footprints", category: "tools" },
   { title: "Mood Insights", url: "/mood-insights", icon: "SmilePlus", category: "tools" },
+  { title: "N-of-1 Experiments", url: "/experiments", icon: "Beaker", category: "tools" },
   { title: "Crypto Markets", url: "/markets", icon: "TrendingUp", category: "tools" },
   { title: "Leaderboards", url: "/leaderboards", icon: "TrendingUp", category: "tools" },
   { title: "Accountability Partners", url: "/accountability", icon: "Users", category: "tools" },
@@ -46,7 +47,7 @@ const iconMap: Record<string, any> = {
   Home, UtensilsCrossed, ListTodo, Zap, User, Activity,
   Lightbulb, Calendar, TrendingUp, MessageSquare, Dumbbell,
   Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart,
-  CalendarDays, ChefHat, Pill, AlertTriangle, Users, Users2
+  CalendarDays, ChefHat, Pill, AlertTriangle, Users, Users2, Beaker
 };
 
 export default function Dashboard() {

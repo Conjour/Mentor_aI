@@ -41,6 +41,7 @@ import Register from "@/pages/Register";
 import Leaderboards from "@/pages/Leaderboards";
 import AccountabilityPartners from "@/pages/AccountabilityPartners";
 import Teams from "@/pages/Teams";
+import PersonalExperiments from "@/pages/PersonalExperiments";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
@@ -151,6 +152,9 @@ function Router() {
       </Route>
       <Route path="/teams">
         <ProtectedRouteWrapper component={Teams} />
+      </Route>
+      <Route path="/experiments">
+        <ProtectedRouteWrapper component={PersonalExperiments} />
       </Route>
       <Route path="/settings">
         <ProtectedRouteWrapper component={Settings} />
