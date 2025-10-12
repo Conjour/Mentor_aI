@@ -20,7 +20,7 @@ export default function TrailDiscovery() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
-  const [difficultyFilter, setDifficultyFilter] = useState("");
+  const [difficultyFilter, setDifficultyFilter] = useState("all");
   const [selectedTrail, setSelectedTrail] = useState<any>(null);
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [saveNotes, setSaveNotes] = useState("");
@@ -30,7 +30,7 @@ export default function TrailDiscovery() {
     queryFn: async () => {
       const params = new URLSearchParams();
       if (searchQuery) params.append('search', searchQuery);
-      if (difficultyFilter) params.append('difficulty', difficultyFilter);
+      if (difficultyFilter && difficultyFilter !== 'all') params.append('difficulty', difficultyFilter);
       const response = await fetch(`/api/trails?${params.toString()}`, {
         credentials: 'include'
       });
@@ -140,7 +140,7 @@ export default function TrailDiscovery() {
             <SelectValue placeholder="All Difficulty" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">All</SelectItem>
+            <SelectItem value="all">All</SelectItem>
             <SelectItem value="easy">Easy</SelectItem>
             <SelectItem value="moderate">Moderate</SelectItem>
             <SelectItem value="hard">Hard</SelectItem>
