@@ -351,6 +351,7 @@ export default function Planner() {
                     priority="high"
                     timeBlock={task.timeBlock || undefined}
                     completed={false}
+                    nonNegotiable={task.nonNegotiable || false}
                     onToggle={(completed) => handleToggleTask(task.id, completed)}
                     onDelete={() => handleDeleteTask(task.id)}
                   />
@@ -374,6 +375,7 @@ export default function Planner() {
                     priority="medium"
                     timeBlock={task.timeBlock || undefined}
                     completed={false}
+                    nonNegotiable={task.nonNegotiable || false}
                     onToggle={(completed) => handleToggleTask(task.id, completed)}
                     onDelete={() => handleDeleteTask(task.id)}
                   />
@@ -397,6 +399,7 @@ export default function Planner() {
                     priority="low"
                     timeBlock={task.timeBlock || undefined}
                     completed={false}
+                    nonNegotiable={task.nonNegotiable || false}
                     onToggle={(completed) => handleToggleTask(task.id, completed)}
                     onDelete={() => handleDeleteTask(task.id)}
                   />
@@ -420,6 +423,7 @@ export default function Planner() {
                     priority={task.priority as 'high' | 'medium' | 'low' | undefined}
                     timeBlock={task.timeBlock || undefined}
                     completed={true}
+                    nonNegotiable={task.nonNegotiable || false}
                     onToggle={(completed) => handleToggleTask(task.id, completed)}
                     onDelete={() => handleDeleteTask(task.id)}
                   />

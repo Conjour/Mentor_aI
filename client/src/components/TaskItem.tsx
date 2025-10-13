@@ -1,7 +1,7 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Clock, Trash2 } from "lucide-react";
+import { Clock, Trash2, Shield } from "lucide-react";
 import { useState } from "react";
 
 interface TaskItemProps {
@@ -9,6 +9,7 @@ interface TaskItemProps {
   priority?: "high" | "medium" | "low";
   timeBlock?: string;
   completed?: boolean;
+  nonNegotiable?: boolean;
   onToggle?: (completed: boolean) => void;
   onDelete?: () => void;
 }
@@ -24,6 +25,7 @@ export function TaskItem({
   priority, 
   timeBlock, 
   completed: initialCompleted = false,
+  nonNegotiable = false,
   onToggle,
   onDelete
 }: TaskItemProps) {
@@ -51,6 +53,12 @@ export function TaskItem({
           {priority && (
             <Badge variant="outline" className={`${priorityColors[priority]} text-xs`}>
               {priority}
+            </Badge>
+          )}
+          {nonNegotiable && (
+            <Badge variant="outline" className="bg-primary/10 text-primary text-xs" data-testid="badge-non-negotiable">
+              <Shield className="h-3 w-3 mr-1" />
+              Non-Negotiable
             </Badge>
           )}
           {timeBlock && (
