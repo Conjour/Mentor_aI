@@ -38,7 +38,7 @@ Preferred communication style: Simple, everyday language.
 -   **Trail Discovery**: National Park Service API (nps.gov) for trail and park information.
 -   **Key NPM Dependencies**: @radix-ui/*, recharts, react-hook-form, @hookform/resolvers, Zod, class-variance-authority, clsx/tailwind-merge, tsx, esbuild.
 
-## Recent Changes (October 12, 2025)
+## Recent Changes (October 13, 2025)
 ### New Features
 1. **Recipe Builder** (/recipe-builder):
    - Create custom recipes with ingredients and cooking instructions
@@ -68,3 +68,15 @@ Preferred communication style: Simple, everyday language.
    - Visual category breakdown with progress bars
    - Amount precision using cents storage (integer)
    - Transaction list with color-coded category badges
+
+5. **Drug & Steroids Research Library** (/drug-library):
+   - Comprehensive educational resource about performance-enhancing drugs and medications
+   - Research-based content from NIDA, FDA, Cleveland Clinic, Mayo Clinic, NCBI
+   - Detailed information on anabolic steroids (AAS), SARMs, TRT, HGH, EPO
+   - Tab-based organization: Recreational drugs vs. Prescription medications
+   - Body system effects (brain, heart, liver, lungs, kidneys, digestive)
+   - Risk indicators: addiction potential, overdose risk, withdrawal symptoms
+   - Medical uses, dosage information, and drug interactions
+   - Color-coded severity levels for health risks
+   - Medical disclaimers emphasizing educational purpose only
+   - Interactive detail dialogs with comprehensive safety information
