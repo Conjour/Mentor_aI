@@ -69,10 +69,12 @@ Preferred communication style: Simple, everyday language.
    - Amount precision using cents storage (integer)
    - Transaction list with color-coded category badges
 
-5. **Drug & Steroids Research Library** (/drug-library):
-   - Comprehensive educational resource about performance-enhancing drugs and medications
-   - Research-based content from NIDA, FDA, Cleveland Clinic, Mayo Clinic, NCBI
-   - Detailed information on anabolic steroids (AAS), SARMs, TRT, HGH, EPO
+5. **Drug & Medication Research Library** (/drug-library):
+   - Comprehensive educational resource covering performance-enhancing drugs, mental health medications, and autism treatments
+   - Research-based content from NIDA, FDA, Cleveland Clinic, Mayo Clinic, NCBI, WADA, USADA
+   - **Performance-Enhancing Substances**: Anabolic steroids (AAS), SARMs, TRT, HGH, EPO
+   - **Bipolar Type 2 Medications**: Lithium, Lamotrigine (Lamictal), Quetiapine (Seroquel)
+   - **Autism Spectrum Disorder Treatments**: Risperidone (Risperdal), Aripiprazole (Abilify)
    - Tab-based organization: Recreational drugs vs. Prescription medications
    - Body system effects (brain, heart, liver, lungs, kidneys, digestive)
    - Risk indicators: addiction potential, overdose risk, withdrawal symptoms
@@ -80,3 +82,4 @@ Preferred communication style: Simple, everyday language.
    - Color-coded severity levels for health risks
    - Medical disclaimers emphasizing educational purpose only
    - Interactive detail dialogs with comprehensive safety information
+   - Detailed information on FDA-approved treatments for bipolar depression and autism-related irritability
