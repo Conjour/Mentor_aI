@@ -299,8 +299,17 @@ export default function WorkoutPlans() {
     return match ? parseInt(match[1]) : 999; // Non-day workouts (like HIIT) go last
   };
   
-  // Sort current program by day number (no deduplication to preserve all distinct workouts)
-  const sortedCurrentProgram = [...currentProgram].filter((p): p is WorkoutPlan => p !== null).sort((a, b) => getDayNumber(a) - getDayNumber(b));
+  // Sort current program by day number and deduplicate by title
+  const sortedCurrentProgram = [...currentProgram]
+    .filter((p): p is WorkoutPlan => p !== null)
+    .reduce((acc, plan) => {
+      const title = (plan as any).title || plan.focus || '';
+      if (!acc.some(p => ((p as any).title || p.focus || '') === title)) {
+        acc.push(plan);
+      }
+      return acc;
+    }, [] as WorkoutPlan[])
+    .sort((a, b) => getDayNumber(a) - getDayNumber(b));
 
   const handleShuffle = () => {
     if (plans && plans.length > 1) {
