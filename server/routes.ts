@@ -833,256 +833,289 @@ Return the response as a JSON object with this structure:
 
   app.post("/api/users/:userId/workout-plans/advanced-program", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
-      const advancedProgram = {
-        exercises: [
-          // DAY 1: CHEST/TRICEPS/ABS
-          { 
-            name: "Warmup", 
-            description: "Light cardio or dynamic stretching to prepare muscles", 
-            sets: 1, 
-            reps: "5-10 min", 
-            muscleGroups: ["full body"], 
-            muscleSubcategories: ["cardiovascular"], 
-            movementPattern: "warm-up", 
-            difficulty: "beginner", 
-            restTime: "none", 
-            equipment: "bodyweight" 
-          },
-          { 
-            name: "Incline DB Chest Press", 
-            description: "Progressive overload: 15 reps (2 sets light), 12 reps (1 set moderate), 10 reps (2 sets heavy), 6-8 reps (1 set triple dropset)", 
-            sets: 6, 
-            reps: "6-15", 
-            muscleGroups: ["chest", "triceps", "shoulders"], 
-            muscleSubcategories: ["upper chest", "front delts", "triceps"], 
-            movementPattern: "push", 
-            difficulty: "advanced", 
-            restTime: "90-120 seconds", 
-            equipment: "dumbbells, incline bench" 
-          },
-          { 
-            name: "Iso-Horizontal Bench Press", 
-            description: "10 reps for 2 sets, then 1 heavier set for 8 reps. Focus on controlled tempo", 
-            sets: 3, 
-            reps: "8-10", 
-            muscleGroups: ["chest", "triceps"], 
-            muscleSubcategories: ["middle chest", "triceps"], 
-            movementPattern: "push", 
-            difficulty: "intermediate", 
-            restTime: "90 seconds", 
-            equipment: "iso-horizontal bench press machine" 
-          },
-          { 
-            name: "Pec Flys", 
-            description: "Focus on stretch and squeeze. 15 reps for 4 sets", 
-            sets: 4, 
-            reps: "15", 
-            muscleGroups: ["chest"], 
-            muscleSubcategories: ["middle chest", "inner chest"], 
-            movementPattern: "fly", 
-            difficulty: "intermediate", 
-            restTime: "60 seconds", 
-            equipment: "pec fly machine or dumbbells" 
-          },
-          { 
-            name: "Low-High Cable Pec Flys SUPERSET Incline Pushups", 
-            description: "Superset: Cable flys (3 sets) immediately into incline pushups (3 sets). No rest between exercises", 
-            sets: 3, 
-            reps: "12-15 each", 
-            muscleGroups: ["chest"], 
-            muscleSubcategories: ["upper chest", "lower chest"], 
-            movementPattern: "push", 
-            difficulty: "advanced", 
-            restTime: "90 seconds between supersets", 
-            equipment: "cable machine, bench" 
-          },
-          { 
-            name: "CIRCUIT: Tricep Extension + Cable Crunch + Bicycle Crunch", 
-            description: "Circuit (repeat 3x): High-low crossbody tricep extension 8-10 reps → Cable crunches 15 reps → Bicycle crunches 15 each knee", 
-            sets: 3, 
-            reps: "8-15", 
-            muscleGroups: ["triceps", "core"], 
-            muscleSubcategories: ["triceps long head", "abs", "obliques"], 
-            movementPattern: "combination", 
-            difficulty: "advanced", 
-            restTime: "60 seconds between circuits", 
-            equipment: "cable machine, mat" 
-          },
-          { 
-            name: "CIRCUIT: Dips/Overhead Extensions + Around The Worlds", 
-            description: "Circuit (repeat 3x): Dips or overhead cable extensions 12 reps → Kettlebell around the worlds 12 clockwise + 12 counterclockwise", 
-            sets: 3, 
-            reps: "12", 
-            muscleGroups: ["triceps", "shoulders"], 
-            muscleSubcategories: ["triceps", "front delts", "side delts"], 
-            movementPattern: "push", 
-            difficulty: "advanced", 
-            restTime: "90 seconds between circuits", 
-            equipment: "dip bars or cable machine, kettlebell" 
-          },
+      // Check if plans already exist
+      const existingPlans = await storage.getWorkoutPlans(req.params.userId);
+      const advancedPlans = existingPlans.filter(p => p.title?.startsWith('3-Day Advanced'));
+      
+      // If plans already exist, return them
+      if (advancedPlans.length >= 3) {
+        return res.json({ success: true, workouts: advancedPlans, count: advancedPlans.length });
+      }
 
-          // DAY 2: BACK/BICEPS
-          { 
-            name: "Pull-ups (Weighted or Assisted)", 
-            description: "If beginner use bands for assistance. Advanced users add weight. 10 reps for 5 sets", 
-            sets: 5, 
-            reps: "10", 
-            muscleGroups: ["back", "biceps"], 
-            muscleSubcategories: ["lats", "biceps", "rear delts"], 
-            movementPattern: "pull", 
-            difficulty: "intermediate", 
-            restTime: "2-3 minutes", 
-            equipment: "pull-up bar, weight belt or resistance bands" 
-          },
-          { 
-            name: "T-Bar Rows", 
-            description: "12 reps (2 sets), 10 reps (1 heavier set), then 8 reps (1 dropset)", 
-            sets: 4, 
-            reps: "8-12", 
-            muscleGroups: ["back"], 
-            muscleSubcategories: ["lats", "rhomboids", "traps"], 
-            movementPattern: "pull", 
-            difficulty: "intermediate", 
-            restTime: "90 seconds", 
-            equipment: "T-bar row machine or landmine" 
-          },
-          { 
-            name: "Single Arm Preacher Curls", 
-            description: "Isolation bicep work. 3 sets per arm", 
-            sets: 3, 
-            reps: "10-12", 
-            muscleGroups: ["biceps"], 
-            muscleSubcategories: ["biceps brachii"], 
-            movementPattern: "pull", 
-            difficulty: "intermediate", 
-            restTime: "60 seconds", 
-            equipment: "preacher bench, dumbbell" 
-          },
-          { 
-            name: "CIRCUIT: Hip Rows + Barbell Curls + Crossbody Row", 
-            description: "Circuit: Single arm hip supported rows (12 reps 1 set, 10 reps 2 sets heavier) → Barbell curls 10 reps 3 sets → High-low crossbody row (12 reps 1 set, 10 reps 2 sets)", 
-            sets: 3, 
-            reps: "10-12", 
-            muscleGroups: ["back", "biceps"], 
-            muscleSubcategories: ["lats", "biceps", "rear delts"], 
-            movementPattern: "pull", 
-            difficulty: "advanced", 
-            restTime: "90 seconds between circuits", 
-            equipment: "cable machine, barbell" 
-          },
-          { 
-            name: "CIRCUIT: Pulldowns + Plate Curls + Lateral Raises", 
-            description: "Circuit: Close grip underarm pulldowns 10 reps 3 sets → Plate crossbody curls 12 each arm 3 sets → Side cable lateral raises 10 reps 3 sets", 
-            sets: 3, 
-            reps: "10-12", 
-            muscleGroups: ["back", "biceps", "shoulders"], 
-            muscleSubcategories: ["lats", "biceps", "side delts"], 
-            movementPattern: "pull", 
-            difficulty: "advanced", 
-            restTime: "60 seconds between circuits", 
-            equipment: "cable machine, weight plate" 
-          },
-          { 
-            name: "Hammer Curls + Isolateral Holds", 
-            description: "10 reps dropset for 3 sets, then finish with isolateral holds 15 seconds into 12 reps", 
-            sets: 3, 
-            reps: "10 + holds", 
-            muscleGroups: ["biceps", "forearms"], 
-            muscleSubcategories: ["brachialis", "forearms"], 
-            movementPattern: "pull", 
-            difficulty: "advanced", 
-            restTime: "60 seconds", 
-            equipment: "dumbbells" 
-          },
+      const workouts = [
+        // DAY 1: CHEST/TRICEPS/ABS
+        {
+          title: "3-Day Advanced - Day 1: Chest/Triceps/Abs",
+          exercises: [
+            { 
+              name: "Warmup", 
+              description: "Light cardio or dynamic stretching to prepare muscles", 
+              sets: 1, 
+              reps: "5-10 min", 
+              muscleGroups: ["full body"], 
+              muscleSubcategories: ["cardiovascular"], 
+              movementPattern: "warm-up", 
+              difficulty: "beginner", 
+              restTime: "none", 
+              equipment: "bodyweight" 
+            },
+            { 
+              name: "Incline DB Chest Press", 
+              description: "Progressive overload: 15 reps (2 sets light), 12 reps (1 set moderate), 10 reps (2 sets heavy), 6-8 reps (1 set triple dropset)", 
+              sets: 6, 
+              reps: "6-15", 
+              muscleGroups: ["chest", "triceps", "shoulders"], 
+              muscleSubcategories: ["upper chest", "front delts", "triceps"], 
+              movementPattern: "push", 
+              difficulty: "advanced", 
+              restTime: "90-120 seconds", 
+              equipment: "dumbbells, incline bench" 
+            },
+            { 
+              name: "Iso-Horizontal Bench Press", 
+              description: "10 reps for 2 sets, then 1 heavier set for 8 reps. Focus on controlled tempo", 
+              sets: 3, 
+              reps: "8-10", 
+              muscleGroups: ["chest", "triceps"], 
+              muscleSubcategories: ["middle chest", "triceps"], 
+              movementPattern: "push", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "iso-horizontal bench press machine" 
+            },
+            { 
+              name: "Pec Flys", 
+              description: "Focus on stretch and squeeze. 15 reps for 4 sets", 
+              sets: 4, 
+              reps: "15", 
+              muscleGroups: ["chest"], 
+              muscleSubcategories: ["middle chest", "inner chest"], 
+              movementPattern: "fly", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "pec fly machine or dumbbells" 
+            },
+            { 
+              name: "Low-High Cable Pec Flys SUPERSET Incline Pushups", 
+              description: "Superset: Cable flys (3 sets) immediately into incline pushups (3 sets). No rest between exercises", 
+              sets: 3, 
+              reps: "12-15 each", 
+              muscleGroups: ["chest"], 
+              muscleSubcategories: ["upper chest", "lower chest"], 
+              movementPattern: "push", 
+              difficulty: "advanced", 
+              restTime: "90 seconds between supersets", 
+              equipment: "cable machine, bench" 
+            },
+            { 
+              name: "CIRCUIT: Tricep Extension + Cable Crunch + Bicycle Crunch", 
+              description: "Circuit (repeat 3x): High-low crossbody tricep extension 8-10 reps → Cable crunches 15 reps → Bicycle crunches 15 each knee", 
+              sets: 3, 
+              reps: "8-15", 
+              muscleGroups: ["triceps", "core"], 
+              muscleSubcategories: ["triceps long head", "abs", "obliques"], 
+              movementPattern: "combination", 
+              difficulty: "advanced", 
+              restTime: "60 seconds between circuits", 
+              equipment: "cable machine, mat" 
+            },
+            { 
+              name: "CIRCUIT: Dips/Overhead Extensions + Around The Worlds", 
+              description: "Circuit (repeat 3x): Dips or overhead cable extensions 12 reps → Kettlebell around the worlds 12 clockwise + 12 counterclockwise", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["triceps", "shoulders"], 
+              muscleSubcategories: ["triceps", "front delts", "side delts"], 
+              movementPattern: "push", 
+              difficulty: "advanced", 
+              restTime: "90 seconds between circuits", 
+              equipment: "dip bars or cable machine, kettlebell" 
+            }
+          ],
+          totalDuration: 35,
+          difficulty: "advanced",
+          focus: "chest, triceps, and core strength"
+        },
 
-          // DAY 3: LEGS/ABS
-          { 
-            name: "Squats (Progressive Overload)", 
-            description: "Increase weight every set. 10 reps for 4 sets", 
-            sets: 4, 
-            reps: "10", 
-            muscleGroups: ["legs"], 
-            muscleSubcategories: ["quads", "glutes", "hamstrings"], 
-            movementPattern: "squat", 
-            difficulty: "intermediate", 
-            restTime: "2-3 minutes", 
-            equipment: "barbell, squat rack" 
-          },
-          { 
-            name: "Leg Press (Close Stance)", 
-            description: "15 reps (1 set), 12 reps (2 sets). Close stance targets quads", 
-            sets: 3, 
-            reps: "12-15", 
-            muscleGroups: ["legs"], 
-            muscleSubcategories: ["quads", "glutes"], 
-            movementPattern: "squat", 
-            difficulty: "intermediate", 
-            restTime: "90 seconds", 
-            equipment: "leg press machine" 
-          },
-          { 
-            name: "Leg Extension", 
-            description: "Quad isolation. 10 reps for 3 sets", 
-            sets: 3, 
-            reps: "10", 
-            muscleGroups: ["legs"], 
-            muscleSubcategories: ["quads"], 
-            movementPattern: "extension", 
-            difficulty: "beginner", 
-            restTime: "60 seconds", 
-            equipment: "leg extension machine" 
-          },
-          { 
-            name: "CIRCUIT: Leg Curls + Walking Lunges", 
-            description: "Circuit: Laying leg curls 12 reps 4 sets → Walking lunges 12 reps 4 sets", 
-            sets: 4, 
-            reps: "12", 
-            muscleGroups: ["legs"], 
-            muscleSubcategories: ["hamstrings", "glutes", "quads"], 
-            movementPattern: "combination", 
-            difficulty: "intermediate", 
-            restTime: "90 seconds between circuits", 
-            equipment: "leg curl machine, dumbbells" 
-          },
-          { 
-            name: "Decline Weighted Situps with Russian Twist", 
-            description: "6 reps with twist + 6 reps without twist. Hold weight plate on chest", 
-            sets: 3, 
-            reps: "12 total", 
-            muscleGroups: ["core"], 
-            muscleSubcategories: ["abs", "obliques"], 
-            movementPattern: "rotation", 
-            difficulty: "advanced", 
-            restTime: "60 seconds", 
-            equipment: "decline bench, weight plate" 
-          },
-          { 
-            name: "Treadmill Incline Walk (Cardio Finisher)", 
-            description: "20 minutes at max incline 15% and slow speed 3-4 km/h. Do 3 times per week", 
-            sets: 1, 
-            reps: "20 min", 
-            muscleGroups: ["legs", "cardiovascular"], 
-            muscleSubcategories: ["glutes", "hamstrings", "calves"], 
-            movementPattern: "cardio", 
-            difficulty: "intermediate", 
-            restTime: "none", 
-            equipment: "treadmill" 
-          }
-        ],
-        totalDuration: 90,
-        difficulty: "advanced",
-        focus: "3-day split: chest/triceps/abs, back/biceps, legs/abs"
-      };
+        // DAY 2: BACK/BICEPS
+        {
+          title: "3-Day Advanced - Day 2: Back/Biceps",
+          exercises: [
+            { 
+              name: "Pull-ups (Weighted or Assisted)", 
+              description: "If beginner use bands for assistance. Advanced users add weight. 10 reps for 5 sets", 
+              sets: 5, 
+              reps: "10", 
+              muscleGroups: ["back", "biceps"], 
+              muscleSubcategories: ["lats", "biceps", "rear delts"], 
+              movementPattern: "pull", 
+              difficulty: "intermediate", 
+              restTime: "2-3 minutes", 
+              equipment: "pull-up bar, weight belt or resistance bands" 
+            },
+            { 
+              name: "T-Bar Rows", 
+              description: "12 reps (2 sets), 10 reps (1 heavier set), then 8 reps (1 dropset)", 
+              sets: 4, 
+              reps: "8-12", 
+              muscleGroups: ["back"], 
+              muscleSubcategories: ["lats", "rhomboids", "traps"], 
+              movementPattern: "pull", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "T-bar row machine or landmine" 
+            },
+            { 
+              name: "Single Arm Preacher Curls", 
+              description: "Isolation bicep work. 3 sets per arm", 
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["biceps"], 
+              muscleSubcategories: ["biceps brachii"], 
+              movementPattern: "pull", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "preacher bench, dumbbell" 
+            },
+            { 
+              name: "CIRCUIT: Hip Rows + Barbell Curls + Crossbody Row", 
+              description: "Circuit: Single arm hip supported rows (12 reps 1 set, 10 reps 2 sets heavier) → Barbell curls 10 reps 3 sets → High-low crossbody row (12 reps 1 set, 10 reps 2 sets)", 
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["back", "biceps"], 
+              muscleSubcategories: ["lats", "biceps", "rear delts"], 
+              movementPattern: "pull", 
+              difficulty: "advanced", 
+              restTime: "90 seconds between circuits", 
+              equipment: "cable machine, barbell" 
+            },
+            { 
+              name: "CIRCUIT: Pulldowns + Plate Curls + Lateral Raises", 
+              description: "Circuit: Close grip underarm pulldowns 10 reps 3 sets → Plate crossbody curls 12 each arm 3 sets → Side cable lateral raises 10 reps 3 sets", 
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["back", "biceps", "shoulders"], 
+              muscleSubcategories: ["lats", "biceps", "side delts"], 
+              movementPattern: "pull", 
+              difficulty: "advanced", 
+              restTime: "60 seconds between circuits", 
+              equipment: "cable machine, weight plate" 
+            },
+            { 
+              name: "Hammer Curls + Isolateral Holds", 
+              description: "10 reps dropset for 3 sets, then finish with isolateral holds 15 seconds into 12 reps", 
+              sets: 3, 
+              reps: "10 + holds", 
+              muscleGroups: ["biceps", "forearms"], 
+              muscleSubcategories: ["brachialis", "forearms"], 
+              movementPattern: "pull", 
+              difficulty: "advanced", 
+              restTime: "60 seconds", 
+              equipment: "dumbbells" 
+            }
+          ],
+          totalDuration: 30,
+          difficulty: "advanced",
+          focus: "back thickness and bicep development"
+        },
 
-      const created = await storage.createWorkoutPlan({
-        userId: req.params.userId,
-        exercises: advancedProgram.exercises,
-        totalDuration: advancedProgram.totalDuration,
-        difficulty: advancedProgram.difficulty,
-        focus: advancedProgram.focus
-      });
+        // DAY 3: LEGS/ABS
+        {
+          title: "3-Day Advanced - Day 3: Legs/Abs",
+          exercises: [
+            { 
+              name: "Squats (Progressive Overload)", 
+              description: "Increase weight every set. 10 reps for 4 sets", 
+              sets: 4, 
+              reps: "10", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes", "hamstrings"], 
+              movementPattern: "squat", 
+              difficulty: "intermediate", 
+              restTime: "2-3 minutes", 
+              equipment: "barbell, squat rack" 
+            },
+            { 
+              name: "Leg Press (Close Stance)", 
+              description: "15 reps (1 set), 12 reps (2 sets). Close stance targets quads", 
+              sets: 3, 
+              reps: "12-15", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes"], 
+              movementPattern: "squat", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "leg press machine" 
+            },
+            { 
+              name: "Leg Extension", 
+              description: "Quad isolation. 10 reps for 3 sets", 
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads"], 
+              movementPattern: "extension", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "leg extension machine" 
+            },
+            { 
+              name: "CIRCUIT: Leg Curls + Walking Lunges", 
+              description: "Circuit: Laying leg curls 12 reps 4 sets → Walking lunges 12 reps 4 sets", 
+              sets: 4, 
+              reps: "12", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["hamstrings", "glutes", "quads"], 
+              movementPattern: "combination", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds between circuits", 
+              equipment: "leg curl machine, dumbbells" 
+            },
+            { 
+              name: "Decline Weighted Situps with Russian Twist", 
+              description: "6 reps with twist + 6 reps without twist. Hold weight plate on chest", 
+              sets: 3, 
+              reps: "12 total", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["abs", "obliques"], 
+              movementPattern: "rotation", 
+              difficulty: "advanced", 
+              restTime: "60 seconds", 
+              equipment: "decline bench, weight plate" 
+            },
+            { 
+              name: "Treadmill Incline Walk (Cardio Finisher)", 
+              description: "20 minutes at max incline 15% and slow speed 3-4 km/h. Do 3 times per week", 
+              sets: 1, 
+              reps: "20 min", 
+              muscleGroups: ["legs", "cardiovascular"], 
+              muscleSubcategories: ["glutes", "hamstrings", "calves"], 
+              movementPattern: "cardio", 
+              difficulty: "intermediate", 
+              restTime: "none", 
+              equipment: "treadmill" 
+            }
+          ],
+          totalDuration: 35,
+          difficulty: "advanced",
+          focus: "complete leg development and core strength"
+        }
+      ];
 
-      res.json({ success: true, workout: created, count: 1 });
+      const createdWorkouts = [];
+      for (const workout of workouts) {
+        const created = await storage.createWorkoutPlan({
+          userId: req.params.userId,
+          title: workout.title,
+          exercises: workout.exercises,
+          totalDuration: workout.totalDuration,
+          difficulty: workout.difficulty,
+          focus: workout.focus
+        });
+        createdWorkouts.push(created);
+      }
+
+      res.json({ success: true, workouts: createdWorkouts, count: workouts.length });
     } catch (error) {
       console.error("Seed advanced program error:", error);
       res.status(500).json({ error: "Failed to seed advanced program" });

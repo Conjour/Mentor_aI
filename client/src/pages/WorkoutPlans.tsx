@@ -199,7 +199,7 @@ export default function WorkoutPlans() {
       setCurrentPlanIndex(0);
       toast({
         title: "Success",
-        description: "Loaded 3-Day Advanced Program (Chest/Triceps/Abs, Back/Biceps, Legs/Abs)!",
+        description: `Loaded ${data.count} workouts from 3-Day Advanced Program!`,
       });
     },
     onError: (error: any) => {
