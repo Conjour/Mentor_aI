@@ -391,6 +391,17 @@ export const exerciseLibrary = pgTable("exercise_library", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const exerciseCompletions = pgTable("exercise_completions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  workoutPlanId: varchar("workout_plan_id").notNull().references(() => workoutPlans.id, { onDelete: "cascade" }),
+  exerciseName: text("exercise_name").notNull(),
+  date: date("date").notNull(),
+  completedAt: timestamp("completed_at").defaultNow(),
+}, (table) => ({
+  uniqueCompletion: sql`UNIQUE (user_id, workout_plan_id, exercise_name, date)`,
+}));
+
 export const notes = pgTable("notes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -556,6 +567,11 @@ export const insertExerciseLibrarySchema = createInsertSchema(exerciseLibrary).o
   createdAt: true,
 });
 
+export const insertExerciseCompletionSchema = createInsertSchema(exerciseCompletions).omit({
+  id: true,
+  completedAt: true,
+});
+
 export const insertNoteSchema = createInsertSchema(notes).omit({
   id: true,
   createdAt: true,
@@ -701,6 +717,9 @@ export type WorkoutPlan = typeof workoutPlans.$inferSelect;
 
 export type InsertExerciseLibrary = z.infer<typeof insertExerciseLibrarySchema>;
 export type ExerciseLibrary = typeof exerciseLibrary.$inferSelect;
+
+export type InsertExerciseCompletion = z.infer<typeof insertExerciseCompletionSchema>;
+export type ExerciseCompletion = typeof exerciseCompletions.$inferSelect;
 
 export type InsertNote = z.infer<typeof insertNoteSchema>;
 export type Note = typeof notes.$inferSelect;
