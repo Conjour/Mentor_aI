@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -1273,6 +1273,54 @@ Return the response as a JSON object with this structure:
     } catch (error) {
       console.error("AI workout generation error:", error);
       res.status(500).json({ error: "Failed to generate workout plan" });
+    }
+  });
+
+  app.post("/api/users/:userId/workout-plans", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const schema = insertWorkoutPlanSchema;
+      const validated = schema.parse({ ...req.body, userId: req.params.userId });
+      const plan = await storage.createWorkoutPlan(validated);
+      res.json(plan);
+    } catch (error) {
+      console.error("Create workout plan error:", error);
+      res.status(500).json({ error: "Failed to create workout plan" });
+    }
+  });
+
+  // Exercise Completion routes
+  app.get("/api/users/:userId/workout-plans/:workoutPlanId/completions", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { workoutPlanId } = req.params;
+      const date = req.query.date as string || new Date().toISOString().split('T')[0];
+      const completions = await storage.getExerciseCompletions(req.params.userId, workoutPlanId, date);
+      res.json(completions);
+    } catch (error) {
+      console.error("Get exercise completions error:", error);
+      res.status(500).json({ error: "Failed to fetch exercise completions" });
+    }
+  });
+
+  app.post("/api/users/:userId/workout-plans/:workoutPlanId/completions/toggle", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { workoutPlanId } = req.params;
+      const { exerciseName, date } = req.body;
+      
+      if (!exerciseName || !date) {
+        return res.status(400).json({ error: "exerciseName and date are required" });
+      }
+
+      const result = await storage.toggleExerciseCompletion(
+        req.params.userId,
+        workoutPlanId,
+        exerciseName,
+        date
+      );
+      
+      res.json({ completed: result !== null, completion: result });
+    } catch (error) {
+      console.error("Toggle exercise completion error:", error);
+      res.status(500).json({ error: "Failed to toggle exercise completion" });
     }
   });
 
