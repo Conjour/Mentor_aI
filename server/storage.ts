@@ -7,7 +7,7 @@ import {
   userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems, drugLibrary,
   teams, teamMembers, teamChallenges, accountabilityPairs, personalExperiments, experimentLogs,
   recipes, recipeIngredients, recipeInstructions, runningCircuits, runningCircuitLogs, trails, savedTrails,
-  financialTransactions,
+  financialTransactions, exerciseCompletions,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
@@ -20,6 +20,7 @@ import {
   type NutritionistMessage, type InsertNutritionistMessage,
   type WorkoutPlan, type InsertWorkoutPlan,
   type ExerciseLibrary, type InsertExerciseLibrary,
+  type ExerciseCompletion, type InsertExerciseCompletion,
   type Note, type InsertNote,
   type Habit, type InsertHabit, type HabitLog, type InsertHabitLog,
   type Reminder, type InsertReminder,
@@ -133,6 +134,10 @@ export interface IStorage {
   // Workout Plans
   getWorkoutPlans(userId: string, limit?: number): Promise<WorkoutPlan[]>;
   createWorkoutPlan(plan: InsertWorkoutPlan): Promise<WorkoutPlan>;
+  
+  // Exercise Completions
+  getExerciseCompletions(userId: string, workoutPlanId: string, date: string): Promise<ExerciseCompletion[]>;
+  toggleExerciseCompletion(userId: string, workoutPlanId: string, exerciseName: string, date: string): Promise<ExerciseCompletion | null>;
   
   // Exercise Library
   getExerciseLibrary(category?: string, difficulty?: string): Promise<ExerciseLibrary[]>;
@@ -726,6 +731,37 @@ export class DatabaseStorage implements IStorage {
   async createWorkoutPlan(plan: InsertWorkoutPlan): Promise<WorkoutPlan> {
     const [created] = await db.insert(workoutPlans).values(plan).returning();
     return created;
+  }
+
+  async getExerciseCompletions(userId: string, workoutPlanId: string, date: string): Promise<ExerciseCompletion[]> {
+    return db.select().from(exerciseCompletions)
+      .where(and(
+        eq(exerciseCompletions.userId, userId),
+        eq(exerciseCompletions.workoutPlanId, workoutPlanId),
+        eq(exerciseCompletions.date, date)
+      ));
+  }
+
+  async toggleExerciseCompletion(userId: string, workoutPlanId: string, exerciseName: string, date: string): Promise<ExerciseCompletion | null> {
+    const existing = await db.select().from(exerciseCompletions)
+      .where(and(
+        eq(exerciseCompletions.userId, userId),
+        eq(exerciseCompletions.workoutPlanId, workoutPlanId),
+        eq(exerciseCompletions.exerciseName, exerciseName),
+        eq(exerciseCompletions.date, date)
+      ))
+      .limit(1);
+
+    if (existing.length > 0) {
+      await db.delete(exerciseCompletions)
+        .where(eq(exerciseCompletions.id, existing[0].id));
+      return null;
+    } else {
+      const [created] = await db.insert(exerciseCompletions)
+        .values({ userId, workoutPlanId, exerciseName, date })
+        .returning();
+      return created;
+    }
   }
 
   async getExerciseLibrary(category?: string, difficulty?: string): Promise<ExerciseLibrary[]> {
