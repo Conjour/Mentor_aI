@@ -1089,6 +1089,114 @@ Return the response as a JSON object with this structure:
     }
   });
 
+  app.post("/api/users/:userId/workout-plans/intense-shred", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const workouts = [
+        // DAY 1: CHEST & ABS
+        {
+          title: "Intense Shred - Day 1: Chest & Abs",
+          exercises: [
+            { name: "Incline Barbell Bench Press", description: "Warm up: 2x8-10 | Work Sets: 3x10 | Intensity: 2-3 forced reps on last set", sets: 5, reps: "8-10", muscleGroups: ["chest", "shoulders", "triceps"], muscleSubcategories: ["upper chest", "front delts", "triceps"], movementPattern: "push", difficulty: "advanced", restTime: "90 seconds", equipment: "barbell, incline bench" },
+            { name: "Dumbbell Fly", description: "Warm up: 1x10 | Work Sets: 3x10-12 | Intensity: Drop sets", sets: 4, reps: "10-12", muscleGroups: ["chest"], muscleSubcategories: ["middle chest", "inner chest"], movementPattern: "fly", difficulty: "intermediate", restTime: "60 seconds", equipment: "dumbbells, bench" },
+            { name: "Weighted Dip", description: "Warm up: 1x10 | Work Sets: 3x10-12 | Intensity: Rest-pause technique", sets: 4, reps: "10-12", muscleGroups: ["chest", "triceps", "shoulders"], muscleSubcategories: ["lower chest", "triceps"], movementPattern: "push", difficulty: "advanced", restTime: "90 seconds", equipment: "dip bars, weight belt" },
+            { name: "Pec-Deck", description: "Warm up: 1x10 | Work Sets: 3x12 | Intensity: Holds on last rep of each set", sets: 4, reps: "12", muscleGroups: ["chest"], muscleSubcategories: ["middle chest", "inner chest"], movementPattern: "fly", difficulty: "beginner", restTime: "60 seconds", equipment: "pec deck machine" },
+            { name: "Cable Crossover SUPERSET Pushup", description: "Superset: 3x12 Cable Crossover immediately into 3x12 Pushups", sets: 3, reps: "12 each", muscleGroups: ["chest"], muscleSubcategories: ["lower chest", "upper chest"], movementPattern: "push", difficulty: "advanced", restTime: "60 seconds between supersets", equipment: "cable machine, floor" },
+            { name: "Hanging Leg Raise", description: "3x12 | Intensity: Holds on last rep", sets: 3, reps: "12", muscleGroups: ["core"], muscleSubcategories: ["lower abs", "hip flexors"], movementPattern: "rotation", difficulty: "intermediate", restTime: "45 seconds", equipment: "pull-up bar" },
+            { name: "Decline Situp SUPERSET Side Bends", description: "Superset: 3x15 Decline Situps immediately into 3x15 Side Bends (each side)", sets: 3, reps: "15 each", muscleGroups: ["core"], muscleSubcategories: ["abs", "obliques"], movementPattern: "rotation", difficulty: "intermediate", restTime: "45 seconds between supersets", equipment: "decline bench, dumbbell" },
+            { name: "Plank", description: "3 sets to failure | Maximum time under tension", sets: 3, reps: "max time", muscleGroups: ["core"], muscleSubcategories: ["abs", "lower back"], movementPattern: "isometric", difficulty: "beginner", restTime: "60 seconds", equipment: "bodyweight" },
+            { name: "Rope Crunch", description: "3x15 | Intensity: Drop sets", sets: 3, reps: "15", muscleGroups: ["core"], muscleSubcategories: ["abs"], movementPattern: "rotation", difficulty: "intermediate", restTime: "45 seconds", equipment: "cable machine, rope attachment" }
+          ],
+          totalDuration: 60,
+          difficulty: "advanced",
+          focus: "chest hypertrophy and core strength"
+        },
+        // DAY 2: BACK
+        {
+          title: "Intense Shred - Day 2: Back",
+          exercises: [
+            { name: "Neutral Grip Pullups", description: "Warm up: 2x8-10 | Work Sets: 3x to failure | Intensity: Rest-pause technique", sets: 5, reps: "max", muscleGroups: ["back", "biceps"], muscleSubcategories: ["lats", "middle back", "biceps"], movementPattern: "pull", difficulty: "advanced", restTime: "90 seconds", equipment: "pull-up bar" },
+            { name: "Bent Over Barbell Row", description: "Warm up: 1x10 | Work Sets: 3x10-12 | Intensity: Holds on last rep of each set", sets: 4, reps: "10-12", muscleGroups: ["back"], muscleSubcategories: ["lats", "middle back", "rhomboids"], movementPattern: "pull", difficulty: "intermediate", restTime: "90 seconds", equipment: "barbell" },
+            { name: "Reverse Grip Pulldown SUPERSET Straight Arm Pulldown", description: "Warm up: 1x10 each | Superset: 3x8-10 Reverse Grip Pulldown immediately into 3x8-10 Straight Arm Pulldown", sets: 3, reps: "8-10 each", muscleGroups: ["back"], muscleSubcategories: ["lats", "lower lats"], movementPattern: "pull", difficulty: "intermediate", restTime: "60 seconds between supersets", equipment: "cable machine" },
+            { name: "Wide Grip Seated Row", description: "Warm up: 1x10 | Work Sets: 3x12 | Intensity: 2-3 forced reps on last set", sets: 4, reps: "12", muscleGroups: ["back"], muscleSubcategories: ["middle back", "rhomboids", "traps"], movementPattern: "pull", difficulty: "intermediate", restTime: "60 seconds", equipment: "cable row machine" },
+            { name: "Rack Deadlift", description: "Warm up: 1x10 | Work Sets: 3x15 | Intensity: Drop sets", sets: 4, reps: "15", muscleGroups: ["back", "legs"], muscleSubcategories: ["lower back", "traps", "hamstrings", "glutes"], movementPattern: "hinge", difficulty: "advanced", restTime: "2 minutes", equipment: "barbell, power rack" }
+          ],
+          totalDuration: 55,
+          difficulty: "advanced",
+          focus: "back thickness and width"
+        },
+        // DAY 3: SHOULDERS
+        {
+          title: "Intense Shred - Day 3: Shoulders",
+          exercises: [
+            { name: "Upright Row SUPERSET Seated Lateral Raise", description: "Warm up: 1x10 each | Superset: 3x10 Upright Row immediately into 3x10 Seated Lateral Raise", sets: 3, reps: "10 each", muscleGroups: ["shoulders"], muscleSubcategories: ["side delts", "front delts", "traps"], movementPattern: "pull", difficulty: "intermediate", restTime: "60 seconds between supersets", equipment: "barbell, dumbbells, bench" },
+            { name: "Seated Smith Machine Shoulder Press", description: "Warm up: 1x10 | Work Sets: 3x10-12 | Intensity: Drop sets", sets: 4, reps: "10-12", muscleGroups: ["shoulders", "triceps"], muscleSubcategories: ["front delts", "side delts", "triceps"], movementPattern: "push", difficulty: "intermediate", restTime: "90 seconds", equipment: "smith machine, bench" },
+            { name: "Front Plate Raise", description: "Warm up: 1x10 | Work Sets: 3x12 | Intensity: 2-3 forced reps on last set", sets: 4, reps: "12", muscleGroups: ["shoulders"], muscleSubcategories: ["front delts"], movementPattern: "raise", difficulty: "beginner", restTime: "45 seconds", equipment: "weight plate" },
+            { name: "High Rope Face Pull", description: "Warm up: 1x10 | Work Sets: 3x12 | Intensity: Rest-pause technique", sets: 4, reps: "12", muscleGroups: ["shoulders", "back"], muscleSubcategories: ["rear delts", "rhomboids"], movementPattern: "pull", difficulty: "intermediate", restTime: "60 seconds", equipment: "cable machine, rope attachment" }
+          ],
+          totalDuration: 45,
+          difficulty: "intermediate",
+          focus: "complete shoulder development"
+        },
+        // DAY 4: ARMS
+        {
+          title: "Intense Shred - Day 4: Arms",
+          exercises: [
+            { name: "EZ Bar Preacher Curl", description: "Warm up: 1x10 | Work Sets: 3x10-12 | Intensity: 2-3 forced reps on last set", sets: 4, reps: "10-12", muscleGroups: ["biceps"], muscleSubcategories: ["biceps"], movementPattern: "pull", difficulty: "intermediate", restTime: "60 seconds", equipment: "EZ bar, preacher bench" },
+            { name: "Close Grip Bench Press", description: "Warm up: 1x10 | Work Sets: 3x10-12 | Intensity: Rest-pause technique", sets: 4, reps: "10-12", muscleGroups: ["triceps", "chest"], muscleSubcategories: ["triceps", "inner chest"], movementPattern: "push", difficulty: "intermediate", restTime: "90 seconds", equipment: "barbell, bench" },
+            { name: "Hammer Curl", description: "Warm up: 1x10 | Work Sets: 3x12 | Intensity: Drop sets", sets: 4, reps: "12", muscleGroups: ["biceps", "forearms"], muscleSubcategories: ["brachialis", "forearms"], movementPattern: "pull", difficulty: "beginner", restTime: "60 seconds", equipment: "dumbbells" },
+            { name: "Overhead Rope Extension", description: "Warm up: 1x10 | Work Sets: 3x12 | Intensity: Holds on last rep of each set", sets: 4, reps: "12", muscleGroups: ["triceps"], muscleSubcategories: ["triceps long head"], movementPattern: "push", difficulty: "intermediate", restTime: "60 seconds", equipment: "cable machine, rope attachment" },
+            { name: "Standing Cable Curl SUPERSET Reverse Grip Pushdown", description: "Warm up: 1x10 each | Superset: 3x15 Standing Cable Curl immediately into 3x15 Reverse Grip Pushdown", sets: 3, reps: "15 each", muscleGroups: ["biceps", "triceps", "forearms"], muscleSubcategories: ["biceps", "triceps", "forearms"], movementPattern: "combination", difficulty: "intermediate", restTime: "60 seconds between supersets", equipment: "cable machine" }
+          ],
+          totalDuration: 50,
+          difficulty: "intermediate",
+          focus: "arms - biceps and triceps"
+        },
+        // DAY 5: LEGS
+        {
+          title: "Intense Shred - Day 5: Legs",
+          exercises: [
+            { name: "Squat", description: "Warm up: 1x10 | Work Sets: 3x8-10 | Intensity: Rest-pause technique", sets: 4, reps: "8-10", muscleGroups: ["legs", "core"], muscleSubcategories: ["quads", "glutes", "hamstrings"], movementPattern: "squat", difficulty: "advanced", restTime: "2-3 minutes", equipment: "barbell, squat rack" },
+            { name: "Leg Press", description: "Warm up: 1x15 | Work Sets: 3x15 | Intensity: Drop sets", sets: 4, reps: "15", muscleGroups: ["legs"], muscleSubcategories: ["quads", "glutes"], movementPattern: "push", difficulty: "intermediate", restTime: "90 seconds", equipment: "leg press machine" },
+            { name: "Single Leg Extension", description: "Warm up: 1x15 | Work Sets: 3x15 | Intensity: Holds on last rep of each set", sets: 4, reps: "15", muscleGroups: ["legs"], muscleSubcategories: ["quads"], movementPattern: "extension", difficulty: "beginner", restTime: "45 seconds", equipment: "leg extension machine" },
+            { name: "Stiff-Legged Deadlift SUPERSET Seated Leg Curl", description: "Warm up: 1x15 each | Superset: 3x15 Stiff-Legged Deadlift immediately into 3x15 Seated Leg Curl", sets: 3, reps: "15 each", muscleGroups: ["legs"], muscleSubcategories: ["hamstrings", "glutes"], movementPattern: "hinge", difficulty: "intermediate", restTime: "90 seconds between supersets", equipment: "barbell, leg curl machine" },
+            { name: "Lying Leg Curl", description: "Warm up: 1x15 | Work Sets: 3x15 | Intensity: Forced reps", sets: 4, reps: "15", muscleGroups: ["legs"], muscleSubcategories: ["hamstrings"], movementPattern: "curl", difficulty: "beginner", restTime: "60 seconds", equipment: "lying leg curl machine" },
+            { name: "Standing Calf Raise SUPERSET Seated Calf Raise", description: "Warm up: 1x20 each | Superset: 3x20 Standing Calf Raise immediately into 3x20 Seated Calf Raise", sets: 3, reps: "20 each", muscleGroups: ["legs"], muscleSubcategories: ["calves"], movementPattern: "raise", difficulty: "beginner", restTime: "60 seconds between supersets", equipment: "calf raise machine" }
+          ],
+          totalDuration: 65,
+          difficulty: "advanced",
+          focus: "complete leg development"
+        },
+        // CARDIO INSTRUCTIONS
+        {
+          title: "Intense Shred - HIIT Cardio Protocol",
+          exercises: [
+            { name: "HIIT Cardio Session", description: "High Intensity Interval Training (HIIT Style) - Total 20 minutes:\n\n• 2 minute warm-up\n• 30 seconds all-out effort followed by 90 seconds low-moderate effort\n• Repeat for a total of 8 rounds\n• 2 minute cool down\n\nRecommended cardio options: elliptical, walking/sprinting, boxing/kickboxing with heavy bag. Alternate forms of cardio to keep the program interesting and challenge yourself in different ways.\n\nPerform 3-4 times per week or as you see fit based on your individual goals. If possible, perform cardio separate from weight training. If you must do it when training, do it post-weight training when glycogen stores are depleted.", sets: 8, reps: "30s effort / 90s recovery", muscleGroups: ["cardiovascular", "full body"], muscleSubcategories: ["cardiovascular"], movementPattern: "cardio", difficulty: "advanced", restTime: "90 seconds active recovery", equipment: "elliptical, treadmill, or heavy bag" }
+          ],
+          totalDuration: 20,
+          difficulty: "advanced",
+          focus: "fat burning and cardiovascular conditioning"
+        }
+      ];
+
+      const createdWorkouts = [];
+      for (const workout of workouts) {
+        const created = await storage.createWorkoutPlan({
+          userId: req.params.userId,
+          exercises: workout.exercises,
+          totalDuration: workout.totalDuration,
+          difficulty: workout.difficulty,
+          focus: workout.focus
+        });
+        createdWorkouts.push(created);
+      }
+
+      res.json({ success: true, workouts: createdWorkouts, count: workouts.length });
+    } catch (error) {
+      console.error("Seed Intense Shred program error:", error);
+      res.status(500).json({ error: "Failed to seed Intense Shred program" });
+    }
+  });
+
   app.post("/api/users/:userId/workout-plans/generate", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
       const metrics = await storage.getHealthMetrics(req.params.userId);
