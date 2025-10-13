@@ -83,3 +83,16 @@ Preferred communication style: Simple, everyday language.
    - Medical disclaimers emphasizing educational purpose only
    - Interactive detail dialogs with comprehensive safety information
    - Detailed information on FDA-approved treatments for bipolar depression and autism-related irritability
+
+6. **Intense Shred 5-Day Workout Program** (/workout):
+   - Advanced 5-day training split with comprehensive intensity techniques
+   - **Day 1: Chest & Abs** - 9 exercises focusing on chest development and core strength
+   - **Day 2: Back** - 5 exercises targeting back thickness and width
+   - **Day 3: Shoulders** - 4 exercises for complete shoulder development
+   - **Day 4: Arms** - 5 exercises for biceps and triceps growth
+   - **Day 5: Legs** - 6 exercises for complete leg development
+   - **HIIT Cardio Protocol** - 20-minute high-intensity interval training guide
+   - Each exercise includes detailed warm-up sets and work sets
+   - Advanced intensity methods: forced reps, drop sets, rest-pause, supersets, holds
+   - Equipment specifications and rest time guidance
+   - Total 6 workout plans loaded via single button click
