@@ -286,10 +286,10 @@ export default function Planner() {
       <div className="space-y-6 relative">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <h1 className={`text-3xl font-serif font-bold ${weather ? 'text-white drop-shadow-lg' : ''}`}>Daily Planner</h1>
-            <p className={`mt-1 ${weather ? 'text-white/90 drop-shadow' : 'text-muted-foreground'}`}>Organize your priorities and time blocks</p>
+            <h1 className="text-3xl font-serif font-bold">Daily Planner</h1>
+            <p className="mt-1 text-muted-foreground">Organize your priorities and time blocks</p>
           </div>
-          <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-task" className={weather ? 'shadow-lg' : ''}>
+          <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-task">
             <Plus className="h-4 w-4 mr-2" />
             Add Task
           </Button>
@@ -297,19 +297,19 @@ export default function Planner() {
 
         {/* Weather Card */}
         {!weatherLoading && weather && (
-          <Card className="p-4 !bg-white/20 !backdrop-blur-md !border-white/30" data-testid="card-weather">
+          <Card className="p-4" data-testid="card-weather">
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2">
-                  <WeatherIcon className="h-8 w-8 text-white drop-shadow" />
+                  <WeatherIcon className="h-8 w-8" />
                   <div>
                     <div className="flex items-center gap-2">
-                      <p className="text-2xl font-bold text-white drop-shadow">{weather.temperature}°F</p>
-                      <Badge variant="outline" className="bg-white/30 text-white border-white/50" data-testid="badge-weather-condition">
+                      <p className="text-2xl font-bold">{weather.temperature}°F</p>
+                      <Badge variant="outline" data-testid="badge-weather-condition">
                         {getWeatherDescription(weather.weatherCode)}
                       </Badge>
                     </div>
-                    <div className="flex items-center gap-1 text-sm text-white/90 mt-1 drop-shadow">
+                    <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
                       <MapPin className="h-3 w-3" />
                       <span data-testid="text-location">{weather.location}</span>
                       <span className="mx-2">•</span>
@@ -319,9 +319,9 @@ export default function Planner() {
                 </div>
               </div>
               {weatherRecommendation && (
-                <Alert className="flex-1 min-w-[250px] bg-white/30 backdrop-blur-sm border-white/40 text-white">
-                  <AlertCircle className="h-4 w-4 text-white" />
-                  <AlertDescription className="text-white" data-testid="text-weather-recommendation">
+                <Alert className="flex-1 min-w-[250px]">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription data-testid="text-weather-recommendation">
                     {weatherRecommendation}
                   </AlertDescription>
                 </Alert>
@@ -331,15 +331,15 @@ export default function Planner() {
         )}
 
       {isLoading ? (
-        <Card className={`p-6 ${weather ? '!bg-white/20 !backdrop-blur-md !border-white/30' : ''}`}>
-          <p className={`text-center ${weather ? 'text-white/90' : 'text-muted-foreground'}`}>Loading tasks...</p>
+        <Card className="p-6">
+          <p className="text-center text-muted-foreground">Loading tasks...</p>
         </Card>
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
-          <Card className={`p-6 ${weather ? '!bg-white/20 !backdrop-blur-md !border-white/30' : ''}`}>
-            <h2 className={`text-xl font-semibold mb-4 ${weather ? 'text-white drop-shadow' : ''}`}>High Priority</h2>
+          <Card className="p-6">
+            <h2 className="text-xl font-semibold mb-4">High Priority</h2>
             {highPriorityTasks.length === 0 ? (
-              <p className={`text-sm text-center py-4 ${weather ? 'text-white/70' : 'text-muted-foreground'}`}>
+              <p className="text-sm text-center py-4 text-muted-foreground">
                 No high priority tasks
               </p>
             ) : (
@@ -359,10 +359,10 @@ export default function Planner() {
             )}
           </Card>
 
-          <Card className={`p-6 ${weather ? '!bg-white/20 !backdrop-blur-md !border-white/30' : ''}`}>
-            <h2 className={`text-xl font-semibold mb-4 ${weather ? 'text-white drop-shadow' : ''}`}>Medium Priority</h2>
+          <Card className="p-6">
+            <h2 className="text-xl font-semibold mb-4">Medium Priority</h2>
             {mediumPriorityTasks.length === 0 ? (
-              <p className={`text-sm text-center py-4 ${weather ? 'text-white/70' : 'text-muted-foreground'}`}>
+              <p className="text-sm text-center py-4 text-muted-foreground">
                 No medium priority tasks
               </p>
             ) : (
@@ -382,10 +382,10 @@ export default function Planner() {
             )}
           </Card>
 
-          <Card className={`p-6 ${weather ? '!bg-white/20 !backdrop-blur-md !border-white/30' : ''}`}>
-            <h2 className={`text-xl font-semibold mb-4 ${weather ? 'text-white drop-shadow' : ''}`}>Low Priority</h2>
+          <Card className="p-6">
+            <h2 className="text-xl font-semibold mb-4">Low Priority</h2>
             {lowPriorityTasks.length === 0 ? (
-              <p className={`text-sm text-center py-4 ${weather ? 'text-white/70' : 'text-muted-foreground'}`}>
+              <p className="text-sm text-center py-4 text-muted-foreground">
                 No low priority tasks
               </p>
             ) : (
@@ -405,10 +405,10 @@ export default function Planner() {
             )}
           </Card>
 
-          <Card className={`p-6 ${weather ? '!bg-white/20 !backdrop-blur-md !border-white/30' : ''}`}>
-            <h2 className={`text-xl font-semibold mb-4 ${weather ? 'text-white drop-shadow' : ''}`}>Completed Today</h2>
+          <Card className="p-6">
+            <h2 className="text-xl font-semibold mb-4">Completed Today</h2>
             {completedTasks.length === 0 ? (
-              <p className={`text-sm text-center py-4 ${weather ? 'text-white/70' : 'text-muted-foreground'}`}>
+              <p className="text-sm text-center py-4 text-muted-foreground">
                 No completed tasks yet
               </p>
             ) : (
