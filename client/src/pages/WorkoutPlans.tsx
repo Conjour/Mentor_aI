@@ -208,6 +208,27 @@ export default function WorkoutPlans() {
     },
   });
 
+  const loadIntenseShredMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", `/api/users/${user?.id}/workout-plans/intense-shred`);
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/workout-plans`] });
+      setCurrentPlanIndex(0);
+      toast({
+        title: "Success",
+        description: `Loaded ${data.count} workouts from Intense Shred 5-Day Program!`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load Intense Shred Program",
+        variant: "destructive",
+      });
+    },
+  });
+
   const currentPlan = plans && plans.length > 0 ? plans[currentPlanIndex] : null;
   const exercises = currentPlan?.exercises as Exercise[] | undefined;
 
@@ -294,6 +315,15 @@ export default function WorkoutPlans() {
           >
             <Dumbbell className="h-4 w-4 mr-2" />
             {loadAdvancedProgramMutation.isPending ? "Loading..." : "Load 3-Day Advanced Program"}
+          </Button>
+          <Button 
+            variant="outline"
+            onClick={() => loadIntenseShredMutation.mutate()}
+            disabled={loadIntenseShredMutation.isPending}
+            data-testid="button-load-intense-shred"
+          >
+            <Activity className="h-4 w-4 mr-2" />
+            {loadIntenseShredMutation.isPending ? "Loading..." : "Load Intense Shred 5-Day"}
           </Button>
           <Button 
             onClick={() => generatePlanMutation.mutate()}
