@@ -28,6 +28,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface Exercise {
   name: string;
@@ -231,6 +232,38 @@ export default function WorkoutPlans() {
 
   const currentPlan = plans && plans.length > 0 ? plans[currentPlanIndex] : null;
   const exercises = currentPlan?.exercises as Exercise[] | undefined;
+
+  // Group workout plans by program (e.g., "Intense Shred", "Rock Hard", etc.)
+  const groupedPlans = plans?.reduce((acc, plan) => {
+    // Extract program name from title (e.g., "Intense Shred - Day 1: Chest & Abs" -> "Intense Shred")
+    const title = (plan as any).title || plan.focus || 'Custom Workout';
+    const titleParts = title.match(/^(.*?)\s*-\s*Day\s*\d+/i) || [];
+    const programName = titleParts[1]?.trim() || title;
+    
+    if (!acc[programName]) {
+      acc[programName] = [];
+    }
+    acc[programName].push(plan);
+    return acc;
+  }, {} as Record<string, WorkoutPlan[]>) || {};
+
+  // Check if current plan is part of a multi-day program
+  const currentProgramName = Object.keys(groupedPlans).find(key => 
+    groupedPlans[key].includes(currentPlan!)
+  );
+  const currentProgram = currentProgramName ? groupedPlans[currentProgramName] : [currentPlan].filter(Boolean);
+  const isMultiDayProgram = currentProgram.length > 1;
+  
+  // Extract day number from title for sorting
+  const getDayNumber = (plan: WorkoutPlan | null) => {
+    if (!plan) return 0;
+    const title = (plan as any).title || plan.focus || '';
+    const match = title.match(/Day\s*(\d+)/i);
+    return match ? parseInt(match[1]) : 0;
+  };
+  
+  // Sort current program by day number
+  const sortedCurrentProgram = [...currentProgram].filter((p): p is WorkoutPlan => p !== null).sort((a, b) => getDayNumber(a) - getDayNumber(b));
 
   const handleShuffle = () => {
     if (plans && plans.length > 1) {
@@ -613,9 +646,13 @@ export default function WorkoutPlans() {
                 <Dumbbell className="h-6 w-6 text-primary" />
               </div>
               <div className="flex-1">
-                <h3 className="font-semibold mb-2" data-testid="heading-personalized-workout">Your Personalized Workout</h3>
+                <h3 className="font-semibold mb-2" data-testid="heading-personalized-workout">
+                  {currentProgramName || 'Your Personalized Workout'}
+                </h3>
                 <p className="text-sm text-muted-foreground mb-4" data-testid="text-workout-description">
-                  Based on your health metrics and fitness goals, this workout is designed to help you achieve your objectives safely and effectively.
+                  {isMultiDayProgram 
+                    ? `${sortedCurrentProgram.length}-day training program with specialized workouts for each day.` 
+                    : 'Based on your health metrics and fitness goals, this workout is designed to help you achieve your objectives safely and effectively.'}
                 </p>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
@@ -659,8 +696,42 @@ export default function WorkoutPlans() {
             </div>
           </Card>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            {exercises?.map((exercise, index) => (
+          {isMultiDayProgram ? (
+            <Tabs defaultValue={currentPlan.id} className="w-full" onValueChange={(value) => {
+              const selectedPlanIndex = plans?.findIndex(p => p.id === value) || 0;
+              setCurrentPlanIndex(selectedPlanIndex);
+            }}>
+              <TabsList className="w-full justify-start flex-wrap h-auto gap-2 bg-muted/50 p-2">
+                {sortedCurrentProgram.map((plan) => {
+                  const title = (plan as any).title || plan.focus || 'Workout';
+                  const dayMatch = title.match(/Day\s*(\d+)[:\s-]*(.*)/i);
+                  const dayNumber = dayMatch ? dayMatch[1] : '';
+                  const dayTitle = dayMatch ? dayMatch[2].trim() : title;
+                  
+                  return (
+                    <TabsTrigger 
+                      key={plan.id} 
+                      value={plan.id} 
+                      className="flex-1 min-w-[120px]"
+                      data-testid={`tab-day-${dayNumber || plan.id}`}
+                    >
+                      {dayNumber ? `Day ${dayNumber}` : dayTitle}
+                      {dayTitle && dayNumber && (
+                        <span className="ml-2 text-xs text-muted-foreground hidden sm:inline">
+                          {dayTitle}
+                        </span>
+                      )}
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
+              
+              {sortedCurrentProgram.map((plan) => {
+                const planExercises = plan.exercises as Exercise[] | undefined;
+                return (
+                  <TabsContent key={plan.id} value={plan.id} className="mt-6">
+                    <div className="grid gap-4 md:grid-cols-2">
+            {planExercises?.map((exercise, index) => (
               <Card key={index} className="p-5 hover-elevate" data-testid={`card-exercise-${index}`}>
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex-1">
@@ -718,7 +789,73 @@ export default function WorkoutPlans() {
                 </div>
               </Card>
             ))}
-          </div>
+                    </div>
+                  </TabsContent>
+                );
+              })}
+            </Tabs>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+            {exercises?.map((exercise, index) => (
+              <Card key={index} className="p-5 hover-elevate" data-testid={`card-exercise-${index}`}>
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h4 className="font-semibold" data-testid={`text-exercise-name-${index}`}>{exercise.name}</h4>
+                      {exercise.movementPattern && (
+                        <Badge variant="outline" className="text-xs capitalize" data-testid={`badge-movement-${index}`}>
+                          {exercise.movementPattern}
+                        </Badge>
+                      )}
+                      <SpeakButton 
+                        text={`${exercise.name}. ${exercise.description}. ${exercise.sets} sets of ${exercise.reps} repetitions. Rest ${exercise.restTime} between sets.`}
+                        testId={`button-speak-exercise-${index}`}
+                      />
+                    </div>
+                    <div className="flex gap-2 flex-wrap mb-2">
+                      {exercise.muscleGroups?.map((muscle, i) => (
+                        <Badge key={i} variant="secondary" className="text-xs capitalize" data-testid={`badge-muscle-${index}-${i}`}>
+                          {muscle}
+                        </Badge>
+                      ))}
+                    </div>
+                    {exercise.muscleSubcategories && exercise.muscleSubcategories.length > 0 && (
+                      <div className="flex gap-2 flex-wrap mb-2">
+                        {exercise.muscleSubcategories.map((subcat, i) => (
+                          <Badge key={i} variant="outline" className="text-xs capitalize" data-testid={`badge-subcat-${index}-${i}`}>
+                            {subcat}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <Badge className={difficultyColors[exercise.difficulty as keyof typeof difficultyColors] || "bg-gray-500/20"} data-testid={`badge-exercise-difficulty-${index}`}>
+                    {exercise.difficulty}
+                  </Badge>
+                </div>
+                
+                <p className="text-sm text-muted-foreground mb-4" data-testid={`text-exercise-description-${index}`}>
+                  {exercise.description}
+                </p>
+
+                <div className="grid grid-cols-3 gap-3 text-sm">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Sets x Reps</p>
+                    <p className="font-semibold" data-testid={`text-sets-reps-${index}`}>{exercise.sets} x {exercise.reps}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Rest</p>
+                    <p className="font-semibold" data-testid={`text-rest-time-${index}`}>{exercise.restTime}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Equipment</p>
+                    <p className="font-semibold capitalize" data-testid={`text-equipment-${index}`}>{exercise.equipment}</p>
+                  </div>
+                </div>
+              </Card>
+            ))}
+            </div>
+          )}
         </>
       ) : (
         <Card className="p-12 text-center">

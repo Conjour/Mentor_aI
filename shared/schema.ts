@@ -364,6 +364,7 @@ export const nutritionistMessages = pgTable("nutritionist_messages", {
 export const workoutPlans = pgTable("workout_plans", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: text("title"),
   exercises: jsonb("exercises").notNull(),
   totalDuration: integer("total_duration"),
   difficulty: text("difficulty"),
