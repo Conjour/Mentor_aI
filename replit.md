@@ -86,6 +86,7 @@ Preferred communication style: Simple, everyday language.
 
 6. **Intense Shred 5-Day Workout Program** (/workout):
    - Advanced 5-day training split with comprehensive intensity techniques
+   - **Tab-based day organization**: Multi-day programs automatically detected and displayed with tabs for easy navigation
    - **Day 1: Chest & Abs** - 9 exercises focusing on chest development and core strength
    - **Day 2: Back** - 5 exercises targeting back thickness and width
    - **Day 3: Shoulders** - 4 exercises for complete shoulder development
@@ -96,6 +97,8 @@ Preferred communication style: Simple, everyday language.
    - Advanced intensity methods: forced reps, drop sets, rest-pause, supersets, holds
    - Equipment specifications and rest time guidance
    - Total 6 workout plans loaded via single button click
+   - Intelligent program grouping: Workouts with matching base names (e.g., "Intense Shred") grouped together
+   - Sorted display: Day-numbered workouts sorted numerically, non-day workouts (HIIT) appear last
 
 7. **Daily Planner Non-Negotiable Tasks** (/planner):
    - Tasks can be marked as "non-negotiable" (must be completed today)

@@ -233,13 +233,19 @@ export default function WorkoutPlans() {
   const currentPlan = plans && plans.length > 0 ? plans[currentPlanIndex] : null;
   const exercises = currentPlan?.exercises as Exercise[] | undefined;
 
-  // Group workout plans by program (e.g., "Intense Shred", "Rock Hard", etc.)
+  // Group workout plans by program (e.g., "Intense Shred", "Full-Body Blast", etc.)
   const groupedPlans = plans?.reduce((acc, plan) => {
-    // Extract program name from title (e.g., "Intense Shred - Day 1: Chest & Abs" -> "Intense Shred")
-    // Also handles workouts like "Intense Shred - HIIT Cardio Protocol"
+    // Extract program name from title, handling hyphenated names correctly
+    // Uses greedy matching to capture full program name including hyphens
+    // "Intense Shred - Day 1: Chest & Abs" -> "Intense Shred"
+    // "Full-Body Blast - Day 2: Arms" -> "Full-Body Blast"
     const title = (plan as any).title || plan.focus || 'Custom Workout';
-    const titleParts = title.match(/^(.*?)\s*-\s*(?:Day\s*\d+|[A-Z]+)/i) || [];
-    const programName = titleParts[1]?.trim() || title;
+    
+    // Greedy match (.+) captures everything up to the last " - Day X" or " - [Pattern]"
+    const dayMatch = title.match(/^(.+)\s+-\s+Day\s+\d+/i);
+    const otherMatch = title.match(/^(.+)\s+-\s+([A-Z][A-Za-z\s]+(?:Protocol|Session|Cardio))/i);
+    
+    const programName = (dayMatch ? dayMatch[1] : (otherMatch ? otherMatch[1] : title)).trim();
     
     if (!acc[programName]) {
       acc[programName] = [];
@@ -263,7 +269,7 @@ export default function WorkoutPlans() {
     return match ? parseInt(match[1]) : 999; // Non-day workouts (like HIIT) go last
   };
   
-  // Sort current program by day number
+  // Sort current program by day number (no deduplication to preserve all distinct workouts)
   const sortedCurrentProgram = [...currentProgram].filter((p): p is WorkoutPlan => p !== null).sort((a, b) => getDayNumber(a) - getDayNumber(b));
 
   const handleShuffle = () => {
