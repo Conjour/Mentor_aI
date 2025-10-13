@@ -3108,6 +3108,41 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  app.get("/api/drug-library", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { type, category } = req.query;
+      let drugs;
+      
+      if (type && typeof type === 'string') {
+        drugs = await storage.getDrugsByType(type);
+      } else {
+        drugs = await storage.getAllDrugs();
+      }
+      
+      if (category && typeof category === 'string') {
+        drugs = drugs.filter(drug => drug.category === category);
+      }
+      
+      res.json(drugs);
+    } catch (error) {
+      console.error("Get drug library error:", error);
+      res.status(500).json({ error: "Failed to fetch drug library" });
+    }
+  });
+
+  app.get("/api/drug-library/:id", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const drug = await storage.getDrugById(req.params.id);
+      if (!drug) {
+        return res.status(404).json({ error: "Drug information not found" });
+      }
+      res.json(drug);
+    } catch (error) {
+      console.error("Get drug error:", error);
+      res.status(500).json({ error: "Failed to fetch drug information" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
