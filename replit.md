@@ -107,3 +107,13 @@ Preferred communication style: Simple, everyday language.
    - Database schema includes nonNegotiable boolean field (default false)
    - Visual indicator helps prioritize critical daily tasks
    - Weather glassmorphism effects removed for better visibility (no backdrop-blur or translucent backgrounds)
+
+8. **Workout Exercise Checklist** (/workout):
+   - Interactive checkboxes for each exercise in workout plans
+   - Track exercise completion per workout session (date-based)
+   - Completed exercises display with strikethrough text and highlighted background
+   - Visual feedback: Completed exercises show in primary color with 30% opacity
+   - Completion state persists for the current day
+   - Database schema: `exerciseCompletions` table with unique constraint per user/workout/exercise/date
+   - Toggle completion on/off by clicking checkbox
+   - Works with both single workouts and multi-day programs

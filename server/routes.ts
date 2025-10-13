@@ -1091,6 +1091,15 @@ Return the response as a JSON object with this structure:
 
   app.post("/api/users/:userId/workout-plans/intense-shred", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
+      // Check if plans already exist
+      const existingPlans = await storage.getWorkoutPlans(req.params.userId);
+      const intenseShredPlans = existingPlans.filter(p => p.title?.startsWith('Intense Shred'));
+      
+      // If plans already exist, return them
+      if (intenseShredPlans.length >= 6) {
+        return res.json({ success: true, workouts: intenseShredPlans, count: intenseShredPlans.length });
+      }
+
       const workouts = [
         // DAY 1: CHEST & ABS
         {

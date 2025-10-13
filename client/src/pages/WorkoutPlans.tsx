@@ -1,13 +1,14 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Sparkles, Dumbbell, Timer, Activity, AlertTriangle, Plus, Library, X, Info } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { WorkoutPlan, HealthMetrics, ExerciseLibrary } from "@shared/schema";
+import type { WorkoutPlan, HealthMetrics, ExerciseLibrary, ExerciseCompletion } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SpeakButton } from "@/components/SpeakButton";
 import {
@@ -58,6 +59,7 @@ export default function WorkoutPlans() {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [difficultyFilter, setDifficultyFilter] = useState<string>("all");
   const [selectedExercise, setSelectedExercise] = useState<ExerciseLibrary | null>(null);
+  const currentDate = new Date().toISOString().split('T')[0];
 
   const { data: plans, isLoading: plansLoading } = useQuery<WorkoutPlan[]>({
     queryKey: [`/api/users/${user?.id}/workout-plans`],
@@ -232,6 +234,34 @@ export default function WorkoutPlans() {
 
   const currentPlan = plans && plans.length > 0 ? plans[currentPlanIndex] : null;
   const exercises = currentPlan?.exercises as Exercise[] | undefined;
+
+  // Fetch exercise completions for current workout plan
+  const { data: exerciseCompletions = [] } = useQuery<ExerciseCompletion[]>({
+    queryKey: [`/api/users/${user?.id}/workout-plans/${currentPlan?.id}/completions`, currentDate],
+    enabled: !!user && !!currentPlan,
+  });
+
+  // Toggle exercise completion
+  const toggleCompletionMutation = useMutation({
+    mutationFn: async ({ workoutPlanId, exerciseName }: { workoutPlanId: string; exerciseName: string }) => {
+      return await apiRequest('POST', `/api/users/${user?.id}/workout-plans/${workoutPlanId}/completions/toggle`, {
+        exerciseName,
+        date: currentDate
+      });
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ 
+        queryKey: [`/api/users/${user?.id}/workout-plans/${variables.workoutPlanId}/completions`, currentDate] 
+      });
+    },
+  });
+
+  // Check if an exercise is completed
+  const isExerciseCompleted = (exerciseName: string) => {
+    return exerciseCompletions.some(
+      (completion) => completion.exerciseName === exerciseName
+    );
+  };
 
   // Group workout plans by program (e.g., "Intense Shred", "Full-Body Blast", etc.)
   const groupedPlans = plans?.reduce((acc, plan) => {
@@ -738,12 +768,28 @@ export default function WorkoutPlans() {
                 return (
                   <TabsContent key={plan.id} value={plan.id} className="mt-6">
                     <div className="grid gap-4 md:grid-cols-2">
-            {planExercises?.map((exercise, index) => (
-              <Card key={index} className="p-5 hover-elevate" data-testid={`card-exercise-${index}`}>
+            {planExercises?.map((exercise, index) => {
+              const completed = isExerciseCompleted(exercise.name);
+              return (
+              <Card key={index} className={`p-5 hover-elevate ${completed ? 'bg-primary/5 border-primary/30' : ''}`} data-testid={`card-exercise-${index}`}>
                 <div className="flex items-start justify-between mb-3">
-                  <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      checked={completed}
+                      onCheckedChange={() => {
+                        if (plan?.id) {
+                          toggleCompletionMutation.mutate({
+                            workoutPlanId: plan.id,
+                            exerciseName: exercise.name
+                          });
+                        }
+                      }}
+                      data-testid={`checkbox-exercise-${index}`}
+                    />
+                  </div>
+                  <div className="flex-1 ml-3">
                     <div className="flex items-center gap-2 mb-1">
-                      <h4 className="font-semibold" data-testid={`text-exercise-name-${index}`}>{exercise.name}</h4>
+                      <h4 className={`font-semibold ${completed ? 'line-through text-muted-foreground' : ''}`} data-testid={`text-exercise-name-${index}`}>{exercise.name}</h4>
                       {exercise.movementPattern && (
                         <Badge variant="outline" className="text-xs capitalize" data-testid={`badge-movement-${index}`}>
                           {exercise.movementPattern}
@@ -795,7 +841,8 @@ export default function WorkoutPlans() {
                   </div>
                 </div>
               </Card>
-            ))}
+              );
+            })}
                     </div>
                   </TabsContent>
                 );
@@ -803,12 +850,28 @@ export default function WorkoutPlans() {
             </Tabs>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
-            {exercises?.map((exercise, index) => (
-              <Card key={index} className="p-5 hover-elevate" data-testid={`card-exercise-${index}`}>
+            {exercises?.map((exercise, index) => {
+              const completed = isExerciseCompleted(exercise.name);
+              return (
+              <Card key={index} className={`p-5 hover-elevate ${completed ? 'bg-primary/5 border-primary/30' : ''}`} data-testid={`card-exercise-${index}`}>
                 <div className="flex items-start justify-between mb-3">
-                  <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      checked={completed}
+                      onCheckedChange={() => {
+                        if (currentPlan?.id) {
+                          toggleCompletionMutation.mutate({
+                            workoutPlanId: currentPlan.id,
+                            exerciseName: exercise.name
+                          });
+                        }
+                      }}
+                      data-testid={`checkbox-exercise-${index}`}
+                    />
+                  </div>
+                  <div className="flex-1 ml-3">
                     <div className="flex items-center gap-2 mb-1">
-                      <h4 className="font-semibold" data-testid={`text-exercise-name-${index}`}>{exercise.name}</h4>
+                      <h4 className={`font-semibold ${completed ? 'line-through text-muted-foreground' : ''}`} data-testid={`text-exercise-name-${index}`}>{exercise.name}</h4>
                       {exercise.movementPattern && (
                         <Badge variant="outline" className="text-xs capitalize" data-testid={`badge-movement-${index}`}>
                           {exercise.movementPattern}
@@ -860,7 +923,8 @@ export default function WorkoutPlans() {
                   </div>
                 </div>
               </Card>
-            ))}
+              );
+            })}
             </div>
           )}
         </>
