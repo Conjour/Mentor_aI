@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { WeatherBackground } from "@/components/WeatherBackground";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { Task, WorkoutPlan } from "@shared/schema";
 
 interface WeatherData {
@@ -275,14 +275,6 @@ export default function Planner() {
 
   return (
     <>
-      {/* Weather Background */}
-      {weather && (
-        <WeatherBackground 
-          weatherCode={weather.weatherCode} 
-          temperature={weather.temperature}
-        />
-      )}
-      
       <div className="space-y-6 relative">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
@@ -526,12 +518,10 @@ export default function Planner() {
               </div>
             </div>
             <div className="flex items-center space-x-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 id="task-non-negotiable"
                 checked={newTask.nonNegotiable}
-                onChange={(e) => setNewTask({ ...newTask, nonNegotiable: e.target.checked })}
-                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                onCheckedChange={(checked) => setNewTask({ ...newTask, nonNegotiable: checked === true })}
                 data-testid="checkbox-non-negotiable"
               />
               <Label htmlFor="task-non-negotiable" className="text-sm font-normal cursor-pointer">

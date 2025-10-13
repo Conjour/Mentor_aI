@@ -96,3 +96,11 @@ Preferred communication style: Simple, everyday language.
    - Advanced intensity methods: forced reps, drop sets, rest-pause, supersets, holds
    - Equipment specifications and rest time guidance
    - Total 6 workout plans loaded via single button click
+
+7. **Daily Planner Non-Negotiable Tasks** (/planner):
+   - Tasks can be marked as "non-negotiable" (must be completed today)
+   - Non-negotiable checkbox in task creation dialog
+   - Shield icon badge displays on non-negotiable tasks
+   - Database schema includes nonNegotiable boolean field (default false)
+   - Visual indicator helps prioritize critical daily tasks
+   - Weather glassmorphism effects removed for better visibility (no backdrop-blur or translucent backgrounds)
