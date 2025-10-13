@@ -52,6 +52,7 @@ export default function Planner() {
     title: "",
     priority: "medium",
     timeBlock: "",
+    nonNegotiable: false,
   });
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(true);
@@ -149,6 +150,7 @@ export default function Planner() {
         title: "",
         priority: "medium",
         timeBlock: "",
+        nonNegotiable: false,
       });
     },
     onError: (error: Error) => {
@@ -518,6 +520,19 @@ export default function Planner() {
                   data-testid="input-task-time"
                 />
               </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="task-non-negotiable"
+                checked={newTask.nonNegotiable}
+                onChange={(e) => setNewTask({ ...newTask, nonNegotiable: e.target.checked })}
+                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                data-testid="checkbox-non-negotiable"
+              />
+              <Label htmlFor="task-non-negotiable" className="text-sm font-normal cursor-pointer">
+                Mark as non-negotiable (must be completed today)
+              </Label>
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
