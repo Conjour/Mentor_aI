@@ -638,7 +638,7 @@ Return the response as a JSON object with this structure:
 
   // Workout Plan routes
   app.get("/api/users/:userId/workout-plans", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
-    const plans = await storage.getWorkoutPlans(req.params.userId, 5);
+    const plans = await storage.getWorkoutPlans(req.params.userId, 20);
     res.json(plans);
   });
 
@@ -1182,6 +1182,7 @@ Return the response as a JSON object with this structure:
       for (const workout of workouts) {
         const created = await storage.createWorkoutPlan({
           userId: req.params.userId,
+          title: workout.title,
           exercises: workout.exercises,
           totalDuration: workout.totalDuration,
           difficulty: workout.difficulty,

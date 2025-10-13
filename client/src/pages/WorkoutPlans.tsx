@@ -236,8 +236,9 @@ export default function WorkoutPlans() {
   // Group workout plans by program (e.g., "Intense Shred", "Rock Hard", etc.)
   const groupedPlans = plans?.reduce((acc, plan) => {
     // Extract program name from title (e.g., "Intense Shred - Day 1: Chest & Abs" -> "Intense Shred")
+    // Also handles workouts like "Intense Shred - HIIT Cardio Protocol"
     const title = (plan as any).title || plan.focus || 'Custom Workout';
-    const titleParts = title.match(/^(.*?)\s*-\s*Day\s*\d+/i) || [];
+    const titleParts = title.match(/^(.*?)\s*-\s*(?:Day\s*\d+|[A-Z]+)/i) || [];
     const programName = titleParts[1]?.trim() || title;
     
     if (!acc[programName]) {
@@ -256,10 +257,10 @@ export default function WorkoutPlans() {
   
   // Extract day number from title for sorting
   const getDayNumber = (plan: WorkoutPlan | null) => {
-    if (!plan) return 0;
+    if (!plan) return 999;
     const title = (plan as any).title || plan.focus || '';
     const match = title.match(/Day\s*(\d+)/i);
-    return match ? parseInt(match[1]) : 0;
+    return match ? parseInt(match[1]) : 999; // Non-day workouts (like HIIT) go last
   };
   
   // Sort current program by day number
