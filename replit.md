@@ -32,6 +32,8 @@ Preferred communication style: Simple, everyday language.
 -   **Third-Party Services**: Google Fonts CDN.
 -   **Crypto Market Integration**: Messari API (data.messari.io) for real-time market data, price alerts, and news.
 -   **WHOOP Integration**: WHOOP API (api.prod.whoop.com) for health and fitness data sync (recovery, sleep, workouts, cycles, body measurements) via OAuth 2.0.
+    -   **Sport ID Mapping**: Comprehensive mapping of 85+ WHOOP sport IDs to readable names (Running, Cycling, Swimming, HIIT, Functional Fitness, etc.) for enhanced workout display.
+    -   **Intensity Levels**: Workouts display with context-aware intensity labels based on strain values (High Intensity ≥18, Moderate-High ≥14, Moderate ≥10, Light <10).
 -   **Accessibility & Input**: Web Speech API for text-to-speech and speech recognition.
 -   **Barcode & OCR Scanning**: `html5-qrcode` for barcode scanning, Open Food Facts API for nutrition data, `Tesseract.js` for OCR.
 -   **Exercise Video Library**: ExerciseDB API (exercisedb-api-teal.vercel.app) - Free API with 100 exercises per request limit (1,500 total), Spanish-language exercises with user-selectable language preference. Translation uses comprehensive manual mapping (100+ fitness terms) with 24-hour server-side caching.
