@@ -42,7 +42,7 @@ Preferred communication style: Simple, everyday language.
 ## Recent Changes (October 14, 2025)
 ### WHOOP API Integration
 1. **Complete WHOOP Integration** (/whoop):
-   - OAuth 2.0 authentication flow with automatic token refresh
+   - **OAuth 2.0 authentication** with state parameter for session persistence across redirects
    - Comprehensive data syncing: Recovery metrics (HRV, resting heart rate, skin temp, SPO2, recovery score), Sleep analysis (sleep performance, efficiency, consistency, stages), Workout tracking (strain, calories, heart rate zones), Physiological cycles (strain, recovery, sleep scores, day strain), Body measurements (height, weight, max heart rate)
    - Real-time health data visualizations with Recharts line/bar charts
    - Dashboard with connection status, sync controls, and comprehensive metrics display
@@ -51,18 +51,30 @@ Preferred communication style: Simple, everyday language.
    - Supports offline scope for continuous data access via refresh tokens
    - API scopes: offline, read:profile, read:recovery, read:cycles, read:workout, read:sleep, read:body_measurement
    - Automatic 30-day data retention and sync capabilities
-   - **Real-time Webhook Integration**: 
-     - Webhook endpoint at `/api/whoop/webhook` for real-time WHOOP data updates
-     - HMAC SHA256 signature validation for webhook security
-     - Automatic data sync on sleep.updated, workout.updated, recovery.updated events
-     - Support for v2 webhooks with UUID identifiers
-     - Handles deletion events (sleep.deleted, workout.deleted, recovery.deleted)
-     - Automatic token refresh for webhook requests
-     - Fast response times with asynchronous data processing
-   - **Privacy Policy** (/privacy):
-     - Comprehensive privacy policy page for WHOOP OAuth compliance
-     - Public access (no authentication required)
-     - Details on data collection, third-party integrations, and user rights
+   - **Bug Fix**: Corrected apiRequest parameter order in sync and disconnect mutations
+   
+2. **WHOOP Live Data Page** (/whoop-live):
+   - Real-time WHOOP metrics with auto-refresh every 5 seconds
+   - Live/Paused toggle for data streaming control
+   - Latest recovery, sleep, workout, and cycle metrics display
+   - Color-coded performance scores (green ≥67%, yellow 34-66%, red <34%)
+   - Last updated timestamp with visual indicators
+   - Data summary showing total records across all categories
+   - Automatic polling with background refresh support
+   
+3. **Real-time Webhook Integration**: 
+   - Webhook endpoint at `/api/whoop/webhook` for real-time WHOOP data updates
+   - HMAC SHA256 signature validation for webhook security
+   - Automatic data sync on sleep.updated, workout.updated, recovery.updated events
+   - Support for v2 webhooks with UUID identifiers
+   - Handles deletion events (sleep.deleted, workout.deleted, recovery.deleted)
+   - Automatic token refresh for webhook requests
+   - Fast response times with asynchronous data processing
+   
+4. **Privacy Policy** (/privacy):
+   - Comprehensive privacy policy page for WHOOP OAuth compliance
+   - Public access (no authentication required)
+   - Details on data collection, third-party integrations, and user rights
 
 ### Push/Pull/Legs 3-Day Split Program
 1. **New Workout Program** - Added comprehensive Push/Pull/Legs 3-day split with cardio protocol
