@@ -79,8 +79,7 @@ export default function WorkoutPlans() {
   const [selectedExerciseForVideo, setSelectedExerciseForVideo] = useState<string>("");
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
   const [scheduleDate, setScheduleDate] = useState(new Date().toISOString().split('T')[0]);
-  const [scheduleStartTime, setScheduleStartTime] = useState('09:00');
-  const [scheduleEndTime, setScheduleEndTime] = useState('10:30');
+  const [restDays, setRestDays] = useState<number[]>([0, 6]); // Default: Sunday (0) and Saturday (6)
   const currentDate = new Date().toISOString().split('T')[0];
 
   // Fetch user preferences to get language setting
@@ -373,19 +372,24 @@ export default function WorkoutPlans() {
 
   // Schedule workout to calendar
   const scheduleToCalendarMutation = useMutation({
-    mutationFn: async ({ planId, startDate, startTime, endTime }: { planId: string; startDate: string; startTime: string; endTime: string }) => {
-      return await apiRequest('POST', `/api/users/${user?.id}/workout-plans/${planId}/schedule`, {
+    mutationFn: async ({ programName, startDate, restDays }: { programName: string; startDate: string; restDays: number[] }) => {
+      return await apiRequest('POST', `/api/users/${user?.id}/workout-plans/schedule-program`, {
+        programName,
         startDate,
-        startTime,
-        endTime
+        restDays
       });
     },
     onSuccess: (data: any) => {
-      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/calendar-events`] });
+      queryClient.invalidateQueries({ 
+        predicate: (query) => 
+          query.queryKey[0] === '/api/users' && 
+          query.queryKey[1] === user?.id && 
+          query.queryKey[2] === 'calendar-events'
+      });
       setScheduleDialogOpen(false);
       toast({
         title: "Success",
-        description: `Workout scheduled to calendar for ${scheduleDate}`,
+        description: `${data.count} workout${data.count > 1 ? 's' : ''} scheduled to calendar`,
       });
     },
     onError: (error: any) => {
@@ -909,14 +913,16 @@ export default function WorkoutPlans() {
                     </DialogTrigger>
                     <DialogContent>
                       <DialogHeader>
-                        <DialogTitle>Schedule Workout to Calendar</DialogTitle>
+                        <DialogTitle>Schedule Workout Program</DialogTitle>
                         <DialogDescription>
-                          Choose when you want to schedule this workout
+                          {isMultiDayProgram 
+                            ? `Schedule all ${sortedCurrentProgram.length} days of this program with rest days` 
+                            : "Schedule this workout to your calendar"}
                         </DialogDescription>
                       </DialogHeader>
                       <div className="space-y-4 py-4">
                         <div className="space-y-2">
-                          <Label htmlFor="schedule-date">Date</Label>
+                          <Label htmlFor="schedule-date">Start Date</Label>
                           <Input
                             id="schedule-date"
                             type="date"
@@ -924,46 +930,55 @@ export default function WorkoutPlans() {
                             onChange={(e) => setScheduleDate(e.target.value)}
                             data-testid="input-schedule-date"
                           />
+                          <p className="text-xs text-muted-foreground">
+                            {isMultiDayProgram ? "First workout will be scheduled on this date" : "Workout will be scheduled on this date"}
+                          </p>
                         </div>
-                        <div className="grid grid-cols-2 gap-4">
+                        {isMultiDayProgram && (
                           <div className="space-y-2">
-                            <Label htmlFor="schedule-start-time">Start Time</Label>
-                            <Input
-                              id="schedule-start-time"
-                              type="time"
-                              value={scheduleStartTime}
-                              onChange={(e) => setScheduleStartTime(e.target.value)}
-                              data-testid="input-schedule-start-time"
-                            />
+                            <Label>Rest Days (workouts will skip these days)</Label>
+                            <div className="grid grid-cols-7 gap-2">
+                              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, index) => (
+                                <Button
+                                  key={index}
+                                  type="button"
+                                  variant={restDays.includes(index) ? "default" : "outline"}
+                                  size="sm"
+                                  onClick={() => {
+                                    setRestDays(prev => 
+                                      prev.includes(index) 
+                                        ? prev.filter(d => d !== index)
+                                        : [...prev, index].sort()
+                                    );
+                                  }}
+                                  className="h-8"
+                                  data-testid={`button-rest-day-${index}`}
+                                >
+                                  {day}
+                                </Button>
+                              ))}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              Selected rest days: {restDays.length > 0 ? restDays.map(d => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]).join(', ') : 'None'}
+                            </p>
                           </div>
-                          <div className="space-y-2">
-                            <Label htmlFor="schedule-end-time">End Time</Label>
-                            <Input
-                              id="schedule-end-time"
-                              type="time"
-                              value={scheduleEndTime}
-                              onChange={(e) => setScheduleEndTime(e.target.value)}
-                              data-testid="input-schedule-end-time"
-                            />
-                          </div>
-                        </div>
+                        )}
                       </div>
                       <DialogFooter>
                         <Button
                           onClick={() => {
-                            if (currentPlan?.id) {
+                            if (currentProgramName) {
                               scheduleToCalendarMutation.mutate({
-                                planId: currentPlan.id,
+                                programName: currentProgramName,
                                 startDate: scheduleDate,
-                                startTime: scheduleStartTime,
-                                endTime: scheduleEndTime
+                                restDays: restDays
                               });
                             }
                           }}
                           disabled={scheduleToCalendarMutation.isPending}
                           data-testid="button-confirm-schedule"
                         >
-                          {scheduleToCalendarMutation.isPending ? "Scheduling..." : "Schedule Workout"}
+                          {scheduleToCalendarMutation.isPending ? "Scheduling..." : isMultiDayProgram ? `Schedule ${sortedCurrentProgram.length} Workouts` : "Schedule Workout"}
                         </Button>
                       </DialogFooter>
                     </DialogContent>

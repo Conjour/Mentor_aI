@@ -425,6 +425,107 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ success: true });
   });
 
+  app.post("/api/users/:userId/workout-plans/schedule-program", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { userId } = req.params;
+      const { programName, startDate, restDays = [] } = req.body;
+
+      if (!programName || !startDate) {
+        return res.status(400).json({ error: "Program name and start date are required" });
+      }
+
+      // Fetch all workout plans for the user
+      const allPlans = await storage.getWorkoutPlans(userId);
+      
+      // Filter plans that belong to this program
+      const programPlans = allPlans.filter(plan => {
+        const title = (plan as any).title || plan.focus || '';
+        const dayMatch = title.match(/^(.+)\s+-\s+Day\s+\d+/i);
+        const otherMatch = title.match(/^(.+)\s+-\s+([A-Z][A-Za-z\s]+(?:Protocol|Session|Cardio))/i);
+        const planProgramName = (dayMatch ? dayMatch[1] : (otherMatch ? otherMatch[1] : title)).trim();
+        return planProgramName === programName;
+      });
+
+      if (programPlans.length === 0) {
+        return res.status(404).json({ error: "No workout plans found for this program" });
+      }
+
+      // Sort plans by day number
+      const sortedPlans = [...programPlans].sort((a, b) => {
+        const titleA = (a as any).title || a.focus || '';
+        const titleB = (b as any).title || b.focus || '';
+        const dayMatchA = titleA.match(/Day\s*(\d+)(?!\d)/i);
+        const dayMatchB = titleB.match(/Day\s*(\d+)(?!\d)/i);
+        const dayA = dayMatchA ? parseInt(dayMatchA[1]) : 0;
+        const dayB = dayMatchB ? parseInt(dayMatchB[1]) : 0;
+        return dayA - dayB;
+      });
+
+      // Validate restDays array
+      if (!Array.isArray(restDays) || restDays.some(day => typeof day !== 'number' || day < 0 || day > 6)) {
+        return res.status(400).json({ error: "Rest days must be an array of integers 0-6" });
+      }
+
+      // Helper function to find next available workout day (skipping rest days)
+      const findNextWorkoutDate = (lastDate: Date): string => {
+        const newDate = new Date(lastDate);
+        
+        // Move to next day and keep moving until we find a non-rest day
+        do {
+          newDate.setDate(newDate.getDate() + 1);
+        } while (restDays.includes(newDate.getDay()));
+        
+        return newDate.toISOString().split('T')[0];
+      };
+
+      // Schedule each workout, skipping rest days
+      const createdEvents = [];
+      let currentDate = new Date(startDate);
+      
+      for (let i = 0; i < sortedPlans.length; i++) {
+        const plan = sortedPlans[i];
+        const title = (plan as any).title || plan.focus || '';
+        
+        // Calculate the date for this workout, accounting for rest days
+        let workoutDate: string;
+        if (i === 0) {
+          // First workout on start date
+          workoutDate = startDate;
+        } else {
+          // Find next available workout day after previous workout
+          workoutDate = findNextWorkoutDate(currentDate);
+          currentDate = new Date(workoutDate);
+        }
+
+        // Create calendar event
+        const eventData = {
+          userId,
+          title: title,
+          description: `${plan.focus || ''} - ${plan.difficulty || ''} difficulty`,
+          eventType: 'workout' as const,
+          date: workoutDate,
+          startTime: null,
+          endTime: null,
+          color: '#10b981', // Green for workouts
+          completed: false,
+          notes: `Duration: ${plan.totalDuration || 0} mins`
+        };
+
+        const event = await storage.createCalendarEvent(eventData);
+        createdEvents.push(event);
+      }
+
+      res.json({ 
+        success: true, 
+        count: createdEvents.length, 
+        events: createdEvents 
+      });
+    } catch (error) {
+      console.error('Error scheduling workout program:', error);
+      res.status(500).json({ error: "Failed to schedule workout program" });
+    }
+  });
+
   app.post("/api/users/:userId/workout-plans/:planId/schedule", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
       const { planId, userId } = req.params;
