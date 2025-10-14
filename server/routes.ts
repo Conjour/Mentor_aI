@@ -4196,6 +4196,208 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  // Server-side translation cache with 24-hour TTL
+  const translationCache = new Map<string, { translation: any, timestamp: number }>();
+  const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
+
+  // Translate exercises from Spanish to English using comprehensive manual mapping
+  app.post("/api/exercises/translate", async (req, res) => {
+    try {
+      const { exercises } = req.body;
+      
+      if (!Array.isArray(exercises) || exercises.length === 0) {
+        return res.status(400).json({ error: "Invalid exercises array" });
+      }
+
+      // Comprehensive Spanish-to-English translation mapping for fitness terms
+      const translationMap: Record<string, string> = {
+        // Exercise types
+        "press de banca": "bench press",
+        "press de": "press",
+        "sentadilla": "squat",
+        "peso muerto": "deadlift",
+        "dominadas": "pull-ups",
+        "fondos": "dips",
+        "remo": "row",
+        "curl": "curl",
+        "extensión": "extension",
+        "elevación": "raise",
+        "elevaciones": "raises",
+        "plancha": "plank",
+        "abdominales": "abs",
+        "zancada": "lunge",
+        "empuje": "push",
+        "tirón": "pull",
+        "prensa": "press",
+        "flexión": "push-up",
+        "flexiones": "push-ups",
+        "parada de manos": "handstand",
+        "inmersión": "dip",
+        "patada": "kick",
+        "caminata": "walk",
+        "carrera": "run",
+        "salto": "jump",
+        
+        // Body parts and muscles
+        "pecho": "chest",
+        "espalda": "back",
+        "piernas": "legs",
+        "hombros": "shoulders",
+        "hombro": "shoulder",
+        "brazos": "arms",
+        "brazo": "arm",
+        "bíceps": "biceps",
+        "tríceps": "triceps",
+        "abdomen": "abs",
+        "glúteos": "glutes",
+        "glúteo": "glute",
+        "cuádriceps": "quadriceps",
+        "isquiotibiales": "hamstrings",
+        "pantorrillas": "calves",
+        "pantorrilla": "calf",
+        "antebrazo": "forearm",
+        "antebrazos": "forearms",
+        "cráneo": "skull",
+        "cabeza": "head",
+        "rodillas": "knees",
+        "rodilla": "knee",
+        "suelo": "floor",
+        
+        // Equipment
+        "barra": "barbell",
+        "mancuerna": "dumbbell",
+        "mancuernas": "dumbbells",
+        "máquina": "machine",
+        "máquina smith": "smith machine",
+        "banco": "bench",
+        "cable": "cable",
+        "cables": "cables",
+        "peso": "weight",
+        "banda": "band",
+        "bandas": "bands",
+        "polea": "pulley",
+        "balón": "ball",
+        "balón de ejercicio": "exercise ball",
+        "cuerda": "rope",
+        "cuerda de cable": "cable rope",
+        "barra ez": "ez bar",
+        "barra en v": "v-bar",
+        "martillo": "hammer",
+        
+        // Positions and movements
+        "acostado": "lying",
+        "acuéstate": "lie down",
+        "sentado": "seated",
+        "siéntate": "sit",
+        "de pie": "standing",
+        "párate": "stand",
+        "inclinado": "inclined",
+        "declinado": "declined",
+        "declive": "decline",
+        "incline": "incline",
+        "agarra": "grab",
+        "empuja": "push",
+        "tira": "pull",
+        "levanta": "lift",
+        "baja": "lower",
+        "sostén": "hold",
+        "extiende": "extend",
+        "dobla": "bend",
+        "gira": "rotate",
+        "alternada": "alternating",
+        "alternado": "alternating",
+        "lateral": "lateral",
+        "frontal": "front",
+        "trasero": "rear",
+        "supinada": "supinated",
+        "pronada": "pronated",
+        "de un brazo": "one arm",
+        "de una mano": "one hand",
+        "a una mano": "one hand",
+        "con agarre cerrado": "close grip",
+        "agarre cerrado": "close grip",
+        "agarre abierto": "wide grip",
+        "de rodillas": "kneeling",
+        "asistida": "assisted",
+        "asistido": "assisted",
+        "entre bancos": "between benches",
+        
+        // Descriptors
+        "sobre la cabeza": "overhead",
+        "hacia arriba": "upward",
+        "hacia abajo": "downward",
+        "lentamente": "slowly",
+        "rápidamente": "quickly",
+        "con peso corporal": "bodyweight",
+        "peso corporal": "bodyweight",
+        "con torsión": "with twist",
+        "alta": "high",
+        "baja": "low",
+        "en el suelo": "on floor",
+        
+      };
+
+      // Function to translate text using the mapping
+      const translateText = (text: string): string => {
+        if (!text) return text;
+        
+        let translated = text.toLowerCase();
+        
+        // Replace all mapped terms (order matters - more specific first)
+        const sortedEntries = Object.entries(translationMap).sort((a, b) => b[0].length - a[0].length);
+        sortedEntries.forEach(([spanish, english]) => {
+          const regex = new RegExp(spanish.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+          translated = translated.replace(regex, english);
+        });
+        
+        // Translate remaining Spanish connectors
+        translated = translated
+          .replace(/\s+con\s+/g, ' with ')
+          .replace(/\s+de\s+/g, ' ')  // Remove 'de' as it's often unnecessary in English
+          .replace(/\s+en\s+/g, ' on ')
+          .replace(/\s+a\s+/g, ' to ')
+          .replace(/\s+y\s+/g, ' and ')
+          .replace(/\s+o\s+/g, ' or ');
+        
+        // Clean up extra spaces
+        translated = translated.replace(/\s+/g, ' ').trim();
+        
+        // Capitalize first letter
+        return translated.charAt(0).toUpperCase() + translated.slice(1);
+      };
+
+      // Check cache and translate exercises
+      const translatedExercises = exercises.map(exercise => {
+        const cacheKey = `ex_${exercise.exerciseId || exercise.id}`;
+        const cached = translationCache.get(cacheKey);
+        
+        // Return cached translation if valid
+        if (cached && (Date.now() - cached.timestamp) < CACHE_TTL) {
+          return cached.translation;
+        }
+        
+        // Translate and cache
+        const translated = {
+          ...exercise,
+          name: translateText(exercise.name),
+          instructions: exercise.instructions?.map((inst: string) => translateText(inst)) || [],
+        };
+        
+        translationCache.set(cacheKey, {
+          translation: translated,
+          timestamp: Date.now()
+        });
+        
+        return translated;
+      });
+
+      res.json({ exercises: translatedExercises });
+    } catch (error) {
+      console.error("Translation error:", error);
+      res.status(500).json({ error: "Translation failed" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

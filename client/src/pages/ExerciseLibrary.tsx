@@ -46,16 +46,33 @@ export default function ExerciseLibrary() {
   const [selectedBodyPart, setSelectedBodyPart] = useState<string>("all");
   const [selectedEquipment, setSelectedEquipment] = useState<string>("all");
 
-  // Fetch all exercises (API max limit is 100 per request)
+  // Fetch all exercises (API max limit is 100 per request) and translate from Spanish to English
   const { data: exercises, isLoading } = useQuery<Exercise[]>({
-    queryKey: ['exercisedb-exercises'],
+    queryKey: ['exercisedb-exercises-translated'],
     queryFn: async () => {
+      // Fetch exercises from ExerciseDB
       const response = await fetch(`${EXERCISE_API_BASE}/exercises?limit=100`);
       if (!response.ok) throw new Error("Failed to fetch exercises");
       const json = await response.json();
-      return json.data || [];
+      const spanishExercises = json.data || [];
+
+      // Translate to English using our backend
+      const translationResponse = await fetch('/api/exercises/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ exercises: spanishExercises }),
+        credentials: 'include',
+      });
+
+      if (!translationResponse.ok) {
+        console.error("Translation failed, using Spanish exercises");
+        return spanishExercises;
+      }
+
+      const { exercises: translatedExercises } = await translationResponse.json();
+      return translatedExercises;
     },
-    staleTime: 1000 * 60 * 60, // Cache for 1 hour
+    staleTime: 1000 * 60 * 60 * 24, // Cache for 24 hours (translations are expensive)
   });
 
   // Fetch body parts for filter
@@ -97,7 +114,7 @@ export default function ExerciseLibrary() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Exercise Library</h1>
           <p className="text-muted-foreground">
-            Browse exercises with video demonstrations from ExerciseDB
+            Browse 100+ exercises with animated GIF demonstrations (auto-translated from Spanish)
           </p>
         </div>
         <Dumbbell className="h-8 w-8 text-primary" />

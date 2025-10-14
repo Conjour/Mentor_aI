@@ -78,17 +78,32 @@ export default function WorkoutPlans() {
   const [selectedExerciseForVideo, setSelectedExerciseForVideo] = useState<string>("");
   const currentDate = new Date().toISOString().split('T')[0];
 
-  // Fetch exercise video from ExerciseDB (API limit is 100)
+  // Fetch exercise video from ExerciseDB (API limit is 100) and translate to English
   const { data: exerciseVideo, isLoading: videoLoading } = useQuery<ExerciseDBExercise | null>({
-    queryKey: ['exercisedb-search', selectedExerciseForVideo],
+    queryKey: ['exercisedb-search-translated', selectedExerciseForVideo],
     queryFn: async () => {
       if (!selectedExerciseForVideo) return null;
       
+      // Fetch exercises from ExerciseDB
       const response = await fetch(`${EXERCISE_API_BASE}/exercises?limit=100`);
       if (!response.ok) return null;
       
       const json = await response.json();
-      const exercises: ExerciseDBExercise[] = json.data || [];
+      const spanishExercises: ExerciseDBExercise[] = json.data || [];
+      
+      // Translate to English
+      const translationResponse = await fetch('/api/exercises/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ exercises: spanishExercises }),
+        credentials: 'include',
+      });
+
+      let exercises = spanishExercises;
+      if (translationResponse.ok) {
+        const { exercises: translatedExercises } = await translationResponse.json();
+        exercises = translatedExercises;
+      }
       
       // Search for matching exercise by name (case-insensitive, partial match)
       const searchTerm = selectedExerciseForVideo.toLowerCase();
@@ -100,7 +115,7 @@ export default function WorkoutPlans() {
       return match || null;
     },
     enabled: videoDialogOpen && !!selectedExerciseForVideo,
-    staleTime: 1000 * 60 * 60, // Cache for 1 hour
+    staleTime: 1000 * 60 * 60 * 24, // Cache for 24 hours (translations are expensive)
   });
 
   const { data: plans, isLoading: plansLoading } = useQuery<WorkoutPlan[]>({
