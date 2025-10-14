@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Sparkles, Dumbbell, Timer, Activity, AlertTriangle, Plus, Library, X, Info, Play, Video } from "lucide-react";
+import { Sparkles, Dumbbell, Timer, Activity, AlertTriangle, Plus, Library, X, Info, Play, Video, Calendar } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import {
   Select,
@@ -76,6 +77,10 @@ export default function WorkoutPlans() {
   const [selectedExercise, setSelectedExercise] = useState<ExerciseLibrary | null>(null);
   const [videoDialogOpen, setVideoDialogOpen] = useState(false);
   const [selectedExerciseForVideo, setSelectedExerciseForVideo] = useState<string>("");
+  const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
+  const [scheduleDate, setScheduleDate] = useState(new Date().toISOString().split('T')[0]);
+  const [scheduleStartTime, setScheduleStartTime] = useState('09:00');
+  const [scheduleEndTime, setScheduleEndTime] = useState('10:30');
   const currentDate = new Date().toISOString().split('T')[0];
 
   // Fetch user preferences to get language setting
@@ -362,6 +367,32 @@ export default function WorkoutPlans() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ 
         queryKey: [`/api/users/${user?.id}/workout-plans/${variables.workoutPlanId}/completions`, currentDate] 
+      });
+    },
+  });
+
+  // Schedule workout to calendar
+  const scheduleToCalendarMutation = useMutation({
+    mutationFn: async ({ planId, startDate, startTime, endTime }: { planId: string; startDate: string; startTime: string; endTime: string }) => {
+      return await apiRequest('POST', `/api/users/${user?.id}/workout-plans/${planId}/schedule`, {
+        startDate,
+        startTime,
+        endTime
+      });
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/calendar-events`] });
+      setScheduleDialogOpen(false);
+      toast({
+        title: "Success",
+        description: `Workout scheduled to calendar for ${scheduleDate}`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to schedule workout",
+        variant: "destructive",
       });
     },
   });
@@ -865,6 +896,78 @@ export default function WorkoutPlans() {
                     <Activity className="h-4 w-4 mr-2" />
                     Shuffle Plan
                   </Button>
+                  <Dialog open={scheduleDialogOpen} onOpenChange={setScheduleDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button
+                        variant="default"
+                        size="sm"
+                        data-testid="button-schedule-calendar"
+                      >
+                        <Calendar className="h-4 w-4 mr-2" />
+                        Schedule to Calendar
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Schedule Workout to Calendar</DialogTitle>
+                        <DialogDescription>
+                          Choose when you want to schedule this workout
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="schedule-date">Date</Label>
+                          <Input
+                            id="schedule-date"
+                            type="date"
+                            value={scheduleDate}
+                            onChange={(e) => setScheduleDate(e.target.value)}
+                            data-testid="input-schedule-date"
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="schedule-start-time">Start Time</Label>
+                            <Input
+                              id="schedule-start-time"
+                              type="time"
+                              value={scheduleStartTime}
+                              onChange={(e) => setScheduleStartTime(e.target.value)}
+                              data-testid="input-schedule-start-time"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="schedule-end-time">End Time</Label>
+                            <Input
+                              id="schedule-end-time"
+                              type="time"
+                              value={scheduleEndTime}
+                              onChange={(e) => setScheduleEndTime(e.target.value)}
+                              data-testid="input-schedule-end-time"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      <DialogFooter>
+                        <Button
+                          onClick={() => {
+                            if (currentPlan?.id) {
+                              scheduleToCalendarMutation.mutate({
+                                planId: currentPlan.id,
+                                startDate: scheduleDate,
+                                startTime: scheduleStartTime,
+                                endTime: scheduleEndTime
+                              });
+                            }
+                          }}
+                          disabled={scheduleToCalendarMutation.isPending}
+                          data-testid="button-confirm-schedule"
+                        >
+                          {scheduleToCalendarMutation.isPending ? "Scheduling..." : "Schedule Workout"}
+                        </Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
                 </div>
               </div>
             </div>
