@@ -27,6 +27,15 @@ Preferred communication style: Simple, everyday language.
 ### Design System
 -   **Color Scheme**: Dark mode primary (deep navy-black), vibrant teal primary, soft purple accent, semantic colors. Light mode support.
 
+## Key Features
+
+### Workout Scheduling & Calendar Integration
+-   **Week-Based Scheduling**: Schedule multi-day workout programs by week with intelligent rest day management (removed time-based scheduling in favor of date-based organization).
+-   **Rest Day Support**: Interactive 7-day selector to designate rest days (default: weekends). Workouts automatically skip rest days when scheduling multi-day programs.
+-   **Multi-Day Program Automation**: Single action schedules entire workout program (e.g., 5-day "Intense Shred" automatically scheduled Mon-Fri with weekend rest).
+-   **Calendar Cache Optimization**: Predicate-based query invalidation ensures calendar immediately reflects scheduled workouts across all month views.
+-   **API Endpoint**: `POST /api/users/:userId/workout-plans/schedule-program` with programName, startDate, and restDays array validation.
+
 ## External Dependencies
 -   **AI Integration**: OpenAI API (GPT-4o-mini) for personalized plans, chat, and recipe macro verification.
 -   **Third-Party Services**: Google Fonts CDN.
@@ -34,6 +43,7 @@ Preferred communication style: Simple, everyday language.
 -   **WHOOP Integration**: WHOOP API (api.prod.whoop.com) for health and fitness data sync (recovery, sleep, workouts, cycles, body measurements) via OAuth 2.0.
     -   **Sport ID Mapping**: Comprehensive mapping of 85+ WHOOP sport IDs to readable names (Running, Cycling, Swimming, HIIT, Functional Fitness, etc.) for enhanced workout display.
     -   **Intensity Levels**: Workouts display with context-aware intensity labels based on strain values (High Intensity ≥18, Moderate-High ≥14, Moderate ≥10, Light <10).
+    -   **Dashboard Integration**: Auto-sync on page load, main dashboard displays key WHOOP metrics (recovery score, sleep duration, latest workout).
 -   **Accessibility & Input**: Web Speech API for text-to-speech and speech recognition.
 -   **Barcode & OCR Scanning**: `html5-qrcode` for barcode scanning, Open Food Facts API for nutrition data, `Tesseract.js` for OCR.
 -   **Exercise Video Library**: ExerciseDB API (exercisedb-api-teal.vercel.app) - Free API with 100 exercises per request limit (1,500 total), Spanish-language exercises with user-selectable language preference. Translation uses comprehensive manual mapping (100+ fitness terms) with 24-hour server-side caching.
