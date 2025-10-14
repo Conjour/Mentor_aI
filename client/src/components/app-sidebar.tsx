@@ -51,6 +51,7 @@ const executionTools = [
   { title: "Crypto Markets", url: "/markets", icon: TrendingUp },
   { title: "WHOOP Integration", url: "/whoop", icon: Watch },
   { title: "WHOOP Live Data", url: "/whoop-live", icon: Radio },
+  { title: "Exercise Library", url: "/exercise-library", icon: Dumbbell },
 ];
 
 const activitiesTools = [
@@ -107,7 +108,8 @@ export function AppSidebar() {
     'Trail Discovery': 'Mountain',
     'Financial Journal': 'Wallet',
     'WHOOP Integration': 'Watch',
-    'WHOOP Live Data': 'Radio'
+    'WHOOP Live Data': 'Radio',
+    'Exercise Library': 'Dumbbell'
   };
 
   const handleToolClick = (title: string, url: string, category: 'main' | 'tools') => {

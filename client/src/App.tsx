@@ -49,6 +49,7 @@ import FinancialJournal from "@/pages/FinancialJournal";
 import Whoop from "@/pages/Whoop";
 import WhoopLive from "@/pages/WhoopLive";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
+import ExerciseLibrary from "@/pages/ExerciseLibrary";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
@@ -181,6 +182,9 @@ function Router() {
       </Route>
       <Route path="/whoop-live">
         <ProtectedRouteWrapper component={WhoopLive} />
+      </Route>
+      <Route path="/exercise-library">
+        <ProtectedRouteWrapper component={ExerciseLibrary} />
       </Route>
       <Route path="/settings">
         <ProtectedRouteWrapper component={Settings} />
