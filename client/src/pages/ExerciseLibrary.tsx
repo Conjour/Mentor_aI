@@ -46,15 +46,16 @@ export default function ExerciseLibrary() {
   const [selectedBodyPart, setSelectedBodyPart] = useState<string>("all");
   const [selectedEquipment, setSelectedEquipment] = useState<string>("all");
 
-  // Fetch all exercises
+  // Fetch all exercises (API max limit is 100 per request)
   const { data: exercises, isLoading } = useQuery<Exercise[]>({
     queryKey: ['exercisedb-exercises'],
     queryFn: async () => {
-      const response = await fetch(`${EXERCISE_API_BASE}/exercises?limit=1500`);
+      const response = await fetch(`${EXERCISE_API_BASE}/exercises?limit=100`);
       if (!response.ok) throw new Error("Failed to fetch exercises");
       const json = await response.json();
       return json.data || [];
     },
+    staleTime: 1000 * 60 * 60, // Cache for 1 hour
   });
 
   // Fetch body parts for filter
@@ -96,7 +97,7 @@ export default function ExerciseLibrary() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Exercise Library</h1>
           <p className="text-muted-foreground">
-            Browse 1,300+ exercises with video demonstrations from ExerciseDB
+            Browse exercises with video demonstrations from ExerciseDB
           </p>
         </div>
         <Dumbbell className="h-8 w-8 text-primary" />
