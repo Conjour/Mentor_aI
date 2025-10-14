@@ -3720,12 +3720,14 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         'read:body_measurement'
       ].join(' ');
 
-      const state = Math.random().toString(36).substring(2, 15);
+      // Include userId in state to maintain session across OAuth redirect
+      const state = JSON.stringify({ userId: req.userId, rand: Math.random().toString(36).substring(2, 15) });
+      const encodedState = Buffer.from(state).toString('base64');
       const redirectUri = `https://${req.get('host')}/api/whoop/callback`;
       
-      const authUrl = `https://api.prod.whoop.com/oauth/oauth2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${encodeURIComponent(scopes)}&state=${state}`;
+      const authUrl = `https://api.prod.whoop.com/oauth/oauth2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${encodeURIComponent(scopes)}&state=${encodedState}`;
       
-      res.json({ authUrl, state });
+      res.json({ authUrl, state: encodedState });
     } catch (error) {
       console.error("WHOOP auth URL error:", error);
       res.status(500).json({ error: "Failed to generate authorization URL" });
@@ -3733,15 +3735,30 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
   });
 
   // OAuth callback
-  app.get("/api/whoop/callback", requireAuth, async (req: AuthRequest, res) => {
+  app.get("/api/whoop/callback", async (req: AuthRequest, res) => {
     try {
-      console.log("WHOOP callback received, userId:", req.userId);
-      const { code } = req.query;
-      console.log("WHOOP callback code:", code ? "present" : "missing");
+      const { code, state } = req.query;
+      console.log("WHOOP callback received, code:", code ? "present" : "missing", "state:", state ? "present" : "missing");
       
       if (!code || typeof code !== 'string') {
         console.log("WHOOP callback: no code, redirecting with error");
         return res.redirect('/?whoop_error=no_code');
+      }
+
+      if (!state || typeof state !== 'string') {
+        console.log("WHOOP callback: no state, redirecting with error");
+        return res.redirect('/?whoop_error=no_state');
+      }
+
+      // Decode state to get userId
+      let userId: string;
+      try {
+        const decodedState = JSON.parse(Buffer.from(state, 'base64').toString());
+        userId = decodedState.userId;
+        console.log("WHOOP callback: extracted userId from state:", userId);
+      } catch (e) {
+        console.error("WHOOP callback: failed to decode state:", e);
+        return res.redirect('/?whoop_error=invalid_state');
       }
 
       const clientId = process.env.WHOOP_CLIENT_ID;
@@ -3778,9 +3795,9 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       const tokenData = await tokenResponse.json();
       const expiresAt = new Date(Date.now() + (tokenData.expires_in * 1000));
 
-      console.log("WHOOP callback: saving token for user", req.userId);
+      console.log("WHOOP callback: saving token for user", userId);
       await storage.upsertWhoopToken({
-        userId: req.userId!,
+        userId,
         accessToken: tokenData.access_token,
         refreshToken: tokenData.refresh_token,
         expiresAt,
