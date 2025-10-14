@@ -40,6 +40,9 @@ export const userPreferences = pgTable("user_preferences", {
   // Privacy
   privacyMode: boolean("privacy_mode").default(false),
   
+  // Language
+  language: text("language").default('en'), // en (English), es (Spanish)
+  
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 

@@ -45,6 +45,7 @@ export default function Settings() {
     showAnimations: true,
     compactMode: false,
     privacyMode: false,
+    language: 'en',
   });
 
   useEffect(() => {
@@ -64,6 +65,7 @@ export default function Settings() {
         showAnimations: preferences.showAnimations ?? true,
         compactMode: preferences.compactMode || false,
         privacyMode: preferences.privacyMode || false,
+        language: preferences.language || 'en',
       });
     }
   }, [preferences]);
@@ -106,6 +108,7 @@ export default function Settings() {
       showAnimations: true,
       compactMode: false,
       privacyMode: false,
+      language: 'en',
     });
   };
 
@@ -396,6 +399,25 @@ export default function Settings() {
                   onCheckedChange={(checked) => setFormData({ ...formData, privacyMode: checked })}
                   data-testid="switch-privacy-mode"
                 />
+              </div>
+
+              <div className="space-y-3">
+                <Label htmlFor="language">Exercise Language Preference</Label>
+                <Select
+                  value={formData.language}
+                  onValueChange={(value) => setFormData({ ...formData, language: value })}
+                >
+                  <SelectTrigger id="language" data-testid="select-language">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="en">English (Translated)</SelectItem>
+                    <SelectItem value="es">Spanish (Original)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-sm text-muted-foreground">
+                  Choose your preferred language for exercise names and instructions in the Exercise Library
+                </p>
               </div>
             </CardContent>
           </Card>
