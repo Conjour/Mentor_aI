@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, boolean, jsonb, date } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, boolean, jsonb, date, real } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -1111,8 +1111,8 @@ export const whoopCycles = pgTable("whoop_cycles", {
 export const whoopBodyMeasurements = pgTable("whoop_body_measurements", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
-  heightMeters: integer("height_meters"),
-  weightKilograms: integer("weight_kilograms"),
+  heightMeters: real("height_meters"),
+  weightKilograms: real("weight_kilograms"),
   maxHeartRate: integer("max_heart_rate"),
   updatedAt: timestamp("updated_at").defaultNow(),
   rawData: jsonb("raw_data"),
