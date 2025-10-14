@@ -12,7 +12,7 @@ import {
   Lightbulb, Calendar, TrendingUp, MessageSquare, Dumbbell, 
   Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart,
   Pin, PinOff, Sparkles, Clock, Star, ArrowRight, Award,
-  CalendarDays, ChefHat, Pill, AlertTriangle, Users, Users2, Beaker
+  CalendarDays, ChefHat, Pill, AlertTriangle, Users, Users2, Beaker, Watch
 } from "lucide-react";
 import type { UserStats } from "@shared/schema";
 
@@ -57,6 +57,11 @@ export default function Dashboard() {
 
   const { data: stats } = useQuery<UserStats>({
     queryKey: ['/api/users', user?.id, 'stats'],
+    enabled: !!user?.id,
+  });
+
+  const { data: whoopStatus } = useQuery<{ connected: boolean }>({
+    queryKey: ['/api/whoop/status'],
     enabled: !!user?.id,
   });
 
@@ -145,6 +150,35 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
             </div>
+
+            {/* WHOOP Integration Card */}
+            <Card className="mt-6 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950/30 dark:to-purple-950/30 border-blue-200 dark:border-blue-900">
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center">
+                      <Watch className="h-6 w-6 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-lg">WHOOP Integration</h3>
+                      <p className="text-sm text-muted-foreground">
+                        {whoopStatus?.connected 
+                          ? "Connected - Syncing your health data" 
+                          : "Connect your WHOOP to track recovery, sleep & more"}
+                      </p>
+                    </div>
+                  </div>
+                  <Button 
+                    onClick={() => setLocation('/whoop')}
+                    variant={whoopStatus?.connected ? "outline" : "default"}
+                    data-testid="button-whoop-integration"
+                  >
+                    {whoopStatus?.connected ? "View Dashboard" : "Connect Now"}
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </div>

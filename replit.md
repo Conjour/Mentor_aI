@@ -31,6 +31,7 @@ Preferred communication style: Simple, everyday language.
 -   **AI Integration**: OpenAI API (GPT-4o-mini) for personalized plans, chat, and recipe macro verification.
 -   **Third-Party Services**: Google Fonts CDN.
 -   **Crypto Market Integration**: Messari API (data.messari.io) for real-time market data, price alerts, and news.
+-   **WHOOP Integration**: WHOOP API (api.prod.whoop.com) for health and fitness data sync - recovery, sleep, workouts, cycles, body measurements. OAuth 2.0 authentication with automatic token refresh.
 -   **Accessibility & Input**: Web Speech API for text-to-speech and speech recognition.
 -   **Barcode & OCR Scanning**: `html5-qrcode` for barcode scanning, Open Food Facts API for nutrition data, `Tesseract.js` for OCR.
 -   **Exercise Video Library**: YouTube embeds from Muscle & Strength (muscleandstrength.com).
@@ -39,6 +40,18 @@ Preferred communication style: Simple, everyday language.
 -   **Key NPM Dependencies**: @radix-ui/*, recharts, react-hook-form, @hookform/resolvers, Zod, class-variance-authority, clsx/tailwind-merge, tsx, esbuild.
 
 ## Recent Changes (October 14, 2025)
+### WHOOP API Integration
+1. **Complete WHOOP Integration** (/whoop):
+   - OAuth 2.0 authentication flow with automatic token refresh
+   - Comprehensive data syncing: Recovery metrics (HRV, resting heart rate, skin temp, SPO2, recovery score), Sleep analysis (sleep performance, efficiency, consistency, stages), Workout tracking (strain, calories, heart rate zones), Physiological cycles (strain, recovery, sleep scores, day strain), Body measurements (height, weight, max heart rate)
+   - Real-time health data visualizations with Recharts line/bar charts
+   - Dashboard with connection status, sync controls, and comprehensive metrics display
+   - Database schema: `whoopTokens`, `whoopRecovery`, `whoopSleep`, `whoopWorkouts`, `whoopCycles`, `whoopBodyMeasurements`
+   - Integration with main dashboard showing connection status and quick access
+   - Supports offline scope for continuous data access via refresh tokens
+   - API scopes: offline, read:profile, read:recovery, read:cycles, read:workout, read:sleep, read:body_measurement
+   - Automatic 30-day data retention and sync capabilities
+
 ### Push/Pull/Legs 3-Day Split Program
 1. **New Workout Program** - Added comprehensive Push/Pull/Legs 3-day split with cardio protocol
    - Day 1: Pull (7 exercises, 60 min) - Pullups, Dumbbell Rows, Cable Rows, Seated Machine Rows, Lat Pulldown, Dumbbell Curls, Hammer Curls
