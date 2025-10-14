@@ -402,7 +402,7 @@ export default function Whoop() {
                   {workout.strain !== null && (
                     <div className="text-right">
                       <p className="text-muted-foreground">Strain</p>
-                      <p className="font-semibold">{(workout.strain / 10).toFixed(1)}</p>
+                      <p className="font-semibold" data-testid={`strain-${workout.id}`}>{workout.strain.toFixed(1)}</p>
                     </div>
                   )}
                   {workout.averageHeartRate && (
