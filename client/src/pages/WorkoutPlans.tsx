@@ -8,7 +8,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { WorkoutPlan, HealthMetrics, ExerciseLibrary, ExerciseCompletion } from "@shared/schema";
+import type { WorkoutPlan, HealthMetrics, ExerciseLibrary, ExerciseCompletion, UserPreferences } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SpeakButton } from "@/components/SpeakButton";
 import {
@@ -78,9 +78,17 @@ export default function WorkoutPlans() {
   const [selectedExerciseForVideo, setSelectedExerciseForVideo] = useState<string>("");
   const currentDate = new Date().toISOString().split('T')[0];
 
-  // Fetch exercise video from ExerciseDB (API limit is 100) and translate to English
+  // Fetch user preferences to get language setting
+  const { data: preferences, isLoading: preferencesLoading } = useQuery<UserPreferences | null>({
+    queryKey: ['/api/users', user?.id, 'preferences'],
+    enabled: !!user?.id,
+  });
+
+  const userLanguage = preferences?.language || 'en';
+
+  // Fetch exercise video from ExerciseDB (API limit is 100) and translate to English if needed
   const { data: exerciseVideo, isLoading: videoLoading } = useQuery<ExerciseDBExercise | null>({
-    queryKey: ['exercisedb-search-translated', selectedExerciseForVideo],
+    queryKey: ['exercisedb-search', selectedExerciseForVideo, userLanguage],
     queryFn: async () => {
       if (!selectedExerciseForVideo) return null;
       
@@ -91,18 +99,21 @@ export default function WorkoutPlans() {
       const json = await response.json();
       const spanishExercises: ExerciseDBExercise[] = json.data || [];
       
-      // Translate to English
-      const translationResponse = await fetch('/api/exercises/translate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ exercises: spanishExercises }),
-        credentials: 'include',
-      });
-
       let exercises = spanishExercises;
-      if (translationResponse.ok) {
-        const { exercises: translatedExercises } = await translationResponse.json();
-        exercises = translatedExercises;
+
+      // Only translate to English if user preference is 'en'
+      if (userLanguage === 'en') {
+        const translationResponse = await fetch('/api/exercises/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ exercises: spanishExercises }),
+          credentials: 'include',
+        });
+
+        if (translationResponse.ok) {
+          const { exercises: translatedExercises } = await translationResponse.json();
+          exercises = translatedExercises;
+        }
       }
       
       // Search for matching exercise by name (case-insensitive, partial match)
@@ -114,7 +125,7 @@ export default function WorkoutPlans() {
       
       return match || null;
     },
-    enabled: videoDialogOpen && !!selectedExerciseForVideo,
+    enabled: videoDialogOpen && !!selectedExerciseForVideo && !preferencesLoading, // Wait for preferences to load
     staleTime: 1000 * 60 * 60 * 24, // Cache for 24 hours (translations are expensive)
   });
 

@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Dumbbell, Search, Play, Target, Package } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAuth } from "@/lib/auth-context";
+import type { UserPreferences } from "@shared/schema";
 
 interface Exercise {
   exerciseId: string;
@@ -42,13 +44,22 @@ const WHOOP_SPORT_MAPPING: Record<number, string[]> = {
 };
 
 export default function ExerciseLibrary() {
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedBodyPart, setSelectedBodyPart] = useState<string>("all");
   const [selectedEquipment, setSelectedEquipment] = useState<string>("all");
 
-  // Fetch all exercises (API max limit is 100 per request) and translate from Spanish to English
+  // Fetch user preferences to get language setting
+  const { data: preferences, isLoading: preferencesLoading } = useQuery<UserPreferences | null>({
+    queryKey: ['/api/users', user?.id, 'preferences'],
+    enabled: !!user?.id,
+  });
+
+  const userLanguage = preferences?.language || 'en';
+
+  // Fetch all exercises (API max limit is 100 per request) and translate from Spanish to English if needed
   const { data: exercises, isLoading } = useQuery<Exercise[]>({
-    queryKey: ['exercisedb-exercises-translated'],
+    queryKey: ['exercisedb-exercises', userLanguage],
     queryFn: async () => {
       // Fetch exercises from ExerciseDB
       const response = await fetch(`${EXERCISE_API_BASE}/exercises?limit=100`);
@@ -56,22 +67,28 @@ export default function ExerciseLibrary() {
       const json = await response.json();
       const spanishExercises = json.data || [];
 
-      // Translate to English using our backend
-      const translationResponse = await fetch('/api/exercises/translate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ exercises: spanishExercises }),
-        credentials: 'include',
-      });
+      // Only translate to English if user preference is 'en'
+      if (userLanguage === 'en') {
+        const translationResponse = await fetch('/api/exercises/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ exercises: spanishExercises }),
+          credentials: 'include',
+        });
 
-      if (!translationResponse.ok) {
-        console.error("Translation failed, using Spanish exercises");
-        return spanishExercises;
+        if (!translationResponse.ok) {
+          console.error("Translation failed, using Spanish exercises");
+          return spanishExercises;
+        }
+
+        const { exercises: translatedExercises } = await translationResponse.json();
+        return translatedExercises;
       }
 
-      const { exercises: translatedExercises } = await translationResponse.json();
-      return translatedExercises;
+      // Return Spanish exercises if user preference is 'es'
+      return spanishExercises;
     },
+    enabled: !preferencesLoading && !!user?.id, // Wait for preferences to load
     staleTime: 1000 * 60 * 60 * 24, // Cache for 24 hours (translations are expensive)
   });
 
@@ -114,7 +131,7 @@ export default function ExerciseLibrary() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Exercise Library</h1>
           <p className="text-muted-foreground">
-            Browse 100+ exercises with animated GIF demonstrations (auto-translated from Spanish)
+            Browse 100+ exercises with animated GIF demonstrations {userLanguage === 'en' ? '(auto-translated from Spanish)' : '(original Spanish)'}
           </p>
         </div>
         <Dumbbell className="h-8 w-8 text-primary" />
