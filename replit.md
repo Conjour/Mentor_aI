@@ -34,6 +34,7 @@ Preferred communication style: Simple, everyday language.
 -   **WHOOP Integration**: WHOOP API (api.prod.whoop.com) for health and fitness data sync (recovery, sleep, workouts, cycles, body measurements) via OAuth 2.0.
 -   **Accessibility & Input**: Web Speech API for text-to-speech and speech recognition.
 -   **Barcode & OCR Scanning**: `html5-qrcode` for barcode scanning, Open Food Facts API for nutrition data, `Tesseract.js` for OCR.
--   **Exercise Video Library**: ExerciseDB API (exercisedb-api-teal.vercel.app) - Free API with 100 exercises per request limit (1,500 total), Spanish-language exercises auto-translated to English with animated GIF demonstrations. Translation uses comprehensive manual mapping (100+ fitness terms) with 24-hour server-side caching.
+-   **Exercise Video Library**: ExerciseDB API (exercisedb-api-teal.vercel.app) - Free API with 100 exercises per request limit (1,500 total), Spanish-language exercises with user-selectable language preference. Translation uses comprehensive manual mapping (100+ fitness terms) with 24-hour server-side caching.
+    -   **Language Preference**: Users can choose between English (auto-translated) or Spanish (original) exercise names and instructions via Settings > Accessibility tab. Preference is stored in user preferences and applied across Exercise Library and Workout Plans. Query caching ensures correct language is displayed based on user preference.
 -   **Weather Integration**: Open-Meteo API for real-time weather data and reverse geocoding.
 -   **Trail Discovery**: National Park Service API (nps.gov) for trail and park information.
