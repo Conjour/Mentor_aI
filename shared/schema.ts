@@ -43,6 +43,9 @@ export const userPreferences = pgTable("user_preferences", {
   // Language
   language: text("language").default('en'), // en (English), es (Spanish)
   
+  // Tutorial
+  hasCompletedTutorial: boolean("has_completed_tutorial").default(false),
+  
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 

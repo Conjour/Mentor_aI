@@ -3,10 +3,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/auth-context";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useRecentTools, type Tool } from "@/hooks/useRecentTools";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { WelcomeModal } from "@/components/WelcomeModal";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { 
   Home, UtensilsCrossed, ListTodo, Zap, User, Activity, 
   Lightbulb, Calendar, TrendingUp, MessageSquare, Dumbbell, 
@@ -53,10 +56,17 @@ const iconMap: Record<string, any> = {
 export default function Dashboard() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
   const { recentTools, pinnedTools, addRecentTool, togglePinTool, isPinned } = useRecentTools();
+  const [showWelcomeModal, setShowWelcomeModal] = useState(false);
 
   const { data: stats } = useQuery<UserStats>({
     queryKey: ['/api/users', user?.id, 'stats'],
+    enabled: !!user?.id,
+  });
+
+  const { data: preferences } = useQuery<{ hasCompletedTutorial: boolean }>({
+    queryKey: ['/api/users', user?.id, 'preferences'],
     enabled: !!user?.id,
   });
 
@@ -64,6 +74,44 @@ export default function Dashboard() {
     queryKey: ['/api/whoop/status'],
     enabled: !!user?.id,
   });
+
+  const completeTutorialMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest(`/api/users/${user?.id}/preferences`, {
+        method: 'PATCH',
+        body: JSON.stringify({ hasCompletedTutorial: true }),
+        headers: { 'Content-Type': 'application/json' },
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'preferences'] });
+    },
+  });
+
+  // Show welcome modal on first visit
+  useEffect(() => {
+    if (preferences && !preferences.hasCompletedTutorial) {
+      setShowWelcomeModal(true);
+    }
+  }, [preferences]);
+
+  const handleCloseTutorial = () => {
+    setShowWelcomeModal(false);
+  };
+
+  const handleTakeTutorial = () => {
+    completeTutorialMutation.mutate();
+    setShowWelcomeModal(false);
+  };
+
+  const handleSkipTutorial = () => {
+    completeTutorialMutation.mutate();
+    setShowWelcomeModal(false);
+    toast({
+      title: "Tutorial Skipped",
+      description: "You can access the tutorial anytime from the sidebar.",
+    });
+  };
 
   type WhoopData = {
     recovery: Array<{
@@ -105,6 +153,13 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-white to-slate-50 dark:from-slate-950 dark:to-slate-900">
+      <WelcomeModal 
+        isOpen={showWelcomeModal}
+        onClose={handleCloseTutorial}
+        onTakeTutorial={handleTakeTutorial}
+        onSkip={handleSkipTutorial}
+      />
+      
       {/* Hero Section */}
       <div className="relative overflow-hidden bg-gradient-to-br from-white via-blue-50/30 to-purple-50/20 dark:from-slate-950 dark:via-blue-950/30 dark:to-purple-950/20 border-b">
         {/* Cloud-like decorative elements */}

@@ -347,6 +347,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/users/:userId/preferences", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const currentPreferences = await storage.getUserPreferences(req.params.userId);
+      const { insertUserPreferencesSchema } = await import("@shared/schema");
+      const data = insertUserPreferencesSchema.parse({
+        ...currentPreferences,
+        ...req.body,
+        userId: req.params.userId
+      });
+      const preferences = await storage.upsertUserPreferences(data);
+      res.json(preferences);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
   // Calendar Event routes
   app.get("/api/users/:userId/calendar-events", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const { startDate, endDate } = req.query;
