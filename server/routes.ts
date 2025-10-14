@@ -3882,13 +3882,24 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       const headers = { 'Authorization': `Bearer ${accessToken}` };
       
       console.log("Fetching WHOOP data from API...");
+      
+      // Calculate date range (last 7 days to today)
+      const end = new Date();
+      const start = new Date();
+      start.setDate(start.getDate() - 7);
+      
+      const startStr = start.toISOString();
+      const endStr = end.toISOString();
+      
+      console.log("Query date range:", { start: startStr, end: endStr });
+      
       const [profileRes, bodyRes, recoveryRes, sleepRes, workoutRes, cycleRes] = await Promise.all([
         fetch(`${baseUrl}/v1/user/profile/basic`, { headers }),
         fetch(`${baseUrl}/v1/user/measurement/body`, { headers }),
-        fetch(`${baseUrl}/v1/recovery?limit=30`, { headers }),
-        fetch(`${baseUrl}/v1/activity/sleep?limit=30`, { headers }),
-        fetch(`${baseUrl}/v1/activity/workout?limit=30`, { headers }),
-        fetch(`${baseUrl}/v1/cycle?limit=30`, { headers }),
+        fetch(`${baseUrl}/v1/recovery?start=${startStr}&end=${endStr}`, { headers }),
+        fetch(`${baseUrl}/v1/activity/sleep?start=${startStr}&end=${endStr}`, { headers }),
+        fetch(`${baseUrl}/v1/activity/workout?start=${startStr}&end=${endStr}`, { headers }),
+        fetch(`${baseUrl}/v1/cycle?start=${startStr}&end=${endStr}`, { headers }),
       ]);
       
       console.log("WHOOP API responses:", {
@@ -3908,6 +3919,17 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         workout: workoutRes.ok ? await workoutRes.json() : null,
         cycle: cycleRes.ok ? await cycleRes.json() : null,
       };
+      
+      console.log("WHOOP data counts:", {
+        recovery: results.recovery?.records?.length || 0,
+        sleep: results.sleep?.records?.length || 0,
+        workout: results.workout?.records?.length || 0,
+        cycle: results.cycle?.records?.length || 0,
+      });
+      
+      if (results.workout?.records?.length > 0) {
+        console.log("Latest workout:", results.workout.records[0]);
+      }
 
       if (results.body) {
         await storage.upsertWhoopBodyMeasurement({
