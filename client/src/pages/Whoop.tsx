@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Activity, Heart, Moon, Dumbbell, TrendingUp, User, Link as LinkIcon, Unlink, RefreshCw } from "lucide-react";
+import { Activity, Heart, Moon, Dumbbell, TrendingUp, User, Link as LinkIcon, Unlink, RefreshCw, Play, ExternalLink } from "lucide-react";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { format } from "date-fns";
+import { Link } from "wouter";
 
 type WhoopData = {
   recovery: Array<{
@@ -426,6 +427,82 @@ export default function Whoop() {
           </div>
         </CardContent>
       </Card>
+
+      {whoopData.workouts.length > 0 && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Recommended Exercises</CardTitle>
+              <CardDescription>Based on your recent WHOOP workouts</CardDescription>
+            </div>
+            <Link href="/exercise-library">
+              <Button variant="outline" size="sm" data-testid="button-view-all-exercises">
+                <ExternalLink className="h-4 w-4 mr-2" />
+                View All Exercises
+              </Button>
+            </Link>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground mb-4">
+              Discover exercises to complement your training based on your recent {whoopData.workouts[0]?.sportName || "workout"} activities
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Link href="/exercise-library">
+                <Card className="cursor-pointer hover-elevate" data-testid="card-exercise-recommendation-strength">
+                  <CardContent className="p-4 flex items-center gap-3">
+                    <div className="p-3 rounded-lg bg-primary/10">
+                      <Dumbbell className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <h4 className="font-semibold">Strength Training</h4>
+                      <p className="text-sm text-muted-foreground">Build muscle & power</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+              <Link href="/exercise-library">
+                <Card className="cursor-pointer hover-elevate" data-testid="card-exercise-recommendation-cardio">
+                  <CardContent className="p-4 flex items-center gap-3">
+                    <div className="p-3 rounded-lg bg-chart-2/10">
+                      <Activity className="h-5 w-5 text-chart-2" />
+                    </div>
+                    <div>
+                      <h4 className="font-semibold">Cardio Exercises</h4>
+                      <p className="text-sm text-muted-foreground">Improve endurance</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+              <Link href="/exercise-library">
+                <Card className="cursor-pointer hover-elevate" data-testid="card-exercise-recommendation-recovery">
+                  <CardContent className="p-4 flex items-center gap-3">
+                    <div className="p-3 rounded-lg bg-chart-3/10">
+                      <Heart className="h-5 w-5 text-chart-3" />
+                    </div>
+                    <div>
+                      <h4 className="font-semibold">Recovery & Flexibility</h4>
+                      <p className="text-sm text-muted-foreground">Stretch & recover</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+              <Link href="/exercise-library">
+                <Card className="cursor-pointer hover-elevate" data-testid="card-exercise-recommendation-core">
+                  <CardContent className="p-4 flex items-center gap-3">
+                    <div className="p-3 rounded-lg bg-chart-4/10">
+                      <TrendingUp className="h-5 w-5 text-chart-4" />
+                    </div>
+                    <div>
+                      <h4 className="font-semibold">Core & Stability</h4>
+                      <p className="text-sm text-muted-foreground">Strengthen your foundation</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
