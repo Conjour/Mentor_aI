@@ -3721,7 +3721,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       ].join(' ');
 
       const state = Math.random().toString(36).substring(2, 15);
-      const redirectUri = `${req.protocol}://${req.get('host')}/api/whoop/callback`;
+      const redirectUri = `https://${req.get('host')}/api/whoop/callback`;
       
       const authUrl = `https://api.prod.whoop.com/oauth/oauth2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${encodeURIComponent(scopes)}&state=${state}`;
       
@@ -3747,7 +3747,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         return res.redirect('/?whoop_error=config');
       }
 
-      const redirectUri = `${req.protocol}://${req.get('host')}/api/whoop/callback`;
+      const redirectUri = `https://${req.get('host')}/api/whoop/callback`;
       
       const tokenResponse = await fetch('https://api.prod.whoop.com/oauth/oauth2/token', {
         method: 'POST',
@@ -3773,7 +3773,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       const expiresAt = new Date(Date.now() + (tokenData.expires_in * 1000));
 
       await storage.upsertWhoopToken({
-        userId: req.user!.id,
+        userId: req.userId!,
         accessToken: tokenData.access_token,
         refreshToken: tokenData.refresh_token,
         expiresAt,
@@ -3790,7 +3790,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
   // Check connection status
   app.get("/api/whoop/status", requireAuth, async (req: AuthRequest, res) => {
     try {
-      const token = await storage.getWhoopToken(req.user!.id);
+      const token = await storage.getWhoopToken(req.userId!);
       res.json({ connected: !!token });
     } catch (error) {
       res.status(500).json({ error: "Failed to check WHOOP status" });
@@ -3800,7 +3800,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
   // Disconnect WHOOP
   app.delete("/api/whoop/disconnect", requireAuth, async (req: AuthRequest, res) => {
     try {
-      await storage.deleteWhoopToken(req.user!.id);
+      await storage.deleteWhoopToken(req.userId!);
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to disconnect WHOOP" });
@@ -3849,7 +3849,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
   // Sync all WHOOP data
   app.post("/api/whoop/sync", requireAuth, async (req: AuthRequest, res) => {
     try {
-      const accessToken = await refreshWhoopToken(req.user!.id);
+      const accessToken = await refreshWhoopToken(req.userId!);
       const baseUrl = 'https://api.prod.whoop.com/developer';
       
       const headers = { 'Authorization': `Bearer ${accessToken}` };
@@ -3874,7 +3874,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
 
       if (results.body) {
         await storage.upsertWhoopBodyMeasurement({
-          userId: req.user!.id,
+          userId: req.userId!,
           heightMeters: results.body.height_meter,
           weightKilograms: results.body.weight_kilogram,
           maxHeartRate: results.body.max_heart_rate,
@@ -3885,7 +3885,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       if (results.recovery?.records) {
         for (const record of results.recovery.records) {
           await storage.upsertWhoopRecovery({
-            userId: req.user!.id,
+            userId: req.userId!,
             cycleId: record.cycle_id.toString(),
             sleepId: record.sleep_id,
             score: record.score?.recovery_score,
@@ -3901,7 +3901,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         for (const record of results.sleep.records) {
           await storage.upsertWhoopSleep({
             id: record.id,
-            userId: req.user!.id,
+            userId: req.userId!,
             start: new Date(record.start),
             end: new Date(record.end),
             duration: record.score?.stage_summary?.total_in_bed_time_milli,
@@ -3921,7 +3921,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         for (const record of results.workout.records) {
           await storage.upsertWhoopWorkout({
             id: record.id,
-            userId: req.user!.id,
+            userId: req.userId!,
             start: new Date(record.start),
             end: new Date(record.end),
             sportId: record.sport_id,
@@ -3940,7 +3940,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         for (const record of results.cycle.records) {
           await storage.upsertWhoopCycle({
             id: record.id.toString(),
-            userId: req.user!.id,
+            userId: req.userId!,
             start: new Date(record.start),
             end: record.end ? new Date(record.end) : null,
             strain: record.score?.strain,
@@ -4117,11 +4117,11 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
   app.get("/api/whoop/data", requireAuth, async (req: AuthRequest, res) => {
     try {
       const [recovery, sleep, workouts, cycles, bodyMeasurement] = await Promise.all([
-        storage.getWhoopRecovery(req.user!.id, 30),
-        storage.getWhoopSleep(req.user!.id, 30),
-        storage.getWhoopWorkouts(req.user!.id, 30),
-        storage.getWhoopCycles(req.user!.id, 30),
-        storage.getWhoopBodyMeasurement(req.user!.id),
+        storage.getWhoopRecovery(req.userId!, 30),
+        storage.getWhoopSleep(req.userId!, 30),
+        storage.getWhoopWorkouts(req.userId!, 30),
+        storage.getWhoopCycles(req.userId!, 30),
+        storage.getWhoopBodyMeasurement(req.userId!),
       ]);
 
       res.json({
