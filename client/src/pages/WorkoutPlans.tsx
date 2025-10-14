@@ -321,6 +321,27 @@ export default function WorkoutPlans() {
     },
   });
 
+  const loadForTheLadiesMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", `/api/users/${user?.id}/workout-plans/for-the-ladies`);
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/workout-plans`] });
+      setCurrentPlanIndex(0);
+      toast({
+        title: "Success",
+        description: `Loaded ${data.count} workouts from For The Ladies 5-Day Program!`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load For The Ladies Program",
+        variant: "destructive",
+      });
+    },
+  });
+
   const currentPlan = plans && plans.length > 0 ? plans[currentPlanIndex] : null;
   const exercises = currentPlan?.exercises as Exercise[] | undefined;
 
@@ -501,6 +522,15 @@ export default function WorkoutPlans() {
           >
             <Dumbbell className="h-4 w-4 mr-2" />
             {loadPushPullLegsMutation.isPending ? "Loading..." : "Load Push/Pull/Legs"}
+          </Button>
+          <Button 
+            variant="outline"
+            onClick={() => loadForTheLadiesMutation.mutate()}
+            disabled={loadForTheLadiesMutation.isPending}
+            data-testid="button-load-for-the-ladies"
+          >
+            <Activity className="h-4 w-4 mr-2" />
+            {loadForTheLadiesMutation.isPending ? "Loading..." : "Load For The Ladies"}
           </Button>
           <Button 
             onClick={() => generatePlanMutation.mutate()}

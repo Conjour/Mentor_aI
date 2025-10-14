@@ -1598,6 +1598,579 @@ Return the response as a JSON object with this structure:
     }
   });
 
+  app.post("/api/users/:userId/workout-plans/for-the-ladies", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      // Check if plans already exist
+      const existingPlans = await storage.getWorkoutPlans(req.params.userId);
+      const existingLadiesPlans = existingPlans.filter(p => p.title?.startsWith('For The Ladies'));
+      
+      const expectedTitles = [
+        'For The Ladies - Day 1: Glute Muscle Monday',
+        'For The Ladies - Day 2: Back and Biceps Tuesday',
+        'For The Ladies - Day 3: Leg Day Wednesday',
+        'For The Ladies - Day 4: Chest and Triceps Thursday',
+        'For The Ladies - Day 5: Glute Muscle Friday'
+      ];
+      
+      // Check which plans already exist by title
+      const existingTitles = new Set(existingLadiesPlans.map(p => p.title));
+      const allPlansExist = expectedTitles.every(title => existingTitles.has(title));
+      
+      // If all 5 plans already exist, return them
+      if (allPlansExist && existingLadiesPlans.length === 5) {
+        return res.json({ success: true, workouts: existingLadiesPlans, count: existingLadiesPlans.length });
+      }
+
+      const workouts = [
+        // DAY 1: GLUTE MUSCLE MONDAY
+        {
+          title: "For The Ladies - Day 1: Glute Muscle Monday",
+          exercises: [
+            { 
+              name: "Hip Thrust on Smith Machine", 
+              description: "3-4 sets of 8-12 reps. Last set: 8-8-8 Method (lighter weight). Progressive weight scheme across weeks.", 
+              sets: 4, 
+              reps: "8-12", 
+              muscleGroups: ["legs", "glutes"], 
+              muscleSubcategories: ["glutes", "hamstrings"], 
+              movementPattern: "hinge", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "smith machine, bench" 
+            },
+            { 
+              name: "Romanian Deadlifts (RDLs)", 
+              description: "3 sets of 10-12 reps. Focus on hip hinge pattern and hamstring stretch.", 
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["legs", "back"], 
+              muscleSubcategories: ["hamstrings", "glutes", "lower back"], 
+              movementPattern: "hinge", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "barbell or dumbbells" 
+            },
+            { 
+              name: "Bulgarian Split Squats", 
+              description: "3 sets of 10 reps per leg. Unilateral leg development for balance and glute activation.", 
+              sets: 3, 
+              reps: "10 per leg", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes"], 
+              movementPattern: "lunge", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "dumbbells, bench" 
+            },
+            { 
+              name: "Hip Abductions (Seated or Standing)", 
+              description: "3 sets of 20 reps. Short rest (30-45 seconds). Targets outer glutes for hip stability.", 
+              sets: 3, 
+              reps: "20", 
+              muscleGroups: ["glutes"], 
+              muscleSubcategories: ["gluteus medius", "outer glutes"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "30-45 seconds", 
+              equipment: "hip abduction machine" 
+            },
+            { 
+              name: "Hyperextensions", 
+              description: "3 sets of 20 reps. Strengthens posterior chain - glutes, hamstrings, and lower back.", 
+              sets: 3, 
+              reps: "20", 
+              muscleGroups: ["back", "legs"], 
+              muscleSubcategories: ["glutes", "hamstrings", "lower back"], 
+              movementPattern: "hinge", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "hyperextension bench" 
+            },
+            { 
+              name: "Stairmaster Finisher", 
+              description: "15 minutes of steady-state cardio to finish with extra glute activation.", 
+              sets: 1, 
+              reps: "15 min", 
+              muscleGroups: ["legs", "cardio"], 
+              muscleSubcategories: ["glutes", "quads", "calves"], 
+              movementPattern: "cardio", 
+              difficulty: "beginner", 
+              restTime: "none", 
+              equipment: "stairmaster machine" 
+            }
+          ],
+          totalDuration: 75,
+          difficulty: "intermediate",
+          focus: "glutes & lower body"
+        },
+
+        // DAY 2: BACK AND BICEPS TUESDAY
+        {
+          title: "For The Ladies - Day 2: Back and Biceps Tuesday",
+          exercises: [
+            { 
+              name: "Pull-ups", 
+              description: "3 sets of 10 reps. Use assisted machine if needed or add weight for progression.", 
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["back", "biceps"], 
+              muscleSubcategories: ["lats", "biceps", "middle back"], 
+              movementPattern: "pull", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "pull-up bar or assisted pull-up machine" 
+            },
+            { 
+              name: "Bent Over Rows", 
+              description: "3 sets of 12 reps. Hip hinge position, pull bar to lower chest/upper abs.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["back"], 
+              muscleSubcategories: ["lats", "rhomboids", "traps"], 
+              movementPattern: "pull", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "barbell" 
+            },
+            { 
+              name: "Lat Pulldown", 
+              description: "3 sets of 10-12 reps. Wide grip to emphasize lat width and back development.", 
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["back"], 
+              muscleSubcategories: ["lats", "middle back"], 
+              movementPattern: "pull", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "lat pulldown machine" 
+            },
+            { 
+              name: "Rear Delt Flyes", 
+              description: "3 sets of 12 reps. Cable or dumbbell flyes to target posterior deltoids.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["shoulders", "back"], 
+              muscleSubcategories: ["rear delts", "upper back"], 
+              movementPattern: "fly", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "cables or dumbbells" 
+            },
+            { 
+              name: "Incline Dumbbell Curls", 
+              description: "3 sets of 10-12 reps. Incline position provides greater bicep stretch and peak contraction.", 
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["biceps"], 
+              muscleSubcategories: ["biceps long head"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "dumbbells, incline bench" 
+            },
+            { 
+              name: "Hammer Curls", 
+              description: "3 sets of 10-12 reps. Neutral grip targets brachialis and biceps thickness.", 
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["biceps", "forearms"], 
+              muscleSubcategories: ["brachialis", "biceps", "forearms"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "dumbbells" 
+            },
+            { 
+              name: "Weighted Decline Sit-Ups", 
+              description: "3 sets of 12 reps. Hold weight plate on chest for added resistance.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["abs", "upper abs"], 
+              movementPattern: "rotation", 
+              difficulty: "intermediate", 
+              restTime: "45 seconds", 
+              equipment: "decline bench, weight plate" 
+            },
+            { 
+              name: "Lying Leg Raises", 
+              description: "3 sets of 20 reps. Keep lower back pressed to floor, controlled movement.", 
+              sets: 3, 
+              reps: "20", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["lower abs", "hip flexors"], 
+              movementPattern: "rotation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "mat or bench" 
+            },
+            { 
+              name: "Plank Hold", 
+              description: "1 minute hold. Maintain straight body line from head to heels.", 
+              sets: 1, 
+              reps: "60 sec", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["abs", "obliques", "lower back"], 
+              movementPattern: "isometric", 
+              difficulty: "beginner", 
+              restTime: "none", 
+              equipment: "mat" 
+            }
+          ],
+          totalDuration: 70,
+          difficulty: "intermediate",
+          focus: "back & biceps"
+        },
+
+        // DAY 3: LEG DAY WEDNESDAY
+        {
+          title: "For The Ladies - Day 3: Leg Day Wednesday",
+          exercises: [
+            { 
+              name: "Assisted Single Leg Press", 
+              description: "2 sets of 15 reps per leg. Unilateral work to address muscle imbalances.", 
+              sets: 2, 
+              reps: "15 per leg", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes"], 
+              movementPattern: "push", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "leg press machine" 
+            },
+            { 
+              name: "Leg Press", 
+              description: "4 sets of 10-12 reps. Progressive loading - start lighter, increase weight each set.", 
+              sets: 4, 
+              reps: "10-12", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes", "hamstrings"], 
+              movementPattern: "push", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "leg press machine" 
+            },
+            { 
+              name: "Seated Leg Extensions", 
+              description: "3 sets of 12-15 reps. Isolation exercise for quadriceps development.", 
+              sets: 3, 
+              reps: "12-15", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "leg extension machine" 
+            },
+            { 
+              name: "Seated Leg Curls", 
+              description: "3 sets of 10-12 reps. Targets hamstrings from a seated position for peak contraction.", 
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["hamstrings"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "leg curl machine" 
+            },
+            { 
+              name: "Seated Calf Raises", 
+              description: "3-4 sets of 15-20 reps. Focuses on soleus muscle for calf thickness.", 
+              sets: 4, 
+              reps: "15-20", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["calves", "soleus"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "seated calf raise machine" 
+            },
+            { 
+              name: "Weighted Decline Sit-Ups", 
+              description: "3 sets of 12 reps. Ab finisher with weight plate for resistance.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["abs"], 
+              movementPattern: "rotation", 
+              difficulty: "intermediate", 
+              restTime: "45 seconds", 
+              equipment: "decline bench, weight plate" 
+            },
+            { 
+              name: "Lying Leg Raises", 
+              description: "3 sets of 12 reps. Lower ab focus with controlled tempo.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["lower abs"], 
+              movementPattern: "rotation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "mat" 
+            },
+            { 
+              name: "Plank Hold", 
+              description: "1 minute hold for core stability.", 
+              sets: 1, 
+              reps: "60 sec", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["abs", "obliques"], 
+              movementPattern: "isometric", 
+              difficulty: "beginner", 
+              restTime: "none", 
+              equipment: "mat" 
+            }
+          ],
+          totalDuration: 70,
+          difficulty: "intermediate",
+          focus: "legs & quads"
+        },
+
+        // DAY 4: CHEST AND TRICEPS THURSDAY
+        {
+          title: "For The Ladies - Day 4: Chest and Triceps Thursday",
+          exercises: [
+            { 
+              name: "Push-ups", 
+              description: "2 sets of 15 reps. Bodyweight warm-up to activate chest and triceps.", 
+              sets: 2, 
+              reps: "15", 
+              muscleGroups: ["chest", "triceps", "shoulders"], 
+              muscleSubcategories: ["middle chest", "triceps"], 
+              movementPattern: "push", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "bodyweight" 
+            },
+            { 
+              name: "Incline Dumbbell Press", 
+              description: "4 sets of 10 reps. Progressive weight - gradually increase each set. Targets upper chest.", 
+              sets: 4, 
+              reps: "10", 
+              muscleGroups: ["chest", "shoulders", "triceps"], 
+              muscleSubcategories: ["upper chest", "front delts", "triceps"], 
+              movementPattern: "push", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "dumbbells, incline bench" 
+            },
+            { 
+              name: "Flat Machine Press", 
+              description: "3 sets of 10 reps. Controlled machine press for middle chest development.", 
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["chest", "triceps"], 
+              muscleSubcategories: ["middle chest", "triceps"], 
+              movementPattern: "push", 
+              difficulty: "beginner", 
+              restTime: "90 seconds", 
+              equipment: "chest press machine" 
+            },
+            { 
+              name: "Chest Flys (Cable or Machine)", 
+              description: "3 sets of 12 reps. Isolation movement for chest stretch and contraction.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["chest"], 
+              muscleSubcategories: ["middle chest", "inner chest"], 
+              movementPattern: "fly", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "cables or pec deck machine" 
+            },
+            { 
+              name: "Dumbbell Lateral Raises", 
+              description: "3 sets of 12 reps. Side delt focus for shoulder width and definition.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["shoulders"], 
+              muscleSubcategories: ["side delts"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "dumbbells or cables" 
+            },
+            { 
+              name: "Tricep Pushdowns (Rope or Bar)", 
+              description: "3 sets of 12 reps. Cable pushdowns for tricep isolation.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["triceps"], 
+              muscleSubcategories: ["triceps lateral head"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "cable machine, rope or bar attachment" 
+            },
+            { 
+              name: "Overhead Tricep Extensions", 
+              description: "3 sets of 12-15 reps. Cable or dumbbell overhead extensions for long head emphasis.", 
+              sets: 3, 
+              reps: "12-15", 
+              muscleGroups: ["triceps"], 
+              muscleSubcategories: ["triceps long head"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "cable or dumbbells" 
+            },
+            { 
+              name: "Weighted Decline Sit-Ups", 
+              description: "3 sets of 12 reps. Core finisher with added resistance.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["abs"], 
+              movementPattern: "rotation", 
+              difficulty: "intermediate", 
+              restTime: "45 seconds", 
+              equipment: "decline bench, weight plate" 
+            },
+            { 
+              name: "Lying Leg Raises", 
+              description: "3 sets of 12 reps. Lower ab targeting.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["lower abs"], 
+              movementPattern: "rotation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "mat" 
+            },
+            { 
+              name: "Plank Hold", 
+              description: "1 minute plank for core stability.", 
+              sets: 1, 
+              reps: "60 sec", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["abs", "obliques"], 
+              movementPattern: "isometric", 
+              difficulty: "beginner", 
+              restTime: "none", 
+              equipment: "mat" 
+            }
+          ],
+          totalDuration: 75,
+          difficulty: "intermediate",
+          focus: "chest & triceps"
+        },
+
+        // DAY 5: GLUTE MUSCLE FRIDAY
+        {
+          title: "For The Ladies - Day 5: Glute Muscle Friday",
+          exercises: [
+            { 
+              name: "Hip Thrust on Smith Machine", 
+              description: "3-4 sets of 8-12 reps. End-of-week glute session with progressive loading.", 
+              sets: 4, 
+              reps: "8-12", 
+              muscleGroups: ["legs", "glutes"], 
+              muscleSubcategories: ["glutes", "hamstrings"], 
+              movementPattern: "hinge", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "smith machine, bench" 
+            },
+            { 
+              name: "Romanian Deadlifts (RDLs)", 
+              description: "3 sets of 10-12 reps. Posterior chain focus - hamstrings and glutes.", 
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["legs", "back"], 
+              muscleSubcategories: ["hamstrings", "glutes", "lower back"], 
+              movementPattern: "hinge", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "barbell or dumbbells" 
+            },
+            { 
+              name: "Bulgarian Split Squats", 
+              description: "3 sets of 10 reps per leg. Unilateral glute and quad work.", 
+              sets: 3, 
+              reps: "10 per leg", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes"], 
+              movementPattern: "lunge", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "dumbbells or kettlebells, bench" 
+            },
+            { 
+              name: "Hyperextensions", 
+              description: "3 sets of 20 reps. Glute and lower back strengthening.", 
+              sets: 3, 
+              reps: "20", 
+              muscleGroups: ["back", "legs"], 
+              muscleSubcategories: ["glutes", "hamstrings", "lower back"], 
+              movementPattern: "hinge", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "hyperextension bench" 
+            },
+            { 
+              name: "Cable Kickbacks", 
+              description: "3 sets of 12 reps per leg. Isolation exercise for glute activation and definition.", 
+              sets: 3, 
+              reps: "12 per leg", 
+              muscleGroups: ["glutes"], 
+              muscleSubcategories: ["glutes"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "cable machine with ankle strap" 
+            },
+            { 
+              name: "Stairmaster Finisher", 
+              description: "15 minutes to finish the week strong with glute-focused cardio.", 
+              sets: 1, 
+              reps: "15 min", 
+              muscleGroups: ["legs", "cardio"], 
+              muscleSubcategories: ["glutes", "quads", "calves"], 
+              movementPattern: "cardio", 
+              difficulty: "beginner", 
+              restTime: "none", 
+              equipment: "stairmaster machine" 
+            }
+          ],
+          totalDuration: 75,
+          difficulty: "intermediate",
+          focus: "glutes & lower body"
+        }
+      ];
+
+      const allWorkouts = [];
+      
+      // Only create plans that don't already exist
+      for (const workout of workouts) {
+        if (!existingTitles.has(workout.title)) {
+          const created = await storage.createWorkoutPlan({
+            userId: req.params.userId,
+            title: workout.title,
+            exercises: workout.exercises,
+            totalDuration: workout.totalDuration,
+            difficulty: workout.difficulty,
+            focus: workout.focus
+          });
+          allWorkouts.push(created);
+        } else {
+          // Add existing workout to the result
+          const existing = existingLadiesPlans.find(p => p.title === workout.title);
+          if (existing) {
+            allWorkouts.push(existing);
+          }
+        }
+      }
+
+      res.json({ success: true, workouts: allWorkouts, count: allWorkouts.length });
+    } catch (error) {
+      console.error("Seed For The Ladies program error:", error);
+      res.status(500).json({ error: "Failed to seed For The Ladies program" });
+    }
+  });
+
   app.post("/api/users/:userId/workout-plans/generate", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
       const metrics = await storage.getHealthMetrics(req.params.userId);
