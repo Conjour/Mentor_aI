@@ -50,6 +50,7 @@ import Whoop from "@/pages/Whoop";
 import WhoopLive from "@/pages/WhoopLive";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import ExerciseLibrary from "@/pages/ExerciseLibrary";
+import Tutorial from "@/pages/Tutorial";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
@@ -185,6 +186,9 @@ function Router() {
       </Route>
       <Route path="/exercise-library">
         <ProtectedRouteWrapper component={ExerciseLibrary} />
+      </Route>
+      <Route path="/tutorial">
+        <ProtectedRouteWrapper component={Tutorial} />
       </Route>
       <Route path="/settings">
         <ProtectedRouteWrapper component={Settings} />

@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
@@ -109,7 +109,8 @@ export function AppSidebar() {
     'Financial Journal': 'Wallet',
     'WHOOP Integration': 'Watch',
     'WHOOP Live Data': 'Radio',
-    'Exercise Library': 'Dumbbell'
+    'Exercise Library': 'Dumbbell',
+    'Tutorial': 'BookOpen'
   };
 
   const handleToolClick = (title: string, url: string, category: 'main' | 'tools') => {
@@ -272,6 +273,18 @@ export function AppSidebar() {
               >
                 <User />
                 <span>Profile</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild isActive={location === "/tutorial"}>
+              <Link 
+                href="/tutorial" 
+                onClick={() => handleToolClick('Tutorial', '/tutorial', 'main')}
+                data-testid="link-tutorial"
+              >
+                <BookOpen />
+                <span>Tutorial</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
