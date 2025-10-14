@@ -47,6 +47,7 @@ import RunningCircuits from "@/pages/RunningCircuits";
 import TrailDiscovery from "@/pages/TrailDiscovery";
 import FinancialJournal from "@/pages/FinancialJournal";
 import Whoop from "@/pages/Whoop";
+import PrivacyPolicy from "@/pages/PrivacyPolicy";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
@@ -86,6 +87,7 @@ function Router() {
       <Route path="/register">
         <PublicRouteWrapper component={Register} />
       </Route>
+      <Route path="/privacy" component={PrivacyPolicy} />
       <Route path="/">
         <ProtectedRouteWrapper component={Dashboard} />
       </Route>
