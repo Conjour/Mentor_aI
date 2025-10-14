@@ -47,6 +47,7 @@ import RunningCircuits from "@/pages/RunningCircuits";
 import TrailDiscovery from "@/pages/TrailDiscovery";
 import FinancialJournal from "@/pages/FinancialJournal";
 import Whoop from "@/pages/Whoop";
+import WhoopLive from "@/pages/WhoopLive";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 
 
@@ -177,6 +178,9 @@ function Router() {
       </Route>
       <Route path="/whoop">
         <ProtectedRouteWrapper component={Whoop} />
+      </Route>
+      <Route path="/whoop-live">
+        <ProtectedRouteWrapper component={WhoopLive} />
       </Route>
       <Route path="/settings">
         <ProtectedRouteWrapper component={Settings} />

@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
@@ -50,6 +50,7 @@ const executionTools = [
   { title: "N-of-1 Experiments", url: "/experiments", icon: Beaker },
   { title: "Crypto Markets", url: "/markets", icon: TrendingUp },
   { title: "WHOOP Integration", url: "/whoop", icon: Watch },
+  { title: "WHOOP Live Data", url: "/whoop-live", icon: Radio },
 ];
 
 const activitiesTools = [
@@ -105,7 +106,8 @@ export function AppSidebar() {
     'Running Circuits': 'Activity',
     'Trail Discovery': 'Mountain',
     'Financial Journal': 'Wallet',
-    'WHOOP Integration': 'Watch'
+    'WHOOP Integration': 'Watch',
+    'WHOOP Live Data': 'Radio'
   };
 
   const handleToolClick = (title: string, url: string, category: 'main' | 'tools') => {
