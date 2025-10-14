@@ -12,7 +12,7 @@ import {
   Lightbulb, Calendar, TrendingUp, MessageSquare, Dumbbell, 
   Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart,
   Pin, PinOff, Sparkles, Clock, Star, ArrowRight, Award,
-  CalendarDays, ChefHat, Pill, AlertTriangle, Users, Users2, Beaker, Watch
+  CalendarDays, ChefHat, Pill, AlertTriangle, Users, Users2, Beaker, Watch, Moon
 } from "lucide-react";
 import type { UserStats } from "@shared/schema";
 
@@ -63,6 +63,34 @@ export default function Dashboard() {
   const { data: whoopStatus } = useQuery<{ connected: boolean }>({
     queryKey: ['/api/whoop/status'],
     enabled: !!user?.id,
+  });
+
+  type WhoopData = {
+    recovery: Array<{
+      id: string;
+      score: number | null;
+      hrv: number | null;
+      restingHeartRate: number | null;
+      createdAt: string;
+    }>;
+    sleep: Array<{
+      id: string;
+      start: string;
+      duration: number | null;
+      sleepPerformance: number | null;
+    }>;
+    workouts: Array<{
+      id: string;
+      start: string;
+      sportId: number | null;
+      sportName: string | null;
+      strain: number | null;
+    }>;
+  };
+
+  const { data: whoopData } = useQuery<WhoopData>({
+    queryKey: ['/api/whoop/data'],
+    enabled: whoopStatus?.connected,
   });
 
   const getIcon = (iconName: string) => {
@@ -152,33 +180,124 @@ export default function Dashboard() {
             </div>
 
             {/* WHOOP Integration Card */}
-            <Card className="mt-6 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950/30 dark:to-purple-950/30 border-blue-200 dark:border-blue-900">
-              <CardContent className="pt-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center">
-                      <Watch className="h-6 w-6 text-white" />
+            {whoopStatus?.connected && whoopData ? (
+              <Card className="mt-6 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950/30 dark:to-purple-950/30 border-blue-200 dark:border-blue-900">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center">
+                        <Watch className="h-5 w-5 text-white" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold">WHOOP Metrics</h3>
+                        <p className="text-xs text-muted-foreground">Latest health data</p>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">WHOOP Integration</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {whoopStatus?.connected 
-                          ? "Connected - Syncing your health data" 
-                          : "Connect your WHOOP to track recovery, sleep & more"}
-                      </p>
-                    </div>
+                    <Button 
+                      onClick={() => setLocation('/whoop')}
+                      variant="outline"
+                      size="sm"
+                      data-testid="button-whoop-dashboard"
+                    >
+                      View Full Dashboard
+                      <ArrowRight className="ml-2 h-3 w-3" />
+                    </Button>
                   </div>
-                  <Button 
-                    onClick={() => setLocation('/whoop')}
-                    variant={whoopStatus?.connected ? "outline" : "default"}
-                    data-testid="button-whoop-integration"
-                  >
-                    {whoopStatus?.connected ? "View Dashboard" : "Connect Now"}
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+                  
+                  <div className="grid grid-cols-3 gap-4">
+                    {whoopData.recovery?.[0] && (
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 rounded-lg bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                          <Heart className="h-4 w-4 text-red-600 dark:text-red-400" />
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Recovery</p>
+                          <p className="text-lg font-bold" data-testid="text-whoop-recovery">{whoopData.recovery[0].score ?? 'N/A'}%</p>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {whoopData.sleep?.[0] && (
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                          <Moon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Sleep</p>
+                          <p className="text-lg font-bold" data-testid="text-whoop-sleep">
+                            {whoopData.sleep[0].duration 
+                              ? `${(whoopData.sleep[0].duration / (1000 * 60 * 60)).toFixed(1)}h` 
+                              : 'N/A'}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {whoopData.workouts?.[0] && (
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                          <Dumbbell className="h-4 w-4 text-green-600 dark:text-green-400" />
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Last Workout</p>
+                          <p className="text-sm font-semibold truncate" data-testid="text-whoop-workout">
+                            {whoopData.workouts[0].sportName || 'Activity'}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ) : whoopStatus?.connected ? (
+              <Card className="mt-6 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950/30 dark:to-purple-950/30 border-blue-200 dark:border-blue-900">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center">
+                        <Watch className="h-6 w-6 text-white" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold text-lg">WHOOP Connected</h3>
+                        <p className="text-sm text-muted-foreground">Syncing your health data...</p>
+                      </div>
+                    </div>
+                    <Button 
+                      onClick={() => setLocation('/whoop')}
+                      variant="outline"
+                      data-testid="button-whoop-integration"
+                    >
+                      View Dashboard
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              <Card className="mt-6 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950/30 dark:to-purple-950/30 border-blue-200 dark:border-blue-900">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center">
+                        <Watch className="h-6 w-6 text-white" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold text-lg">WHOOP Integration</h3>
+                        <p className="text-sm text-muted-foreground">Connect your WHOOP to track recovery, sleep & more</p>
+                      </div>
+                    </div>
+                    <Button 
+                      onClick={() => setLocation('/whoop')}
+                      variant="default"
+                      data-testid="button-whoop-connect"
+                    >
+                      Connect Now
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </div>
       </div>

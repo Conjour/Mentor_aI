@@ -10,6 +10,7 @@ import { Activity, Heart, Moon, Dumbbell, TrendingUp, User, Link as LinkIcon, Un
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { format } from "date-fns";
 import { Link } from "wouter";
+import { useEffect, useRef } from "react";
 
 // WHOOP Sport ID to Name Mapping
 const WHOOP_SPORT_NAMES: Record<number, string> = {
@@ -241,6 +242,15 @@ export default function Whoop() {
       });
     },
   });
+
+  // Auto-sync on page load when connected
+  const hasAutoSynced = useRef(false);
+  useEffect(() => {
+    if (status?.connected && !hasAutoSynced.current && !dataLoading) {
+      hasAutoSynced.current = true;
+      syncMutation.mutate();
+    }
+  }, [status?.connected, dataLoading]);
 
   const formatDuration = (ms: number | null) => {
     if (!ms) return "N/A";
