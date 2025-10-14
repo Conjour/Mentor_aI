@@ -48,7 +48,7 @@ export default function ExerciseLibrary() {
 
   // Fetch all exercises
   const { data: exercises, isLoading } = useQuery<Exercise[]>({
-    queryKey: ["/exercises"],
+    queryKey: ['exercisedb-exercises'],
     queryFn: async () => {
       const response = await fetch(`${EXERCISE_API_BASE}/exercises?limit=1500`);
       if (!response.ok) throw new Error("Failed to fetch exercises");
@@ -59,7 +59,7 @@ export default function ExerciseLibrary() {
 
   // Fetch body parts for filter
   const { data: bodyParts } = useQuery<string[]>({
-    queryKey: ["/bodyparts"],
+    queryKey: ['exercisedb-bodyparts'],
     queryFn: async () => {
       const response = await fetch(`${EXERCISE_API_BASE}/bodyparts`);
       if (!response.ok) throw new Error("Failed to fetch body parts");
@@ -70,7 +70,7 @@ export default function ExerciseLibrary() {
 
   // Fetch equipments for filter
   const { data: equipments } = useQuery<string[]>({
-    queryKey: ["/equipments"],
+    queryKey: ['exercisedb-equipments'],
     queryFn: async () => {
       const response = await fetch(`${EXERCISE_API_BASE}/equipments`);
       if (!response.ok) throw new Error("Failed to fetch equipments");
@@ -261,7 +261,7 @@ export default function ExerciseLibrary() {
                         </div>
                       )}
 
-                      {exercise.exerciseTips.length > 0 && (
+                      {exercise.exerciseTips && exercise.exerciseTips.length > 0 && (
                         <div>
                           <h4 className="font-semibold mb-2">Tips</h4>
                           <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground">
