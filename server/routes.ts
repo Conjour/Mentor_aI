@@ -3700,6 +3700,297 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  // WHOOP Integration Routes
+  
+  // OAuth authorization URL
+  app.get("/api/whoop/auth-url", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const clientId = process.env.WHOOP_CLIENT_ID;
+      if (!clientId) {
+        return res.status(500).json({ error: "WHOOP integration not configured" });
+      }
+
+      const scopes = [
+        'offline',
+        'read:profile',
+        'read:recovery',
+        'read:cycles',
+        'read:workout',
+        'read:sleep',
+        'read:body_measurement'
+      ].join(' ');
+
+      const state = Math.random().toString(36).substring(2, 15);
+      const redirectUri = `${req.protocol}://${req.get('host')}/api/whoop/callback`;
+      
+      const authUrl = `https://api.prod.whoop.com/oauth/oauth2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${encodeURIComponent(scopes)}&state=${state}`;
+      
+      res.json({ authUrl, state });
+    } catch (error) {
+      console.error("WHOOP auth URL error:", error);
+      res.status(500).json({ error: "Failed to generate authorization URL" });
+    }
+  });
+
+  // OAuth callback
+  app.get("/api/whoop/callback", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { code } = req.query;
+      if (!code || typeof code !== 'string') {
+        return res.redirect('/?whoop_error=no_code');
+      }
+
+      const clientId = process.env.WHOOP_CLIENT_ID;
+      const clientSecret = process.env.WHOOP_CLIENT_SECRET;
+      
+      if (!clientId || !clientSecret) {
+        return res.redirect('/?whoop_error=config');
+      }
+
+      const redirectUri = `${req.protocol}://${req.get('host')}/api/whoop/callback`;
+      
+      const tokenResponse = await fetch('https://api.prod.whoop.com/oauth/oauth2/token', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code',
+          code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: redirectUri,
+        }),
+      });
+
+      if (!tokenResponse.ok) {
+        const error = await tokenResponse.text();
+        console.error("Token exchange failed:", error);
+        return res.redirect('/?whoop_error=token_exchange');
+      }
+
+      const tokenData = await tokenResponse.json();
+      const expiresAt = new Date(Date.now() + (tokenData.expires_in * 1000));
+
+      await storage.upsertWhoopToken({
+        userId: req.user!.id,
+        accessToken: tokenData.access_token,
+        refreshToken: tokenData.refresh_token,
+        expiresAt,
+        scope: tokenData.scope,
+      });
+
+      res.redirect('/whoop?connected=true');
+    } catch (error) {
+      console.error("WHOOP callback error:", error);
+      res.redirect('/?whoop_error=callback');
+    }
+  });
+
+  // Check connection status
+  app.get("/api/whoop/status", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const token = await storage.getWhoopToken(req.user!.id);
+      res.json({ connected: !!token });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to check WHOOP status" });
+    }
+  });
+
+  // Disconnect WHOOP
+  app.delete("/api/whoop/disconnect", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      await storage.deleteWhoopToken(req.user!.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to disconnect WHOOP" });
+    }
+  });
+
+  // Refresh token helper function
+  async function refreshWhoopToken(userId: string): Promise<string> {
+    const token = await storage.getWhoopToken(userId);
+    if (!token) throw new Error("No WHOOP token found");
+
+    const now = new Date();
+    if (token.expiresAt > now) {
+      return token.accessToken;
+    }
+
+    const clientId = process.env.WHOOP_CLIENT_ID;
+    const clientSecret = process.env.WHOOP_CLIENT_SECRET;
+    
+    const response = await fetch('https://api.prod.whoop.com/oauth/oauth2/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'refresh_token',
+        refresh_token: token.refreshToken,
+        client_id: clientId!,
+        client_secret: clientSecret!,
+        scope: 'offline',
+      }),
+    });
+
+    const data = await response.json();
+    const expiresAt = new Date(Date.now() + (data.expires_in * 1000));
+
+    await storage.upsertWhoopToken({
+      userId,
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      expiresAt,
+      scope: data.scope,
+    });
+
+    return data.access_token;
+  }
+
+  // Sync all WHOOP data
+  app.post("/api/whoop/sync", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const accessToken = await refreshWhoopToken(req.user!.id);
+      const baseUrl = 'https://api.prod.whoop.com/developer';
+      
+      const headers = { 'Authorization': `Bearer ${accessToken}` };
+      
+      const [profileRes, bodyRes, recoveryRes, sleepRes, workoutRes, cycleRes] = await Promise.all([
+        fetch(`${baseUrl}/v1/user/profile/basic`, { headers }),
+        fetch(`${baseUrl}/v1/user/measurement/body`, { headers }),
+        fetch(`${baseUrl}/v1/recovery?limit=30`, { headers }),
+        fetch(`${baseUrl}/v1/activity/sleep?limit=30`, { headers }),
+        fetch(`${baseUrl}/v1/activity/workout?limit=30`, { headers }),
+        fetch(`${baseUrl}/v1/cycle?limit=30`, { headers }),
+      ]);
+
+      const results = {
+        profile: profileRes.ok ? await profileRes.json() : null,
+        body: bodyRes.ok ? await bodyRes.json() : null,
+        recovery: recoveryRes.ok ? await recoveryRes.json() : null,
+        sleep: sleepRes.ok ? await sleepRes.json() : null,
+        workout: workoutRes.ok ? await workoutRes.json() : null,
+        cycle: cycleRes.ok ? await cycleRes.json() : null,
+      };
+
+      if (results.body) {
+        await storage.upsertWhoopBodyMeasurement({
+          userId: req.user!.id,
+          heightMeters: results.body.height_meter,
+          weightKilograms: results.body.weight_kilogram,
+          maxHeartRate: results.body.max_heart_rate,
+          rawData: results.body,
+        });
+      }
+
+      if (results.recovery?.records) {
+        for (const record of results.recovery.records) {
+          await storage.upsertWhoopRecovery({
+            userId: req.user!.id,
+            cycleId: record.cycle_id.toString(),
+            sleepId: record.sleep_id,
+            score: record.score?.recovery_score,
+            hrv: record.score?.hrv_rmssd_milli,
+            restingHeartRate: record.score?.resting_heart_rate,
+            createdAt: new Date(record.created_at),
+            rawData: record,
+          });
+        }
+      }
+
+      if (results.sleep?.records) {
+        for (const record of results.sleep.records) {
+          await storage.upsertWhoopSleep({
+            id: record.id,
+            userId: req.user!.id,
+            start: new Date(record.start),
+            end: new Date(record.end),
+            duration: record.score?.stage_summary?.total_in_bed_time_milli,
+            sleepPerformance: record.score?.sleep_performance_percentage,
+            sleepConsistency: record.score?.sleep_consistency_percentage,
+            sleepEfficiency: record.score?.sleep_efficiency_percentage,
+            timeLightSleep: record.score?.stage_summary?.total_light_sleep_time_milli,
+            timeSlowWaveSleep: record.score?.stage_summary?.total_slow_wave_sleep_time_milli,
+            timeRemSleep: record.score?.stage_summary?.total_rem_sleep_time_milli,
+            timeAwake: record.score?.stage_summary?.total_awake_time_milli,
+            rawData: record,
+          });
+        }
+      }
+
+      if (results.workout?.records) {
+        for (const record of results.workout.records) {
+          await storage.upsertWhoopWorkout({
+            id: record.id,
+            userId: req.user!.id,
+            start: new Date(record.start),
+            end: new Date(record.end),
+            sportId: record.sport_id,
+            sportName: record.score?.sport_name,
+            strain: record.score?.strain,
+            averageHeartRate: record.score?.average_heart_rate,
+            maxHeartRate: record.score?.max_heart_rate,
+            kilojoules: record.score?.kilojoule,
+            distance: record.score?.distance_meter,
+            rawData: record,
+          });
+        }
+      }
+
+      if (results.cycle?.records) {
+        for (const record of results.cycle.records) {
+          await storage.upsertWhoopCycle({
+            id: record.id.toString(),
+            userId: req.user!.id,
+            start: new Date(record.start),
+            end: record.end ? new Date(record.end) : null,
+            strain: record.score?.strain,
+            kilojoules: record.score?.kilojoule,
+            averageHeartRate: record.score?.average_heart_rate,
+            maxHeartRate: record.score?.max_heart_rate,
+            rawData: record,
+          });
+        }
+      }
+
+      res.json({ 
+        success: true, 
+        synced: {
+          recovery: results.recovery?.records?.length || 0,
+          sleep: results.sleep?.records?.length || 0,
+          workouts: results.workout?.records?.length || 0,
+          cycles: results.cycle?.records?.length || 0,
+        }
+      });
+    } catch (error) {
+      console.error("WHOOP sync error:", error);
+      res.status(500).json({ error: "Failed to sync WHOOP data" });
+    }
+  });
+
+  // Get WHOOP data
+  app.get("/api/whoop/data", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const [recovery, sleep, workouts, cycles, bodyMeasurement] = await Promise.all([
+        storage.getWhoopRecovery(req.user!.id, 30),
+        storage.getWhoopSleep(req.user!.id, 30),
+        storage.getWhoopWorkouts(req.user!.id, 30),
+        storage.getWhoopCycles(req.user!.id, 30),
+        storage.getWhoopBodyMeasurement(req.user!.id),
+      ]);
+
+      res.json({
+        recovery,
+        sleep,
+        workouts,
+        cycles,
+        bodyMeasurement,
+      });
+    } catch (error) {
+      console.error("Get WHOOP data error:", error);
+      res.status(500).json({ error: "Failed to fetch WHOOP data" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
