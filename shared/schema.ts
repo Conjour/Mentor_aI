@@ -1036,3 +1036,130 @@ export const insertFinancialTransactionSchema = createInsertSchema(financialTran
 
 export type InsertFinancialTransaction = z.infer<typeof insertFinancialTransactionSchema>;
 export type FinancialTransaction = typeof financialTransactions.$inferSelect;
+
+// WHOOP Integration
+export const whoopTokens = pgTable("whoop_tokens", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  accessToken: text("access_token").notNull(),
+  refreshToken: text("refresh_token").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  scope: text("scope").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const whoopRecovery = pgTable("whoop_recovery", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  cycleId: text("cycle_id").notNull(),
+  sleepId: text("sleep_id"),
+  score: integer("score"),
+  hrv: integer("hrv"),
+  restingHeartRate: integer("resting_heart_rate"),
+  createdAt: timestamp("created_at").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  rawData: jsonb("raw_data"),
+});
+
+export const whoopSleep = pgTable("whoop_sleep", {
+  id: varchar("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  start: timestamp("start").notNull(),
+  end: timestamp("end").notNull(),
+  duration: integer("duration"),
+  sleepPerformance: integer("sleep_performance"),
+  sleepConsistency: integer("sleep_consistency"),
+  sleepEfficiency: integer("sleep_efficiency"),
+  timeLightSleep: integer("time_light_sleep"),
+  timeSlowWaveSleep: integer("time_slow_wave_sleep"),
+  timeRemSleep: integer("time_rem_sleep"),
+  timeAwake: integer("time_awake"),
+  createdAt: timestamp("created_at").defaultNow(),
+  rawData: jsonb("raw_data"),
+});
+
+export const whoopWorkouts = pgTable("whoop_workouts", {
+  id: varchar("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  start: timestamp("start").notNull(),
+  end: timestamp("end").notNull(),
+  sportId: integer("sport_id"),
+  sportName: text("sport_name"),
+  strain: integer("strain"),
+  averageHeartRate: integer("average_heart_rate"),
+  maxHeartRate: integer("max_heart_rate"),
+  kilojoules: integer("kilojoules"),
+  distance: integer("distance"),
+  createdAt: timestamp("created_at").defaultNow(),
+  rawData: jsonb("raw_data"),
+});
+
+export const whoopCycles = pgTable("whoop_cycles", {
+  id: varchar("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  start: timestamp("start").notNull(),
+  end: timestamp("end"),
+  strain: integer("strain"),
+  kilojoules: integer("kilojoules"),
+  averageHeartRate: integer("average_heart_rate"),
+  maxHeartRate: integer("max_heart_rate"),
+  createdAt: timestamp("created_at").defaultNow(),
+  rawData: jsonb("raw_data"),
+});
+
+export const whoopBodyMeasurements = pgTable("whoop_body_measurements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  heightMeters: integer("height_meters"),
+  weightKilograms: integer("weight_kilograms"),
+  maxHeartRate: integer("max_heart_rate"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  rawData: jsonb("raw_data"),
+});
+
+export const insertWhoopTokenSchema = createInsertSchema(whoopTokens).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertWhoopRecoverySchema = createInsertSchema(whoopRecovery).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export const insertWhoopSleepSchema = createInsertSchema(whoopSleep).omit({
+  createdAt: true,
+});
+
+export const insertWhoopWorkoutSchema = createInsertSchema(whoopWorkouts).omit({
+  createdAt: true,
+});
+
+export const insertWhoopCycleSchema = createInsertSchema(whoopCycles).omit({
+  createdAt: true,
+});
+
+export const insertWhoopBodyMeasurementSchema = createInsertSchema(whoopBodyMeasurements).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export type InsertWhoopToken = z.infer<typeof insertWhoopTokenSchema>;
+export type WhoopToken = typeof whoopTokens.$inferSelect;
+
+export type InsertWhoopRecovery = z.infer<typeof insertWhoopRecoverySchema>;
+export type WhoopRecovery = typeof whoopRecovery.$inferSelect;
+
+export type InsertWhoopSleep = z.infer<typeof insertWhoopSleepSchema>;
+export type WhoopSleep = typeof whoopSleep.$inferSelect;
+
+export type InsertWhoopWorkout = z.infer<typeof insertWhoopWorkoutSchema>;
+export type WhoopWorkout = typeof whoopWorkouts.$inferSelect;
+
+export type InsertWhoopCycle = z.infer<typeof insertWhoopCycleSchema>;
+export type WhoopCycle = typeof whoopCycles.$inferSelect;
+
+export type InsertWhoopBodyMeasurement = z.infer<typeof insertWhoopBodyMeasurementSchema>;
+export type WhoopBodyMeasurement = typeof whoopBodyMeasurements.$inferSelect;

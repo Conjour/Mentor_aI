@@ -8,6 +8,7 @@ import {
   teams, teamMembers, teamChallenges, accountabilityPairs, personalExperiments, experimentLogs,
   recipes, recipeIngredients, recipeInstructions, runningCircuits, runningCircuitLogs, trails, savedTrails,
   financialTransactions, exerciseCompletions,
+  whoopTokens, whoopRecovery, whoopSleep, whoopWorkouts, whoopCycles, whoopBodyMeasurements,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
@@ -39,7 +40,13 @@ import {
   type RecipeInstruction, type InsertRecipeInstruction,
   type RunningCircuit, type InsertRunningCircuit, type RunningCircuitLog, type InsertRunningCircuitLog,
   type Trail, type InsertTrail, type SavedTrail, type InsertSavedTrail,
-  type FinancialTransaction, type InsertFinancialTransaction
+  type FinancialTransaction, type InsertFinancialTransaction,
+  type WhoopToken, type InsertWhoopToken,
+  type WhoopRecovery, type InsertWhoopRecovery,
+  type WhoopSleep, type InsertWhoopSleep,
+  type WhoopWorkout, type InsertWhoopWorkout,
+  type WhoopCycle, type InsertWhoopCycle,
+  type WhoopBodyMeasurement, type InsertWhoopBodyMeasurement
 } from "@shared/schema";
 import { eq, and, desc, sql, gte, lte, or } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -297,6 +304,26 @@ export interface IStorage {
   updateFinancialTransaction(id: string, userId: string, data: Partial<InsertFinancialTransaction>): Promise<FinancialTransaction>;
   deleteFinancialTransaction(id: string, userId: string): Promise<void>;
   getMonthlyFinancialSummary(userId: string, month: string): Promise<{ category: string; total: number; count: number }[]>;
+
+  // WHOOP Integration
+  getWhoopToken(userId: string): Promise<WhoopToken | undefined>;
+  upsertWhoopToken(token: InsertWhoopToken): Promise<WhoopToken>;
+  deleteWhoopToken(userId: string): Promise<void>;
+  
+  getWhoopRecovery(userId: string, limit?: number): Promise<WhoopRecovery[]>;
+  upsertWhoopRecovery(recovery: InsertWhoopRecovery): Promise<WhoopRecovery>;
+  
+  getWhoopSleep(userId: string, limit?: number): Promise<WhoopSleep[]>;
+  upsertWhoopSleep(sleep: InsertWhoopSleep): Promise<WhoopSleep>;
+  
+  getWhoopWorkouts(userId: string, limit?: number): Promise<WhoopWorkout[]>;
+  upsertWhoopWorkout(workout: InsertWhoopWorkout): Promise<WhoopWorkout>;
+  
+  getWhoopCycles(userId: string, limit?: number): Promise<WhoopCycle[]>;
+  upsertWhoopCycle(cycle: InsertWhoopCycle): Promise<WhoopCycle>;
+  
+  getWhoopBodyMeasurement(userId: string): Promise<WhoopBodyMeasurement | undefined>;
+  upsertWhoopBodyMeasurement(measurement: InsertWhoopBodyMeasurement): Promise<WhoopBodyMeasurement>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1825,6 +1852,147 @@ export class DatabaseStorage implements IStorage {
       .groupBy(financialTransactions.category);
 
     return result;
+  }
+
+  // WHOOP Integration
+  async getWhoopToken(userId: string): Promise<WhoopToken | undefined> {
+    const [token] = await db.select().from(whoopTokens).where(eq(whoopTokens.userId, userId));
+    return token;
+  }
+
+  async upsertWhoopToken(token: InsertWhoopToken): Promise<WhoopToken> {
+    const existing = await this.getWhoopToken(token.userId);
+    
+    if (existing) {
+      const [updated] = await db.update(whoopTokens)
+        .set({ ...token, updatedAt: new Date() })
+        .where(eq(whoopTokens.userId, token.userId))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(whoopTokens).values(token).returning();
+    return created;
+  }
+
+  async deleteWhoopToken(userId: string): Promise<void> {
+    await db.delete(whoopTokens).where(eq(whoopTokens.userId, userId));
+  }
+
+  async getWhoopRecovery(userId: string, limit: number = 30): Promise<WhoopRecovery[]> {
+    return db.select().from(whoopRecovery)
+      .where(eq(whoopRecovery.userId, userId))
+      .orderBy(desc(whoopRecovery.createdAt))
+      .limit(limit);
+  }
+
+  async upsertWhoopRecovery(recovery: InsertWhoopRecovery): Promise<WhoopRecovery> {
+    const [existing] = await db.select().from(whoopRecovery)
+      .where(and(
+        eq(whoopRecovery.userId, recovery.userId),
+        eq(whoopRecovery.cycleId, recovery.cycleId)
+      ));
+    
+    if (existing) {
+      const [updated] = await db.update(whoopRecovery)
+        .set({ ...recovery, updatedAt: new Date() })
+        .where(eq(whoopRecovery.id, existing.id))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(whoopRecovery).values(recovery).returning();
+    return created;
+  }
+
+  async getWhoopSleep(userId: string, limit: number = 30): Promise<WhoopSleep[]> {
+    return db.select().from(whoopSleep)
+      .where(eq(whoopSleep.userId, userId))
+      .orderBy(desc(whoopSleep.start))
+      .limit(limit);
+  }
+
+  async upsertWhoopSleep(sleep: InsertWhoopSleep): Promise<WhoopSleep> {
+    const existing = await db.select().from(whoopSleep)
+      .where(eq(whoopSleep.id, sleep.id));
+    
+    if (existing.length > 0) {
+      const [updated] = await db.update(whoopSleep)
+        .set(sleep)
+        .where(eq(whoopSleep.id, sleep.id))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(whoopSleep).values(sleep).returning();
+    return created;
+  }
+
+  async getWhoopWorkouts(userId: string, limit: number = 30): Promise<WhoopWorkout[]> {
+    return db.select().from(whoopWorkouts)
+      .where(eq(whoopWorkouts.userId, userId))
+      .orderBy(desc(whoopWorkouts.start))
+      .limit(limit);
+  }
+
+  async upsertWhoopWorkout(workout: InsertWhoopWorkout): Promise<WhoopWorkout> {
+    const existing = await db.select().from(whoopWorkouts)
+      .where(eq(whoopWorkouts.id, workout.id));
+    
+    if (existing.length > 0) {
+      const [updated] = await db.update(whoopWorkouts)
+        .set(workout)
+        .where(eq(whoopWorkouts.id, workout.id))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(whoopWorkouts).values(workout).returning();
+    return created;
+  }
+
+  async getWhoopCycles(userId: string, limit: number = 30): Promise<WhoopCycle[]> {
+    return db.select().from(whoopCycles)
+      .where(eq(whoopCycles.userId, userId))
+      .orderBy(desc(whoopCycles.start))
+      .limit(limit);
+  }
+
+  async upsertWhoopCycle(cycle: InsertWhoopCycle): Promise<WhoopCycle> {
+    const existing = await db.select().from(whoopCycles)
+      .where(eq(whoopCycles.id, cycle.id));
+    
+    if (existing.length > 0) {
+      const [updated] = await db.update(whoopCycles)
+        .set(cycle)
+        .where(eq(whoopCycles.id, cycle.id))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(whoopCycles).values(cycle).returning();
+    return created;
+  }
+
+  async getWhoopBodyMeasurement(userId: string): Promise<WhoopBodyMeasurement | undefined> {
+    const [measurement] = await db.select().from(whoopBodyMeasurements)
+      .where(eq(whoopBodyMeasurements.userId, userId));
+    return measurement;
+  }
+
+  async upsertWhoopBodyMeasurement(measurement: InsertWhoopBodyMeasurement): Promise<WhoopBodyMeasurement> {
+    const existing = await this.getWhoopBodyMeasurement(measurement.userId);
+    
+    if (existing) {
+      const [updated] = await db.update(whoopBodyMeasurements)
+        .set({ ...measurement, updatedAt: new Date() })
+        .where(eq(whoopBodyMeasurements.userId, measurement.userId))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(whoopBodyMeasurements).values(measurement).returning();
+    return created;
   }
 }
 
