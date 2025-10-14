@@ -3967,6 +3967,152 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  // WHOOP Webhook endpoint for real-time updates
+  app.post("/api/whoop/webhook", async (req, res) => {
+    try {
+      const clientSecret = process.env.WHOOP_CLIENT_SECRET;
+      if (!clientSecret) {
+        console.error("WHOOP webhook: Client secret not configured");
+        return res.status(500).json({ error: "Webhook not configured" });
+      }
+
+      // Validate webhook signature
+      const signature = req.headers['x-whoop-signature'] as string;
+      const timestamp = req.headers['x-whoop-signature-timestamp'] as string;
+      
+      if (!signature || !timestamp) {
+        console.error("WHOOP webhook: Missing signature headers");
+        return res.status(401).json({ error: "Invalid signature" });
+      }
+
+      // Calculate expected signature
+      const rawBody = JSON.stringify(req.body);
+      const crypto = require('crypto');
+      const hmac = crypto.createHmac('sha256', clientSecret);
+      hmac.update(timestamp + rawBody);
+      const calculatedSignature = hmac.digest('base64');
+
+      // Verify signature
+      if (calculatedSignature !== signature) {
+        console.error("WHOOP webhook: Signature mismatch");
+        return res.status(401).json({ error: "Invalid signature" });
+      }
+
+      // Extract webhook data
+      const { user_id, id, type, trace_id } = req.body;
+      console.log(`WHOOP webhook received: ${type} for user ${user_id}, id: ${id}, trace: ${trace_id}`);
+
+      // Find the user by WHOOP user_id
+      const token = await storage.getWhoopTokenByUserId(user_id.toString());
+      if (!token) {
+        console.log(`No token found for WHOOP user ${user_id}`);
+        return res.status(200).json({ received: true });
+      }
+
+      // Ensure token is still valid
+      let accessToken = token.accessToken;
+      if (new Date(token.expiresAt) <= new Date()) {
+        const refreshResult = await refreshWhoopToken(token.refreshToken);
+        if (!refreshResult) {
+          console.error("Failed to refresh WHOOP token in webhook");
+          return res.status(200).json({ received: true });
+        }
+        accessToken = refreshResult.access_token;
+        await storage.updateWhoopToken({
+          userId: token.userId,
+          accessToken: refreshResult.access_token,
+          refreshToken: refreshResult.refresh_token,
+          expiresAt: new Date(Date.now() + refreshResult.expires_in * 1000),
+        });
+      }
+
+      // Fetch and store updated data based on event type
+      if (type === 'sleep.updated') {
+        const response = await fetch(`https://api.prod.whoop.com/developer/v2/activity/sleep/${id}`, {
+          headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+        if (response.ok) {
+          const sleep = await response.json();
+          await storage.upsertWhoopSleep({
+            id: sleep.id,
+            userId: token.userId,
+            start: new Date(sleep.start),
+            end: new Date(sleep.end),
+            duration: sleep.score?.stage_summary?.total_in_bed_time_milli,
+            sleepPerformance: sleep.score?.sleep_performance_percentage,
+            sleepConsistency: sleep.score?.sleep_consistency_percentage,
+            sleepEfficiency: sleep.score?.sleep_efficiency_percentage,
+            timeLightSleep: sleep.score?.stage_summary?.total_light_sleep_time_milli,
+            timeSlowWaveSleep: sleep.score?.stage_summary?.total_slow_wave_sleep_time_milli,
+            timeRemSleep: sleep.score?.stage_summary?.total_rem_sleep_time_milli,
+            timeAwake: sleep.score?.stage_summary?.total_awake_time_milli,
+            rawData: sleep,
+          });
+          console.log(`Updated sleep ${id} for user ${token.userId}`);
+        }
+      } else if (type === 'workout.updated') {
+        const response = await fetch(`https://api.prod.whoop.com/developer/v2/activity/workout/${id}`, {
+          headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+        if (response.ok) {
+          const workout = await response.json();
+          await storage.upsertWhoopWorkout({
+            id: workout.id,
+            userId: token.userId,
+            start: new Date(workout.start),
+            end: new Date(workout.end),
+            sportId: workout.sport_id,
+            sportName: workout.score?.sport_name,
+            strain: workout.score?.strain,
+            averageHeartRate: workout.score?.average_heart_rate,
+            maxHeartRate: workout.score?.max_heart_rate,
+            kilojoules: workout.score?.kilojoule,
+            distance: workout.score?.distance_meter,
+            rawData: workout,
+          });
+          console.log(`Updated workout ${id} for user ${token.userId}`);
+        }
+      } else if (type === 'recovery.updated') {
+        // For v2 webhooks, id is the sleep_id associated with the recovery
+        const response = await fetch(`https://api.prod.whoop.com/developer/v2/recovery`, {
+          headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+        if (response.ok) {
+          const { records } = await response.json();
+          const recovery = records.find((r: any) => r.sleep_id === id);
+          if (recovery) {
+            await storage.upsertWhoopRecovery({
+              userId: token.userId,
+              cycleId: recovery.cycle_id.toString(),
+              sleepId: recovery.sleep_id,
+              score: recovery.score?.recovery_score,
+              hrv: recovery.score?.hrv_rmssd_milli,
+              restingHeartRate: recovery.score?.resting_heart_rate,
+              createdAt: new Date(recovery.created_at),
+              rawData: recovery,
+            });
+            console.log(`Updated recovery for sleep ${id}, user ${token.userId}`);
+          }
+        }
+      } else if (type === 'sleep.deleted') {
+        await storage.deleteWhoopSleep(id);
+        console.log(`Deleted sleep ${id}`);
+      } else if (type === 'workout.deleted') {
+        await storage.deleteWhoopWorkout(id);
+        console.log(`Deleted workout ${id}`);
+      } else if (type === 'recovery.deleted') {
+        // Recovery is deleted when sleep is deleted, handled by cascade
+        console.log(`Recovery deleted for sleep ${id}`);
+      }
+
+      // Respond quickly with success
+      res.status(200).json({ received: true });
+    } catch (error) {
+      console.error("WHOOP webhook error:", error);
+      res.status(200).json({ received: true }); // Still return 200 to avoid retries
+    }
+  });
+
   // Get WHOOP data
   app.get("/api/whoop/data", requireAuth, async (req: AuthRequest, res) => {
     try {

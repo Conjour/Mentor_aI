@@ -51,6 +51,18 @@ Preferred communication style: Simple, everyday language.
    - Supports offline scope for continuous data access via refresh tokens
    - API scopes: offline, read:profile, read:recovery, read:cycles, read:workout, read:sleep, read:body_measurement
    - Automatic 30-day data retention and sync capabilities
+   - **Real-time Webhook Integration**: 
+     - Webhook endpoint at `/api/whoop/webhook` for real-time WHOOP data updates
+     - HMAC SHA256 signature validation for webhook security
+     - Automatic data sync on sleep.updated, workout.updated, recovery.updated events
+     - Support for v2 webhooks with UUID identifiers
+     - Handles deletion events (sleep.deleted, workout.deleted, recovery.deleted)
+     - Automatic token refresh for webhook requests
+     - Fast response times with asynchronous data processing
+   - **Privacy Policy** (/privacy):
+     - Comprehensive privacy policy page for WHOOP OAuth compliance
+     - Public access (no authentication required)
+     - Details on data collection, third-party integrations, and user rights
 
 ### Push/Pull/Legs 3-Day Split Program
 1. **New Workout Program** - Added comprehensive Push/Pull/Legs 3-day split with cardio protocol

@@ -307,17 +307,21 @@ export interface IStorage {
 
   // WHOOP Integration
   getWhoopToken(userId: string): Promise<WhoopToken | undefined>;
+  getWhoopTokenByUserId(whoopUserId: string): Promise<WhoopToken | undefined>;
   upsertWhoopToken(token: InsertWhoopToken): Promise<WhoopToken>;
   deleteWhoopToken(userId: string): Promise<void>;
+  updateWhoopToken(token: Partial<InsertWhoopToken> & { userId: string }): Promise<WhoopToken>;
   
   getWhoopRecovery(userId: string, limit?: number): Promise<WhoopRecovery[]>;
   upsertWhoopRecovery(recovery: InsertWhoopRecovery): Promise<WhoopRecovery>;
   
   getWhoopSleep(userId: string, limit?: number): Promise<WhoopSleep[]>;
   upsertWhoopSleep(sleep: InsertWhoopSleep): Promise<WhoopSleep>;
+  deleteWhoopSleep(id: string): Promise<void>;
   
   getWhoopWorkouts(userId: string, limit?: number): Promise<WhoopWorkout[]>;
   upsertWhoopWorkout(workout: InsertWhoopWorkout): Promise<WhoopWorkout>;
+  deleteWhoopWorkout(id: string): Promise<void>;
   
   getWhoopCycles(userId: string, limit?: number): Promise<WhoopCycle[]>;
   upsertWhoopCycle(cycle: InsertWhoopCycle): Promise<WhoopCycle>;
@@ -1993,6 +1997,27 @@ export class DatabaseStorage implements IStorage {
     
     const [created] = await db.insert(whoopBodyMeasurements).values(measurement).returning();
     return created;
+  }
+
+  async getWhoopTokenByUserId(whoopUserId: string): Promise<WhoopToken | undefined> {
+    const [token] = await db.select().from(whoopTokens).where(eq(whoopTokens.whoopUserId, whoopUserId));
+    return token;
+  }
+
+  async updateWhoopToken(token: Partial<InsertWhoopToken> & { userId: string }): Promise<WhoopToken> {
+    const [updated] = await db.update(whoopTokens)
+      .set({ ...token, updatedAt: new Date() })
+      .where(eq(whoopTokens.userId, token.userId))
+      .returning();
+    return updated;
+  }
+
+  async deleteWhoopSleep(id: string): Promise<void> {
+    await db.delete(whoopSleep).where(eq(whoopSleep.id, id));
+  }
+
+  async deleteWhoopWorkout(id: string): Promise<void> {
+    await db.delete(whoopWorkouts).where(eq(whoopWorkouts.id, id));
   }
 }
 
