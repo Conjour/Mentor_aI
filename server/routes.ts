@@ -3735,8 +3735,12 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
   // OAuth callback
   app.get("/api/whoop/callback", requireAuth, async (req: AuthRequest, res) => {
     try {
+      console.log("WHOOP callback received, userId:", req.userId);
       const { code } = req.query;
+      console.log("WHOOP callback code:", code ? "present" : "missing");
+      
       if (!code || typeof code !== 'string') {
+        console.log("WHOOP callback: no code, redirecting with error");
         return res.redirect('/?whoop_error=no_code');
       }
 
@@ -3744,10 +3748,12 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       const clientSecret = process.env.WHOOP_CLIENT_SECRET;
       
       if (!clientId || !clientSecret) {
+        console.log("WHOOP callback: missing config");
         return res.redirect('/?whoop_error=config');
       }
 
       const redirectUri = `https://${req.get('host')}/api/whoop/callback`;
+      console.log("WHOOP callback: exchanging code for token");
       
       const tokenResponse = await fetch('https://api.prod.whoop.com/oauth/oauth2/token', {
         method: 'POST',
@@ -3772,6 +3778,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       const tokenData = await tokenResponse.json();
       const expiresAt = new Date(Date.now() + (tokenData.expires_in * 1000));
 
+      console.log("WHOOP callback: saving token for user", req.userId);
       await storage.upsertWhoopToken({
         userId: req.userId!,
         accessToken: tokenData.access_token,
@@ -3780,6 +3787,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         scope: tokenData.scope,
       });
 
+      console.log("WHOOP callback: token saved successfully");
       res.redirect('/whoop?connected=true');
     } catch (error) {
       console.error("WHOOP callback error:", error);
