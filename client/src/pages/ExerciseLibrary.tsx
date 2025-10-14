@@ -13,16 +13,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 interface Exercise {
   exerciseId: string;
   name: string;
-  imageUrl: string;
-  videoUrl: string;
+  gifUrl: string;
   equipments: string[];
   bodyParts: string[];
   targetMuscles: string[];
-  secondaryMuscles: string[];
+  secondaryMuscles?: string[];
   instructions: string[];
-  exerciseTips: string[];
-  overview: string;
-  exerciseType: string;
+  exerciseTips?: string[];
+  overview?: string;
+  exerciseType?: string;
 }
 
 const EXERCISE_API_BASE = "https://exercisedb-api-teal.vercel.app/api/v1";
@@ -51,9 +50,10 @@ export default function ExerciseLibrary() {
   const { data: exercises, isLoading } = useQuery<Exercise[]>({
     queryKey: ["/exercises"],
     queryFn: async () => {
-      const response = await fetch(`${EXERCISE_API_BASE}/exercises`);
+      const response = await fetch(`${EXERCISE_API_BASE}/exercises?limit=1500`);
       if (!response.ok) throw new Error("Failed to fetch exercises");
-      return response.json();
+      const json = await response.json();
+      return json.data || [];
     },
   });
 
@@ -63,7 +63,8 @@ export default function ExerciseLibrary() {
     queryFn: async () => {
       const response = await fetch(`${EXERCISE_API_BASE}/bodyparts`);
       if (!response.ok) throw new Error("Failed to fetch body parts");
-      return response.json();
+      const json = await response.json();
+      return (json.data || []).map((item: { name: string }) => item.name);
     },
   });
 
@@ -73,7 +74,8 @@ export default function ExerciseLibrary() {
     queryFn: async () => {
       const response = await fetch(`${EXERCISE_API_BASE}/equipments`);
       if (!response.ok) throw new Error("Failed to fetch equipments");
-      return response.json();
+      const json = await response.json();
+      return (json.data || []).map((item: { name: string }) => item.name);
     },
   });
 
@@ -170,7 +172,7 @@ export default function ExerciseLibrary() {
                     <CardContent className="p-4">
                       <div className="aspect-video bg-muted rounded-md mb-3 overflow-hidden relative">
                         <img
-                          src={`${MEDIA_BASE}/${exercise.imageUrl}`}
+                          src={exercise.gifUrl}
                           alt={exercise.name}
                           className="w-full h-full object-cover"
                           onError={(e) => {
@@ -206,15 +208,12 @@ export default function ExerciseLibrary() {
                   <ScrollArea className="max-h-[70vh]">
                     <div className="space-y-4">
                       <div className="aspect-video bg-muted rounded-md overflow-hidden">
-                        <video
-                          controls
-                          className="w-full h-full"
-                          poster={`${MEDIA_BASE}/${exercise.imageUrl}`}
-                          data-testid={`video-${exercise.exerciseId}`}
-                        >
-                          <source src={`${MEDIA_BASE}/${exercise.videoUrl}`} type="video/mp4" />
-                          Your browser does not support the video tag.
-                        </video>
+                        <img
+                          src={exercise.gifUrl}
+                          alt={exercise.name}
+                          className="w-full h-full object-cover"
+                          data-testid={`gif-${exercise.exerciseId}`}
+                        />
                       </div>
 
                       {exercise.overview && (
@@ -238,7 +237,7 @@ export default function ExerciseLibrary() {
                         </div>
                       </div>
 
-                      {exercise.secondaryMuscles.length > 0 && (
+                      {exercise.secondaryMuscles && exercise.secondaryMuscles.length > 0 && (
                         <div>
                           <h4 className="font-semibold mb-2">Secondary Muscles</h4>
                           <div className="flex flex-wrap gap-1">

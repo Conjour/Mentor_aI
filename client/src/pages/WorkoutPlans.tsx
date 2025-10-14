@@ -84,10 +84,11 @@ export default function WorkoutPlans() {
     queryFn: async () => {
       if (!selectedExerciseForVideo) return null;
       
-      const response = await fetch(`${EXERCISE_API_BASE}/exercises`);
+      const response = await fetch(`${EXERCISE_API_BASE}/exercises?limit=1500`);
       if (!response.ok) return null;
       
-      const exercises: ExerciseDBExercise[] = await response.json();
+      const json = await response.json();
+      const exercises: ExerciseDBExercise[] = json.data || [];
       
       // Search for matching exercise by name (case-insensitive, partial match)
       const searchTerm = selectedExerciseForVideo.toLowerCase();
