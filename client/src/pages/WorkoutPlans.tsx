@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Sparkles, Dumbbell, Timer, Activity, AlertTriangle, Plus, Library, X, Info } from "lucide-react";
+import { Sparkles, Dumbbell, Timer, Activity, AlertTriangle, Plus, Library, X, Info, Play, Video } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -50,6 +50,21 @@ interface CustomExercise {
   reps: string;
 }
 
+interface ExerciseDBExercise {
+  exerciseId: string;
+  name: string;
+  imageUrl: string;
+  videoUrl: string;
+  equipments: string[];
+  bodyParts: string[];
+  targetMuscles: string[];
+  instructions: string[];
+  overview: string;
+}
+
+const EXERCISE_API_BASE = "https://exercisedb-api-teal.vercel.app/api/v1";
+const MEDIA_BASE = "https://exercisedb.github.io/exercisedb-api/media";
+
 export default function WorkoutPlans() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -59,7 +74,32 @@ export default function WorkoutPlans() {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [difficultyFilter, setDifficultyFilter] = useState<string>("all");
   const [selectedExercise, setSelectedExercise] = useState<ExerciseLibrary | null>(null);
+  const [videoDialogOpen, setVideoDialogOpen] = useState(false);
+  const [selectedExerciseForVideo, setSelectedExerciseForVideo] = useState<string>("");
   const currentDate = new Date().toISOString().split('T')[0];
+
+  // Fetch exercise video from ExerciseDB
+  const { data: exerciseVideo, isLoading: videoLoading } = useQuery<ExerciseDBExercise | null>({
+    queryKey: ['/exercisedb/search', selectedExerciseForVideo],
+    queryFn: async () => {
+      if (!selectedExerciseForVideo) return null;
+      
+      const response = await fetch(`${EXERCISE_API_BASE}/exercises`);
+      if (!response.ok) return null;
+      
+      const exercises: ExerciseDBExercise[] = await response.json();
+      
+      // Search for matching exercise by name (case-insensitive, partial match)
+      const searchTerm = selectedExerciseForVideo.toLowerCase();
+      const match = exercises.find(ex => 
+        ex.name.toLowerCase().includes(searchTerm) || 
+        searchTerm.includes(ex.name.toLowerCase())
+      );
+      
+      return match || null;
+    },
+    enabled: videoDialogOpen && !!selectedExerciseForVideo,
+  });
 
   const { data: plans, isLoading: plansLoading } = useQuery<WorkoutPlan[]>({
     queryKey: [`/api/users/${user?.id}/workout-plans`],
@@ -838,6 +878,18 @@ export default function WorkoutPlans() {
                         text={`${exercise.name}. ${exercise.description}. ${exercise.sets} sets of ${exercise.reps} repetitions. Rest ${exercise.restTime} between sets.`}
                         testId={`button-speak-exercise-${index}`}
                       />
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-6 w-6"
+                        onClick={() => {
+                          setSelectedExerciseForVideo(exercise.name);
+                          setVideoDialogOpen(true);
+                        }}
+                        data-testid={`button-view-demo-${index}`}
+                      >
+                        <Video className="h-4 w-4" />
+                      </Button>
                     </div>
                     <div className="flex gap-2 flex-wrap mb-2">
                       {exercise.muscleGroups?.map((muscle, i) => (
@@ -920,6 +972,18 @@ export default function WorkoutPlans() {
                         text={`${exercise.name}. ${exercise.description}. ${exercise.sets} sets of ${exercise.reps} repetitions. Rest ${exercise.restTime} between sets.`}
                         testId={`button-speak-exercise-${index}`}
                       />
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-6 w-6"
+                        onClick={() => {
+                          setSelectedExerciseForVideo(exercise.name);
+                          setVideoDialogOpen(true);
+                        }}
+                        data-testid={`button-view-demo-${index}`}
+                      >
+                        <Video className="h-4 w-4" />
+                      </Button>
                     </div>
                     <div className="flex gap-2 flex-wrap mb-2">
                       {exercise.muscleGroups?.map((muscle, i) => (
@@ -985,6 +1049,93 @@ export default function WorkoutPlans() {
           </div>
         </Card>
       )}
+
+      {/* Exercise Video Dialog */}
+      <Dialog open={videoDialogOpen} onOpenChange={setVideoDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Play className="h-5 w-5" />
+              {selectedExerciseForVideo} - Video Demonstration
+            </DialogTitle>
+            <DialogDescription>
+              Watch the proper form and technique from ExerciseDB
+            </DialogDescription>
+          </DialogHeader>
+          <ScrollArea className="max-h-[70vh]">
+            {videoLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="text-center space-y-2">
+                  <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
+                  <p className="text-muted-foreground">Searching for video...</p>
+                </div>
+              </div>
+            ) : exerciseVideo ? (
+              <div className="space-y-4">
+                <div className="aspect-video bg-muted rounded-md overflow-hidden">
+                  <video
+                    controls
+                    className="w-full h-full"
+                    poster={`${MEDIA_BASE}/${exerciseVideo.imageUrl}`}
+                    data-testid="video-exercise-demo"
+                  >
+                    <source src={`${MEDIA_BASE}/${exerciseVideo.videoUrl}`} type="video/mp4" />
+                    Your browser does not support the video tag.
+                  </video>
+                </div>
+
+                {exerciseVideo.overview && (
+                  <div>
+                    <h4 className="font-semibold mb-2">Overview</h4>
+                    <p className="text-sm text-muted-foreground">{exerciseVideo.overview}</p>
+                  </div>
+                )}
+
+                {exerciseVideo.targetMuscles.length > 0 && (
+                  <div>
+                    <h4 className="font-semibold mb-2">Target Muscles</h4>
+                    <div className="flex flex-wrap gap-1">
+                      {exerciseVideo.targetMuscles.map((muscle, i) => (
+                        <Badge key={i} variant="default">
+                          {muscle}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {exerciseVideo.instructions.length > 0 && (
+                  <div>
+                    <h4 className="font-semibold mb-2">Instructions</h4>
+                    <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
+                      {exerciseVideo.instructions.map((instruction, i) => (
+                        <li key={i}>{instruction}</li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <Video className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <p className="text-muted-foreground mb-2">No video found for "{selectedExerciseForVideo}"</p>
+                <p className="text-sm text-muted-foreground">Try searching the Exercise Library for similar exercises</p>
+                <Button
+                  variant="outline"
+                  className="mt-4"
+                  onClick={() => {
+                    setVideoDialogOpen(false);
+                    window.location.href = '/exercise-library';
+                  }}
+                  data-testid="button-browse-library"
+                >
+                  Browse Exercise Library
+                </Button>
+              </div>
+            )}
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
