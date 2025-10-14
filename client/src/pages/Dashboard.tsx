@@ -77,11 +77,7 @@ export default function Dashboard() {
 
   const completeTutorialMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest(`/api/users/${user?.id}/preferences`, {
-        method: 'PATCH',
-        body: JSON.stringify({ hasCompletedTutorial: true }),
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return apiRequest('PATCH', `/api/users/${user?.id}/preferences`, { hasCompletedTutorial: true });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'preferences'] });
@@ -90,7 +86,8 @@ export default function Dashboard() {
 
   // Show welcome modal on first visit
   useEffect(() => {
-    if (preferences && !preferences.hasCompletedTutorial) {
+    // Show modal if preferences is null (no row yet) or hasCompletedTutorial is false
+    if (preferences !== undefined && (preferences === null || !preferences.hasCompletedTutorial)) {
       setShowWelcomeModal(true);
     }
   }, [preferences]);
