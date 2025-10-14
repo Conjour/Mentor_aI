@@ -53,13 +53,13 @@ interface CustomExercise {
 interface ExerciseDBExercise {
   exerciseId: string;
   name: string;
-  imageUrl: string;
-  videoUrl: string;
+  gifUrl: string;
   equipments: string[];
   bodyParts: string[];
   targetMuscles: string[];
+  secondaryMuscles?: string[];
   instructions: string[];
-  overview: string;
+  overview?: string;
 }
 
 const EXERCISE_API_BASE = "https://exercisedb-api-teal.vercel.app/api/v1";
@@ -78,13 +78,13 @@ export default function WorkoutPlans() {
   const [selectedExerciseForVideo, setSelectedExerciseForVideo] = useState<string>("");
   const currentDate = new Date().toISOString().split('T')[0];
 
-  // Fetch exercise video from ExerciseDB
+  // Fetch exercise video from ExerciseDB (API limit is 100)
   const { data: exerciseVideo, isLoading: videoLoading } = useQuery<ExerciseDBExercise | null>({
-    queryKey: ['/exercisedb/search', selectedExerciseForVideo],
+    queryKey: ['exercisedb-search', selectedExerciseForVideo],
     queryFn: async () => {
       if (!selectedExerciseForVideo) return null;
       
-      const response = await fetch(`${EXERCISE_API_BASE}/exercises?limit=1500`);
+      const response = await fetch(`${EXERCISE_API_BASE}/exercises?limit=100`);
       if (!response.ok) return null;
       
       const json = await response.json();
@@ -100,6 +100,7 @@ export default function WorkoutPlans() {
       return match || null;
     },
     enabled: videoDialogOpen && !!selectedExerciseForVideo,
+    staleTime: 1000 * 60 * 60, // Cache for 1 hour
   });
 
   const { data: plans, isLoading: plansLoading } = useQuery<WorkoutPlan[]>({
@@ -1074,25 +1075,20 @@ export default function WorkoutPlans() {
             ) : exerciseVideo ? (
               <div className="space-y-4">
                 <div className="aspect-video bg-muted rounded-md overflow-hidden">
-                  <video
-                    controls
-                    className="w-full h-full"
-                    poster={`${MEDIA_BASE}/${exerciseVideo.imageUrl}`}
-                    data-testid="video-exercise-demo"
-                  >
-                    <source src={`${MEDIA_BASE}/${exerciseVideo.videoUrl}`} type="video/mp4" />
-                    Your browser does not support the video tag.
-                  </video>
+                  <img
+                    src={exerciseVideo.gifUrl}
+                    alt={exerciseVideo.name}
+                    className="w-full h-full object-cover"
+                    data-testid="gif-exercise-demo"
+                  />
                 </div>
 
-                {exerciseVideo.overview && (
-                  <div>
-                    <h4 className="font-semibold mb-2">Overview</h4>
-                    <p className="text-sm text-muted-foreground">{exerciseVideo.overview}</p>
-                  </div>
-                )}
+                <div>
+                  <h4 className="font-semibold mb-2">Exercise Name</h4>
+                  <p className="text-sm text-muted-foreground">{exerciseVideo.name}</p>
+                </div>
 
-                {exerciseVideo.targetMuscles.length > 0 && (
+                {exerciseVideo.targetMuscles && exerciseVideo.targetMuscles.length > 0 && (
                   <div>
                     <h4 className="font-semibold mb-2">Target Muscles</h4>
                     <div className="flex flex-wrap gap-1">
@@ -1105,7 +1101,20 @@ export default function WorkoutPlans() {
                   </div>
                 )}
 
-                {exerciseVideo.instructions.length > 0 && (
+                {exerciseVideo.secondaryMuscles && exerciseVideo.secondaryMuscles.length > 0 && (
+                  <div>
+                    <h4 className="font-semibold mb-2">Secondary Muscles</h4>
+                    <div className="flex flex-wrap gap-1">
+                      {exerciseVideo.secondaryMuscles.map((muscle, i) => (
+                        <Badge key={i} variant="outline">
+                          {muscle}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {exerciseVideo.instructions && exerciseVideo.instructions.length > 0 && (
                   <div>
                     <h4 className="font-semibold mb-2">Instructions</h4>
                     <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
@@ -1119,8 +1128,11 @@ export default function WorkoutPlans() {
             ) : (
               <div className="text-center py-12">
                 <Video className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <p className="text-muted-foreground mb-2">No video found for "{selectedExerciseForVideo}"</p>
-                <p className="text-sm text-muted-foreground">Try searching the Exercise Library for similar exercises</p>
+                <p className="text-muted-foreground mb-2 font-semibold">No video found for "{selectedExerciseForVideo}"</p>
+                <div className="max-w-md mx-auto space-y-3 text-sm text-muted-foreground">
+                  <p>The ExerciseDB API currently returns exercises in Spanish and has a limit of 100 exercises, so many specific exercises may not be available.</p>
+                  <p>Browse the Exercise Library to explore available video demonstrations.</p>
+                </div>
                 <Button
                   variant="outline"
                   className="mt-4"
