@@ -425,6 +425,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ success: true });
   });
 
+  app.post("/api/users/:userId/workout-plans/:planId/schedule", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { planId, userId } = req.params;
+      const { startDate, startTime, endTime } = req.body;
+
+      if (!startDate) {
+        return res.status(400).json({ error: "Start date is required" });
+      }
+
+      // Fetch the workout plan
+      const workoutPlan = await storage.getWorkoutPlan(planId, userId);
+      if (!workoutPlan) {
+        return res.status(404).json({ error: "Workout plan not found" });
+      }
+
+      // Determine if this is part of a multi-day program
+      const title = workoutPlan.title || '';
+      const isMultiDay = title.includes('For The Ladies - Day');
+      
+      let eventsToCreate = [];
+
+      if (isMultiDay) {
+        // Extract day number from title (e.g., "For The Ladies - Day 1: ..." -> 1)
+        const dayMatch = title.match(/Day (\d+):/);
+        const dayNumber = dayMatch ? parseInt(dayMatch[1]) : 1;
+        
+        // Calculate the date for this specific day
+        const eventDate = new Date(startDate);
+        eventDate.setDate(eventDate.getDate() + (dayNumber - 1));
+        
+        eventsToCreate.push({
+          userId,
+          title: title,
+          description: `${workoutPlan.focus || ''} - ${workoutPlan.difficulty || ''} difficulty`,
+          eventType: 'workout',
+          date: eventDate.toISOString().split('T')[0],
+          startTime: startTime || '09:00',
+          endTime: endTime || '10:30',
+          color: '#10b981', // Green for workouts
+          completed: false,
+          notes: `Duration: ${workoutPlan.totalDuration || 0} mins`
+        });
+      } else {
+        // Single workout - schedule for the start date
+        eventsToCreate.push({
+          userId,
+          title: title,
+          description: `${workoutPlan.focus || ''} - ${workoutPlan.difficulty || ''} difficulty`,
+          eventType: 'workout',
+          date: startDate,
+          startTime: startTime || '09:00',
+          endTime: endTime || '10:30',
+          color: '#10b981', // Green for workouts
+          completed: false,
+          notes: `Duration: ${workoutPlan.totalDuration || 0} mins`
+        });
+      }
+
+      // Create the calendar events
+      const createdEvents = [];
+      for (const eventData of eventsToCreate) {
+        const event = await storage.createCalendarEvent(eventData);
+        createdEvents.push(event);
+      }
+
+      res.json({ 
+        success: true, 
+        count: createdEvents.length, 
+        events: createdEvents 
+      });
+    } catch (error) {
+      console.error('Error scheduling workout:', error);
+      res.status(500).json({ error: "Failed to schedule workout" });
+    }
+  });
+
   // Pantry Item routes
   app.get("/api/users/:userId/pantry-items", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const items = await storage.getPantryItems(req.params.userId);
