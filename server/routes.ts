@@ -440,60 +440,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Workout plan not found" });
       }
 
-      // Determine if this is part of a multi-day program
+      // Determine if this is part of a multi-day program by checking for day numbers in title
       const title = workoutPlan.title || '';
-      const isMultiDay = title.includes('For The Ladies - Day');
+      const dayMatch = title.match(/Day\s*(\d+)(?!\d)/i);
       
-      let eventsToCreate = [];
-
-      if (isMultiDay) {
-        // Extract day number from title (e.g., "For The Ladies - Day 1: ..." -> 1)
-        const dayMatch = title.match(/Day (\d+):/);
-        const dayNumber = dayMatch ? parseInt(dayMatch[1]) : 1;
-        
-        // Calculate the date for this specific day
-        const eventDate = new Date(startDate);
-        eventDate.setDate(eventDate.getDate() + (dayNumber - 1));
-        
-        eventsToCreate.push({
-          userId,
-          title: title,
-          description: `${workoutPlan.focus || ''} - ${workoutPlan.difficulty || ''} difficulty`,
-          eventType: 'workout',
-          date: eventDate.toISOString().split('T')[0],
-          startTime: startTime || '09:00',
-          endTime: endTime || '10:30',
-          color: '#10b981', // Green for workouts
-          completed: false,
-          notes: `Duration: ${workoutPlan.totalDuration || 0} mins`
-        });
-      } else {
-        // Single workout - schedule for the start date
-        eventsToCreate.push({
-          userId,
-          title: title,
-          description: `${workoutPlan.focus || ''} - ${workoutPlan.difficulty || ''} difficulty`,
-          eventType: 'workout',
-          date: startDate,
-          startTime: startTime || '09:00',
-          endTime: endTime || '10:30',
-          color: '#10b981', // Green for workouts
-          completed: false,
-          notes: `Duration: ${workoutPlan.totalDuration || 0} mins`
-        });
+      let eventDate = startDate;
+      
+      if (dayMatch) {
+        // Multi-day program - offset date based on day number
+        const dayNumber = parseInt(dayMatch[1]);
+        const dateObj = new Date(startDate);
+        dateObj.setDate(dateObj.getDate() + (dayNumber - 1));
+        eventDate = dateObj.toISOString().split('T')[0];
       }
 
-      // Create the calendar events
-      const createdEvents = [];
-      for (const eventData of eventsToCreate) {
-        const event = await storage.createCalendarEvent(eventData);
-        createdEvents.push(event);
-      }
+      // Create calendar event
+      const eventData = {
+        userId,
+        title: title,
+        description: `${workoutPlan.focus || ''} - ${workoutPlan.difficulty || ''} difficulty`,
+        eventType: 'workout' as const,
+        date: eventDate,
+        startTime: startTime || '09:00',
+        endTime: endTime || '10:30',
+        color: '#10b981', // Green for workouts
+        completed: false,
+        notes: `Duration: ${workoutPlan.totalDuration || 0} mins`
+      };
+
+      const event = await storage.createCalendarEvent(eventData);
 
       res.json({ 
         success: true, 
-        count: createdEvents.length, 
-        events: createdEvents 
+        count: 1, 
+        events: [event] 
       });
     } catch (error) {
       console.error('Error scheduling workout:', error);

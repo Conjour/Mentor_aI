@@ -140,6 +140,7 @@ export interface IStorage {
   
   // Workout Plans
   getWorkoutPlans(userId: string, limit?: number): Promise<WorkoutPlan[]>;
+  getWorkoutPlan(id: string, userId: string): Promise<WorkoutPlan | undefined>;
   createWorkoutPlan(plan: InsertWorkoutPlan): Promise<WorkoutPlan>;
   
   // Exercise Completions
@@ -757,6 +758,13 @@ export class DatabaseStorage implements IStorage {
       .where(eq(workoutPlans.userId, userId))
       .orderBy(desc(workoutPlans.createdAt))
       .limit(limit);
+  }
+
+  async getWorkoutPlan(id: string, userId: string): Promise<WorkoutPlan | undefined> {
+    const [plan] = await db.select().from(workoutPlans)
+      .where(and(eq(workoutPlans.id, id), eq(workoutPlans.userId, userId)))
+      .limit(1);
+    return plan;
   }
 
   async createWorkoutPlan(plan: InsertWorkoutPlan): Promise<WorkoutPlan> {
