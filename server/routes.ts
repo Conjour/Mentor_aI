@@ -1,6 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { db } from "./db";
+import { users } from "@shared/schema";
+import { eq } from "drizzle-orm";
 import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
@@ -41,12 +44,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { username, password } = insertUserSchema.parse(req.body);
       
+      console.log('Login attempt for username:', username);
+      
       const user = await storage.getUserByUsername(username);
       if (!user) {
+        console.log('User not found:', username);
         return res.status(401).json({ error: "Invalid credentials" });
       }
       
+      console.log('User found, verifying password...');
+      console.log('Stored hash:', user.password);
+      console.log('Input password:', password);
+      
       const isValid = await storage.verifyPassword(user, password);
+      console.log('Password verification result:', isValid);
+      
       if (!isValid) {
         return res.status(401).json({ error: "Invalid credentials" });
       }
@@ -60,6 +72,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({ id: user.id, username: user.username });
     } catch (error) {
+      console.error('Login error:', error);
       res.status(400).json({ error: "Invalid input" });
     }
   });
