@@ -3874,11 +3874,14 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
   // Sync all WHOOP data
   app.post("/api/whoop/sync", requireAuth, async (req: AuthRequest, res) => {
     try {
+      console.log("WHOOP sync started for user:", req.userId);
       const accessToken = await refreshWhoopToken(req.userId!);
+      console.log("WHOOP access token obtained");
       const baseUrl = 'https://api.prod.whoop.com/developer';
       
       const headers = { 'Authorization': `Bearer ${accessToken}` };
       
+      console.log("Fetching WHOOP data from API...");
       const [profileRes, bodyRes, recoveryRes, sleepRes, workoutRes, cycleRes] = await Promise.all([
         fetch(`${baseUrl}/v1/user/profile/basic`, { headers }),
         fetch(`${baseUrl}/v1/user/measurement/body`, { headers }),
@@ -3887,6 +3890,15 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         fetch(`${baseUrl}/v1/activity/workout?limit=30`, { headers }),
         fetch(`${baseUrl}/v1/cycle?limit=30`, { headers }),
       ]);
+      
+      console.log("WHOOP API responses:", {
+        profile: profileRes.status,
+        body: bodyRes.status,
+        recovery: recoveryRes.status,
+        sleep: sleepRes.status,
+        workout: workoutRes.status,
+        cycle: cycleRes.status,
+      });
 
       const results = {
         profile: profileRes.ok ? await profileRes.json() : null,

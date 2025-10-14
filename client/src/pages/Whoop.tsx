@@ -57,7 +57,7 @@ export default function Whoop() {
   const { user } = useAuth();
   const { toast } = useToast();
 
-  const { data: status, isLoading: statusLoading } = useQuery({
+  const { data: status, isLoading: statusLoading } = useQuery<{ connected: boolean }>({
     queryKey: ['/api/whoop/status'],
   });
 
@@ -76,7 +76,7 @@ export default function Whoop() {
 
   const disconnectMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest('/api/whoop/disconnect', 'DELETE');
+      await apiRequest('DELETE', '/api/whoop/disconnect');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/whoop/status'] });
@@ -90,8 +90,8 @@ export default function Whoop() {
 
   const syncMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest('/api/whoop/sync', 'POST');
-      return res;
+      const res = await apiRequest('POST', '/api/whoop/sync');
+      return await res.json();
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/whoop/data'] });
