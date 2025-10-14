@@ -46,6 +46,7 @@ import RecipeBuilder from "@/pages/RecipeBuilder";
 import RunningCircuits from "@/pages/RunningCircuits";
 import TrailDiscovery from "@/pages/TrailDiscovery";
 import FinancialJournal from "@/pages/FinancialJournal";
+import Whoop from "@/pages/Whoop";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
@@ -171,6 +172,9 @@ function Router() {
       </Route>
       <Route path="/financial-journal">
         <ProtectedRouteWrapper component={FinancialJournal} />
+      </Route>
+      <Route path="/whoop">
+        <ProtectedRouteWrapper component={Whoop} />
       </Route>
       <Route path="/settings">
         <ProtectedRouteWrapper component={Settings} />

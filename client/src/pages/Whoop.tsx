@@ -1,0 +1,476 @@
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useAuth } from "@/lib/auth-context";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
+import { Activity, Heart, Moon, Dumbbell, TrendingUp, User, Link as LinkIcon, Unlink, RefreshCw } from "lucide-react";
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { format } from "date-fns";
+
+type WhoopData = {
+  recovery: Array<{
+    id: string;
+    score: number | null;
+    hrv: number | null;
+    restingHeartRate: number | null;
+    createdAt: string;
+  }>;
+  sleep: Array<{
+    id: string;
+    start: string;
+    end: string;
+    duration: number | null;
+    sleepPerformance: number | null;
+    sleepEfficiency: number | null;
+    timeLightSleep: number | null;
+    timeSlowWaveSleep: number | null;
+    timeRemSleep: number | null;
+    timeAwake: number | null;
+  }>;
+  workouts: Array<{
+    id: string;
+    start: string;
+    sportName: string | null;
+    strain: number | null;
+    averageHeartRate: number | null;
+    maxHeartRate: number | null;
+    kilojoules: number | null;
+    distance: number | null;
+  }>;
+  cycles: Array<{
+    id: string;
+    start: string;
+    strain: number | null;
+    averageHeartRate: number | null;
+  }>;
+  bodyMeasurement: {
+    heightMeters: number | null;
+    weightKilograms: number | null;
+    maxHeartRate: number | null;
+  } | null;
+};
+
+export default function Whoop() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const { data: status, isLoading: statusLoading } = useQuery({
+    queryKey: ['/api/whoop/status'],
+  });
+
+  const { data: whoopData, isLoading: dataLoading } = useQuery<WhoopData>({
+    queryKey: ['/api/whoop/data'],
+    enabled: status?.connected,
+  });
+
+  const connectMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch('/api/whoop/auth-url');
+      const data = await res.json();
+      window.location.href = data.authUrl;
+    },
+  });
+
+  const disconnectMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest('/api/whoop/disconnect', 'DELETE');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/whoop/status'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/whoop/data'] });
+      toast({
+        title: "WHOOP Disconnected",
+        description: "Your WHOOP account has been disconnected.",
+      });
+    },
+  });
+
+  const syncMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest('/api/whoop/sync', 'POST');
+      return res;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/whoop/data'] });
+      toast({
+        title: "Sync Complete",
+        description: `Synced ${data.synced.recovery} recoveries, ${data.synced.sleep} sleeps, ${data.synced.workouts} workouts`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Sync Failed",
+        description: "Failed to sync WHOOP data. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const formatDuration = (ms: number | null) => {
+    if (!ms) return "N/A";
+    const hours = Math.floor(ms / (1000 * 60 * 60));
+    const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+    return `${hours}h ${minutes}m`;
+  };
+
+  const formatDistance = (meters: number | null) => {
+    if (!meters) return "N/A";
+    const km = (meters / 1000).toFixed(2);
+    return `${km} km`;
+  };
+
+  if (statusLoading) {
+    return (
+      <div className="container mx-auto py-8 space-y-6">
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (!status?.connected) {
+    return (
+      <div className="container mx-auto py-8 max-w-4xl">
+        <Card className="border-2">
+          <CardHeader className="text-center space-y-4">
+            <div className="mx-auto w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center">
+              <Activity className="h-10 w-10 text-primary" />
+            </div>
+            <CardTitle className="text-3xl">Connect Your WHOOP</CardTitle>
+            <CardDescription className="text-lg">
+              Sync your WHOOP health data to track recovery, sleep, workouts, and performance metrics
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="flex items-start gap-3 p-4 rounded-lg bg-muted/50">
+                <Heart className="h-5 w-5 text-primary mt-0.5" />
+                <div>
+                  <h4 className="font-semibold">Recovery Tracking</h4>
+                  <p className="text-sm text-muted-foreground">HRV, resting heart rate, and recovery scores</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 p-4 rounded-lg bg-muted/50">
+                <Moon className="h-5 w-5 text-primary mt-0.5" />
+                <div>
+                  <h4 className="font-semibold">Sleep Analysis</h4>
+                  <p className="text-sm text-muted-foreground">Sleep stages, efficiency, and performance</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 p-4 rounded-lg bg-muted/50">
+                <Dumbbell className="h-5 w-5 text-primary mt-0.5" />
+                <div>
+                  <h4 className="font-semibold">Workout Metrics</h4>
+                  <p className="text-sm text-muted-foreground">Strain, heart rate, and activity data</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 p-4 rounded-lg bg-muted/50">
+                <TrendingUp className="h-5 w-5 text-primary mt-0.5" />
+                <div>
+                  <h4 className="font-semibold">Daily Cycles</h4>
+                  <p className="text-sm text-muted-foreground">Physiological cycles and strain tracking</p>
+                </div>
+              </div>
+            </div>
+            <Button
+              onClick={() => connectMutation.mutate()}
+              disabled={connectMutation.isPending}
+              size="lg"
+              className="w-full"
+              data-testid="button-connect-whoop"
+            >
+              <LinkIcon className="mr-2 h-5 w-5" />
+              {connectMutation.isPending ? "Connecting..." : "Connect WHOOP Account"}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (dataLoading || !whoopData) {
+    return (
+      <div className="container mx-auto py-8 space-y-6">
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  const recoveryChartData = whoopData.recovery.slice(0, 14).reverse().map(r => ({
+    date: format(new Date(r.createdAt), 'MM/dd'),
+    recovery: r.score,
+    hrv: r.hrv,
+    rhr: r.restingHeartRate,
+  }));
+
+  const sleepChartData = whoopData.sleep.slice(0, 14).reverse().map(s => ({
+    date: format(new Date(s.start), 'MM/dd'),
+    performance: s.sleepPerformance,
+    efficiency: s.sleepEfficiency,
+    hours: s.duration ? (s.duration / (1000 * 60 * 60)).toFixed(1) : null,
+  }));
+
+  const avgRecovery = whoopData.recovery.length > 0
+    ? Math.round(whoopData.recovery.reduce((sum, r) => sum + (r.score || 0), 0) / whoopData.recovery.length)
+    : 0;
+
+  const avgHRV = whoopData.recovery.length > 0
+    ? Math.round(whoopData.recovery.reduce((sum, r) => sum + (r.hrv || 0), 0) / whoopData.recovery.length)
+    : 0;
+
+  const avgSleep = whoopData.sleep.length > 0
+    ? (whoopData.sleep.reduce((sum, s) => sum + (s.duration || 0), 0) / whoopData.sleep.length / (1000 * 60 * 60)).toFixed(1)
+    : "0";
+
+  return (
+    <div className="container mx-auto py-8 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-4xl font-bold tracking-tight">WHOOP Dashboard</h1>
+          <p className="text-muted-foreground mt-2">Your health and performance metrics</p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => syncMutation.mutate()}
+            disabled={syncMutation.isPending}
+            data-testid="button-sync-whoop"
+          >
+            <RefreshCw className={`mr-2 h-4 w-4 ${syncMutation.isPending ? 'animate-spin' : ''}`} />
+            Sync Data
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => disconnectMutation.mutate()}
+            disabled={disconnectMutation.isPending}
+            data-testid="button-disconnect-whoop"
+          >
+            <Unlink className="mr-2 h-4 w-4" />
+            Disconnect
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Avg Recovery</CardTitle>
+            <Heart className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold" data-testid="text-avg-recovery">{avgRecovery}%</div>
+            <p className="text-xs text-muted-foreground">Last 30 days</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Avg HRV</CardTitle>
+            <Activity className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold" data-testid="text-avg-hrv">{avgHRV} ms</div>
+            <p className="text-xs text-muted-foreground">Heart rate variability</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Avg Sleep</CardTitle>
+            <Moon className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold" data-testid="text-avg-sleep">{avgSleep}h</div>
+            <p className="text-xs text-muted-foreground">Per night</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Workouts</CardTitle>
+            <Dumbbell className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold" data-testid="text-workout-count">{whoopData.workouts.length}</div>
+            <p className="text-xs text-muted-foreground">Last 30 days</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {whoopData.bodyMeasurement && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <User className="h-5 w-5" />
+              Body Measurements
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex gap-8">
+            {whoopData.bodyMeasurement.heightMeters && (
+              <div>
+                <p className="text-sm text-muted-foreground">Height</p>
+                <p className="text-xl font-semibold" data-testid="text-height">
+                  {(whoopData.bodyMeasurement.heightMeters * 100).toFixed(0)} cm
+                </p>
+              </div>
+            )}
+            {whoopData.bodyMeasurement.weightKilograms && (
+              <div>
+                <p className="text-sm text-muted-foreground">Weight</p>
+                <p className="text-xl font-semibold" data-testid="text-weight">
+                  {whoopData.bodyMeasurement.weightKilograms.toFixed(1)} kg
+                </p>
+              </div>
+            )}
+            {whoopData.bodyMeasurement.maxHeartRate && (
+              <div>
+                <p className="text-sm text-muted-foreground">Max HR</p>
+                <p className="text-xl font-semibold" data-testid="text-max-hr">
+                  {whoopData.bodyMeasurement.maxHeartRate} bpm
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Recovery Trends</CardTitle>
+            <CardDescription>14-day recovery score and HRV</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={recoveryChartData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="date" />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Line type="monotone" dataKey="recovery" stroke="hsl(var(--primary))" strokeWidth={2} name="Recovery %" />
+                <Line type="monotone" dataKey="hrv" stroke="hsl(var(--chart-2))" strokeWidth={2} name="HRV (ms)" />
+              </LineChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Sleep Performance</CardTitle>
+            <CardDescription>14-day sleep quality metrics</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={sleepChartData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="date" />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Bar dataKey="performance" fill="hsl(var(--primary))" name="Performance %" />
+                <Bar dataKey="efficiency" fill="hsl(var(--chart-3))" name="Efficiency %" />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Workouts</CardTitle>
+          <CardDescription>Your latest training sessions</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {whoopData.workouts.slice(0, 10).map((workout) => (
+              <div key={workout.id} className="flex items-center justify-between p-3 rounded-lg border hover-elevate" data-testid={`workout-${workout.id}`}>
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-primary/10">
+                    <Dumbbell className="h-4 w-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-medium">{workout.sportName || "Activity"}</p>
+                    <p className="text-sm text-muted-foreground">{format(new Date(workout.start), 'MMM dd, yyyy')}</p>
+                  </div>
+                </div>
+                <div className="flex gap-4 text-sm">
+                  {workout.strain !== null && (
+                    <div className="text-right">
+                      <p className="text-muted-foreground">Strain</p>
+                      <p className="font-semibold">{(workout.strain / 10).toFixed(1)}</p>
+                    </div>
+                  )}
+                  {workout.averageHeartRate && (
+                    <div className="text-right">
+                      <p className="text-muted-foreground">Avg HR</p>
+                      <p className="font-semibold">{workout.averageHeartRate} bpm</p>
+                    </div>
+                  )}
+                  {workout.distance && (
+                    <div className="text-right">
+                      <p className="text-muted-foreground">Distance</p>
+                      <p className="font-semibold">{formatDistance(workout.distance)}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+            {whoopData.workouts.length === 0 && (
+              <p className="text-center text-muted-foreground py-8">No workouts recorded yet</p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Sleep Sessions</CardTitle>
+          <CardDescription>Your latest sleep data</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {whoopData.sleep.slice(0, 7).map((sleep) => (
+              <div key={sleep.id} className="flex items-center justify-between p-3 rounded-lg border hover-elevate" data-testid={`sleep-${sleep.id}`}>
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-primary/10">
+                    <Moon className="h-4 w-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-medium">{format(new Date(sleep.start), 'MMM dd, yyyy')}</p>
+                    <p className="text-sm text-muted-foreground">{formatDuration(sleep.duration)}</p>
+                  </div>
+                </div>
+                <div className="flex gap-4 text-sm">
+                  {sleep.sleepPerformance !== null && (
+                    <div className="text-right">
+                      <p className="text-muted-foreground">Performance</p>
+                      <Badge variant={sleep.sleepPerformance >= 85 ? "default" : "secondary"}>
+                        {sleep.sleepPerformance}%
+                      </Badge>
+                    </div>
+                  )}
+                  {sleep.sleepEfficiency !== null && (
+                    <div className="text-right">
+                      <p className="text-muted-foreground">Efficiency</p>
+                      <Badge variant={sleep.sleepEfficiency >= 90 ? "default" : "secondary"}>
+                        {sleep.sleepEfficiency}%
+                      </Badge>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+            {whoopData.sleep.length === 0 && (
+              <p className="text-center text-muted-foreground py-8">No sleep data available</p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
