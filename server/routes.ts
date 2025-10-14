@@ -1240,6 +1240,364 @@ Return the response as a JSON object with this structure:
     }
   });
 
+  app.post("/api/users/:userId/workout-plans/push-pull-legs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      // Check if plans already exist
+      const existingPlans = await storage.getWorkoutPlans(req.params.userId);
+      const existingPPLPlans = existingPlans.filter(p => p.title?.startsWith('Push/Pull/Legs'));
+      
+      const expectedTitles = [
+        'Push/Pull/Legs - Day 1: Pull',
+        'Push/Pull/Legs - Day 2: Push',
+        'Push/Pull/Legs - Day 3: Legs',
+        'Push/Pull/Legs - Cardio Protocol'
+      ];
+      
+      // Check which plans already exist by title
+      const existingTitles = new Set(existingPPLPlans.map(p => p.title));
+      const allPlansExist = expectedTitles.every(title => existingTitles.has(title));
+      
+      // If all 4 plans already exist, return them
+      if (allPlansExist && existingPPLPlans.length === 4) {
+        return res.json({ success: true, workouts: existingPPLPlans, count: existingPPLPlans.length });
+      }
+
+      const workouts = [
+        // PULL DAY
+        {
+          title: "Push/Pull/Legs - Day 1: Pull",
+          exercises: [
+            { 
+              name: "Pullups", 
+              description: "Wide grip pullups for back width. Use assistance band if needed or add weight for advanced.", 
+              sets: 4, 
+              reps: "6-8", 
+              muscleGroups: ["back", "biceps"], 
+              muscleSubcategories: ["lats", "biceps", "middle back"], 
+              movementPattern: "pull", 
+              difficulty: "intermediate", 
+              restTime: "2 minutes", 
+              equipment: "pull-up bar" 
+            },
+            { 
+              name: "Dumbbell Rows", 
+              description: "Single arm dumbbell rows for back thickness. Pull elbow back and squeeze at top.", 
+              sets: 4, 
+              reps: "10-12", 
+              muscleGroups: ["back"], 
+              muscleSubcategories: ["lats", "rhomboids", "traps"], 
+              movementPattern: "pull", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "dumbbells, bench" 
+            },
+            { 
+              name: "Cable Rows", 
+              description: "Seated cable rows with neutral grip. Focus on squeezing shoulder blades together.", 
+              sets: 4, 
+              reps: "8-10", 
+              muscleGroups: ["back"], 
+              muscleSubcategories: ["middle back", "lats", "rhomboids"], 
+              movementPattern: "pull", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "cable machine" 
+            },
+            { 
+              name: "Seated Machine Rows (Wide)", 
+              description: "Wide grip machine rows for upper back development. Pull elbows wide.", 
+              sets: 4, 
+              reps: "8-10", 
+              muscleGroups: ["back"], 
+              muscleSubcategories: ["upper back", "rear delts", "traps"], 
+              movementPattern: "pull", 
+              difficulty: "beginner", 
+              restTime: "90 seconds", 
+              equipment: "row machine" 
+            },
+            { 
+              name: "Lat Pulldown (Wide)", 
+              description: "Wide grip lat pulldowns. Pull bar to upper chest with controlled motion.", 
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["back"], 
+              muscleSubcategories: ["lats", "upper back"], 
+              movementPattern: "pull", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "lat pulldown machine" 
+            },
+            { 
+              name: "Dumbbell Curls (Preacher)", 
+              description: "Preacher bench dumbbell curls for bicep isolation. Full range of motion.", 
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["biceps"], 
+              muscleSubcategories: ["biceps brachii"], 
+              movementPattern: "pull", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "preacher bench, dumbbells" 
+            },
+            { 
+              name: "Hammer Curls", 
+              description: "Neutral grip hammer curls for brachialis and forearm development.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["biceps", "forearms"], 
+              muscleSubcategories: ["brachialis", "forearms"], 
+              movementPattern: "pull", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "dumbbells" 
+            }
+          ],
+          totalDuration: 60,
+          difficulty: "intermediate",
+          focus: "back and bicep development"
+        },
+
+        // PUSH DAY
+        {
+          title: "Push/Pull/Legs - Day 2: Push",
+          exercises: [
+            { 
+              name: "Decline Bench", 
+              description: "Decline barbell bench press for lower chest development. Control the descent.", 
+              sets: 5, 
+              reps: "6-8", 
+              muscleGroups: ["chest", "triceps", "shoulders"], 
+              muscleSubcategories: ["lower chest", "triceps", "front delts"], 
+              movementPattern: "push", 
+              difficulty: "intermediate", 
+              restTime: "2 minutes", 
+              equipment: "barbell, decline bench" 
+            },
+            { 
+              name: "Normal Bench", 
+              description: "Flat barbell bench press for overall chest mass. Keep feet planted.", 
+              sets: 4, 
+              reps: "8-10", 
+              muscleGroups: ["chest", "triceps", "shoulders"], 
+              muscleSubcategories: ["middle chest", "triceps", "front delts"], 
+              movementPattern: "push", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "barbell, flat bench" 
+            },
+            { 
+              name: "Pec Fly", 
+              description: "Machine or cable pec flys for chest isolation. Focus on the squeeze.", 
+              sets: 4, 
+              reps: "10-12", 
+              muscleGroups: ["chest"], 
+              muscleSubcategories: ["middle chest", "inner chest"], 
+              movementPattern: "fly", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "pec fly machine or cables" 
+            },
+            { 
+              name: "Shoulder Press", 
+              description: "Seated dumbbell or barbell shoulder press. Press straight up overhead.", 
+              sets: 5, 
+              reps: "6-8", 
+              muscleGroups: ["shoulders", "triceps"], 
+              muscleSubcategories: ["front delts", "side delts", "triceps"], 
+              movementPattern: "push", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "dumbbells or barbell, bench" 
+            },
+            { 
+              name: "Lateral Raises", 
+              description: "Dumbbell lateral raises for shoulder width. Raise to shoulder height.", 
+              sets: 4, 
+              reps: "10", 
+              muscleGroups: ["shoulders"], 
+              muscleSubcategories: ["side delts"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "dumbbells" 
+            },
+            { 
+              name: "Tricep Rope Pulldown", 
+              description: "Cable rope tricep pulldowns. Pull rope apart at bottom for full contraction.", 
+              sets: 4, 
+              reps: "10-12", 
+              muscleGroups: ["triceps"], 
+              muscleSubcategories: ["triceps long head", "triceps lateral head"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "cable machine, rope attachment" 
+            },
+            { 
+              name: "Dips", 
+              description: "Bodyweight or weighted dips. Lean forward slightly for chest emphasis.", 
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["chest", "triceps", "shoulders"], 
+              muscleSubcategories: ["lower chest", "triceps"], 
+              movementPattern: "push", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "dip bars" 
+            }
+          ],
+          totalDuration: 65,
+          difficulty: "intermediate",
+          focus: "chest, shoulders, and tricep strength"
+        },
+
+        // LEGS DAY
+        {
+          title: "Push/Pull/Legs - Day 3: Legs",
+          exercises: [
+            { 
+              name: "Squats (Pendulum)", 
+              description: "Pendulum squats for quad-focused leg development. Controlled descent and explosive drive.", 
+              sets: 4, 
+              reps: "8", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes", "hamstrings"], 
+              movementPattern: "squat", 
+              difficulty: "intermediate", 
+              restTime: "2 minutes", 
+              equipment: "pendulum squat machine" 
+            },
+            { 
+              name: "RDL", 
+              description: "Romanian deadlifts for hamstring and glute development. Keep back straight, hinge at hips.", 
+              sets: 4, 
+              reps: "10", 
+              muscleGroups: ["legs", "back"], 
+              muscleSubcategories: ["hamstrings", "glutes", "lower back"], 
+              movementPattern: "hinge", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "barbell or dumbbells" 
+            },
+            { 
+              name: "BSL", 
+              description: "Bulgarian split squats (rear foot elevated). Excellent for quad and glute unilateral development.", 
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes", "hamstrings"], 
+              movementPattern: "lunge", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "dumbbells, bench" 
+            },
+            { 
+              name: "Hip Thrusts", 
+              description: "Barbell hip thrusts for maximum glute activation. Squeeze at the top.", 
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["glutes", "hamstrings"], 
+              movementPattern: "hinge", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "barbell, bench" 
+            },
+            { 
+              name: "Machine Leg Extension", 
+              description: "Leg extensions for quad isolation. Full extension with controlled negative.", 
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads"], 
+              movementPattern: "extension", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "leg extension machine" 
+            },
+            { 
+              name: "Machine Leg Curl", 
+              description: "Leg curls for hamstring isolation. Control the weight on both phases.", 
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["hamstrings"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "leg curl machine" 
+            },
+            { 
+              name: "Calf Raises", 
+              description: "Standing or seated calf raises. Full range of motion with peak contraction.", 
+              sets: 5, 
+              reps: "15", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["calves"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "calf raise machine or dumbbells" 
+            }
+          ],
+          totalDuration: 60,
+          difficulty: "intermediate",
+          focus: "complete leg development"
+        },
+
+        // CARDIO PROTOCOL
+        {
+          title: "Push/Pull/Legs - Cardio Protocol",
+          exercises: [
+            { 
+              name: "Moderate Pace Cardio", 
+              description: "Run or jog at moderate pace, 2-3 times per week. Max distance 5km. Target time: 15-20 minutes. Maintain consistent breathing and sustainable pace throughout.", 
+              sets: 1, 
+              reps: "15-20 min", 
+              muscleGroups: ["cardiovascular", "legs"], 
+              muscleSubcategories: ["heart", "lungs", "calves", "quads"], 
+              movementPattern: "cardio", 
+              difficulty: "intermediate", 
+              restTime: "none", 
+              equipment: "treadmill or outdoor track" 
+            }
+          ],
+          totalDuration: 20,
+          difficulty: "intermediate",
+          focus: "cardiovascular conditioning"
+        }
+      ];
+
+      const allWorkouts = [];
+      
+      // Only create plans that don't already exist
+      for (const workout of workouts) {
+        if (!existingTitles.has(workout.title)) {
+          const created = await storage.createWorkoutPlan({
+            userId: req.params.userId,
+            title: workout.title,
+            exercises: workout.exercises,
+            totalDuration: workout.totalDuration,
+            difficulty: workout.difficulty,
+            focus: workout.focus
+          });
+          allWorkouts.push(created);
+        } else {
+          // Add existing workout to the result
+          const existing = existingPPLPlans.find(p => p.title === workout.title);
+          if (existing) {
+            allWorkouts.push(existing);
+          }
+        }
+      }
+
+      res.json({ success: true, workouts: allWorkouts, count: allWorkouts.length });
+    } catch (error) {
+      console.error("Seed Push/Pull/Legs program error:", error);
+      res.status(500).json({ error: "Failed to seed Push/Pull/Legs program" });
+    }
+  });
+
   app.post("/api/users/:userId/workout-plans/generate", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
       const metrics = await storage.getHealthMetrics(req.params.userId);

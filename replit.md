@@ -38,6 +38,24 @@ Preferred communication style: Simple, everyday language.
 -   **Trail Discovery**: National Park Service API (nps.gov) for trail and park information.
 -   **Key NPM Dependencies**: @radix-ui/*, recharts, react-hook-form, @hookform/resolvers, Zod, class-variance-authority, clsx/tailwind-merge, tsx, esbuild.
 
+## Recent Changes (October 14, 2025)
+### Push/Pull/Legs 3-Day Split Program
+1. **New Workout Program** - Added comprehensive Push/Pull/Legs 3-day split with cardio protocol
+   - Day 1: Pull (7 exercises, 60 min) - Pullups, Dumbbell Rows, Cable Rows, Seated Machine Rows, Lat Pulldown, Dumbbell Curls, Hammer Curls
+   - Day 2: Push (7 exercises, 65 min) - Decline Bench, Normal Bench, Pec Fly, Shoulder Press, Lateral Raises, Tricep Rope Pulldown, Dips
+   - Day 3: Legs (7 exercises, 60 min) - Pendulum Squats, RDL, Bulgarian Split Squats, Hip Thrusts, Leg Extension, Leg Curl, Calf Raises
+   - Cardio Protocol (1 exercise, 20 min) - Moderate pace cardio 2-3x/week, max 5km in 15-20 minutes
+   - All exercises include detailed descriptions, sets, reps, muscle groups, subcategories, movement patterns, difficulty, rest time, equipment
+   - Backend deduplication prevents creating duplicate plans
+   - Frontend button to load all 4 workouts with single click
+2. **3-Day Advanced Program Split** - Split single workout into 3 separate tabbed workouts
+   - Day 1: Chest/Triceps/Abs (7 exercises, 35 min)
+   - Day 2: Back/Biceps (6 exercises, 30 min)
+   - Day 3: Legs/Abs (6 exercises, 35 min)
+3. **Tab Default Fix** - Fixed tab navigation to ensure first plan in program is selected by default
+   - Tabs now correctly default to `sortedCurrentProgram[0]` instead of potentially mismatched `currentPlan.id`
+   - Ensures exercise completion tracking works correctly when switching between multi-day program tabs
+
 ## Recent Changes (October 13, 2025)
 ### New Features
 1. **Recipe Builder** (/recipe-builder):
@@ -84,21 +102,28 @@ Preferred communication style: Simple, everyday language.
    - Interactive detail dialogs with comprehensive safety information
    - Detailed information on FDA-approved treatments for bipolar depression and autism-related irritability
 
-6. **Intense Shred 5-Day Workout Program** (/workout):
-   - Advanced 5-day training split with comprehensive intensity techniques
+6. **Workout Programs** (/workout):
    - **Tab-based day organization**: Multi-day programs automatically detected and displayed with tabs for easy navigation
-   - **Day 1: Chest & Abs** - 9 exercises focusing on chest development and core strength
-   - **Day 2: Back** - 5 exercises targeting back thickness and width
-   - **Day 3: Shoulders** - 4 exercises for complete shoulder development
-   - **Day 4: Arms** - 5 exercises for biceps and triceps growth
-   - **Day 5: Legs** - 6 exercises for complete leg development
-   - **HIIT Cardio Protocol** - 20-minute high-intensity interval training guide
-   - Each exercise includes detailed warm-up sets and work sets
-   - Advanced intensity methods: forced reps, drop sets, rest-pause, supersets, holds
-   - Equipment specifications and rest time guidance
-   - Total 6 workout plans loaded via single button click
-   - Intelligent program grouping: Workouts with matching base names (e.g., "Intense Shred") grouped together
-   - Sorted display: Day-numbered workouts sorted numerically, non-day workouts (HIIT) appear last
+   - **Intense Shred 5-Day Program**:
+     - Advanced 5-day training split with comprehensive intensity techniques
+     - Day 1: Chest & Abs (9 exercises), Day 2: Back (5 exercises), Day 3: Shoulders (4 exercises)
+     - Day 4: Arms (5 exercises), Day 5: Legs (6 exercises)
+     - HIIT Cardio Protocol (20-minute high-intensity interval training)
+     - Advanced intensity methods: forced reps, drop sets, rest-pause, supersets, holds
+   - **3-Day Advanced Program**:
+     - Split into 3 separate tabbed workouts
+     - Day 1: Chest/Triceps/Abs (7 exercises, 35 min)
+     - Day 2: Back/Biceps (6 exercises, 30 min)
+     - Day 3: Legs/Abs (6 exercises, 35 min)
+     - Progressive overload, circuits, and superset training
+   - **Push/Pull/Legs 3-Day Split**:
+     - Day 1: Pull (7 exercises, 60 min) - Back and bicep development
+     - Day 2: Push (7 exercises, 65 min) - Chest, shoulders, and triceps
+     - Day 3: Legs (7 exercises, 60 min) - Complete leg development
+     - Cardio Protocol: Moderate pace cardio 2-3x/week, max 5km in 15-20 minutes
+   - Each exercise includes detailed descriptions, sets, reps, muscle groups, difficulty, rest time, equipment
+   - Intelligent program grouping: Workouts with matching base names automatically grouped together
+   - Sorted display: Day-numbered workouts sorted numerically, non-day workouts (HIIT, Cardio) appear last
 
 7. **Daily Planner Non-Negotiable Tasks** (/planner):
    - Tasks can be marked as "non-negotiable" (must be completed today)

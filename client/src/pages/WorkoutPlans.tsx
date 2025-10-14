@@ -232,6 +232,27 @@ export default function WorkoutPlans() {
     },
   });
 
+  const loadPushPullLegsMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", `/api/users/${user?.id}/workout-plans/push-pull-legs`);
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/workout-plans`] });
+      setCurrentPlanIndex(0);
+      toast({
+        title: "Success",
+        description: `Loaded ${data.count} workouts from Push/Pull/Legs Program!`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load Push/Pull/Legs Program",
+        variant: "destructive",
+      });
+    },
+  });
+
   const currentPlan = plans && plans.length > 0 ? plans[currentPlanIndex] : null;
   const exercises = currentPlan?.exercises as Exercise[] | undefined;
 
@@ -403,6 +424,15 @@ export default function WorkoutPlans() {
           >
             <Activity className="h-4 w-4 mr-2" />
             {loadIntenseShredMutation.isPending ? "Loading..." : "Load Intense Shred 5-Day"}
+          </Button>
+          <Button 
+            variant="outline"
+            onClick={() => loadPushPullLegsMutation.mutate()}
+            disabled={loadPushPullLegsMutation.isPending}
+            data-testid="button-load-push-pull-legs"
+          >
+            <Dumbbell className="h-4 w-4 mr-2" />
+            {loadPushPullLegsMutation.isPending ? "Loading..." : "Load Push/Pull/Legs"}
           </Button>
           <Button 
             onClick={() => generatePlanMutation.mutate()}
@@ -743,7 +773,7 @@ export default function WorkoutPlans() {
           </Card>
 
           {isMultiDayProgram ? (
-            <Tabs defaultValue={currentPlan.id} className="w-full" onValueChange={(value) => {
+            <Tabs defaultValue={sortedCurrentProgram[0]?.id || currentPlan.id} className="w-full" onValueChange={(value) => {
               const selectedPlanIndex = plans?.findIndex(p => p.id === value) || 0;
               setCurrentPlanIndex(selectedPlanIndex);
             }}>
