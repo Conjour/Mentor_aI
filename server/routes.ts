@@ -2573,6 +2573,22 @@ Return the response as a JSON object with this structure:
     }
   });
 
+  app.get("/api/users/:userId/exercise-progression/:exerciseName", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { exerciseName } = req.params;
+      const targetReps = parseInt(req.query.targetReps as string) || 12;
+      const performance = await storage.getExercisePerformance(req.params.userId, exerciseName, 15);
+      
+      const { analyzeProgression } = await import("./progression-analysis");
+      const recommendation = analyzeProgression(performance, targetReps);
+      
+      res.json(recommendation);
+    } catch (error) {
+      console.error("Get exercise progression error:", error);
+      res.status(500).json({ error: "Failed to analyze exercise progression" });
+    }
+  });
+
   // Exercise Library routes
   app.get("/api/exercise-library", requireAuth, async (req: AuthRequest, res) => {
     try {
