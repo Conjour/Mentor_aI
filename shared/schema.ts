@@ -191,7 +191,7 @@ export const habitContracts = pgTable("habit_contracts", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const teams = pgTable("teams", {
+export const crews = pgTable("crews", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   description: text("description"),
@@ -200,17 +200,17 @@ export const teams = pgTable("teams", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const teamMembers = pgTable("team_members", {
+export const crewMembers = pgTable("crew_members", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  teamId: varchar("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+  crewId: varchar("crew_id").notNull().references(() => crews.id, { onDelete: "cascade" }),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   role: text("role").notNull().default('member'),
   joinedAt: timestamp("joined_at").defaultNow(),
 });
 
-export const teamChallenges = pgTable("team_challenges", {
+export const crewChallenges = pgTable("crew_challenges", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  teamId: varchar("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+  crewId: varchar("crew_id").notNull().references(() => crews.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
   description: text("description").notNull(),
   goal: text("goal").notNull(),
@@ -647,17 +647,17 @@ export const insertHabitContractSchema = createInsertSchema(habitContracts).omit
   createdAt: true,
 });
 
-export const insertTeamSchema = createInsertSchema(teams).omit({
+export const insertCrewSchema = createInsertSchema(crews).omit({
   id: true,
   createdAt: true,
 });
 
-export const insertTeamMemberSchema = createInsertSchema(teamMembers).omit({
+export const insertCrewMemberSchema = createInsertSchema(crewMembers).omit({
   id: true,
   joinedAt: true,
 });
 
-export const insertTeamChallengeSchema = createInsertSchema(teamChallenges).omit({
+export const insertCrewChallengeSchema = createInsertSchema(crewChallenges).omit({
   id: true,
   createdAt: true,
 });
@@ -965,14 +965,14 @@ export type ExperimentLog = typeof experimentLogs.$inferSelect;
 export type InsertHabitContract = z.infer<typeof insertHabitContractSchema>;
 export type HabitContract = typeof habitContracts.$inferSelect;
 
-export type InsertTeam = z.infer<typeof insertTeamSchema>;
-export type Team = typeof teams.$inferSelect;
+export type InsertCrew = z.infer<typeof insertCrewSchema>;
+export type Crew = typeof crews.$inferSelect;
 
-export type InsertTeamMember = z.infer<typeof insertTeamMemberSchema>;
-export type TeamMember = typeof teamMembers.$inferSelect;
+export type InsertCrewMember = z.infer<typeof insertCrewMemberSchema>;
+export type CrewMember = typeof crewMembers.$inferSelect;
 
-export type InsertTeamChallenge = z.infer<typeof insertTeamChallengeSchema>;
-export type TeamChallenge = typeof teamChallenges.$inferSelect;
+export type InsertCrewChallenge = z.infer<typeof insertCrewChallengeSchema>;
+export type CrewChallenge = typeof crewChallenges.$inferSelect;
 
 export type InsertAccountabilityPair = z.infer<typeof insertAccountabilityPairSchema>;
 export type AccountabilityPair = typeof accountabilityPairs.$inferSelect;
