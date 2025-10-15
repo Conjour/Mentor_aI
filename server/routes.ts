@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { db } from "./db";
 import { users } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -2513,6 +2513,63 @@ Return the response as a JSON object with this structure:
     } catch (error) {
       console.error("Toggle exercise completion error:", error);
       res.status(500).json({ error: "Failed to toggle exercise completion" });
+    }
+  });
+
+  // Exercise Performance routes
+  app.post("/api/users/:userId/exercise-performance", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertExercisePerformanceSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const performance = await storage.logExercisePerformance(data);
+      res.json(performance);
+    } catch (error) {
+      console.error("Log exercise performance error:", error);
+      res.status(400).json({ error: "Failed to log exercise performance" });
+    }
+  });
+
+  app.get("/api/users/:userId/exercise-performance/:exerciseName", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { exerciseName } = req.params;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const performance = await storage.getExercisePerformance(req.params.userId, exerciseName, limit);
+      res.json(performance);
+    } catch (error) {
+      console.error("Get exercise performance error:", error);
+      res.status(500).json({ error: "Failed to fetch exercise performance" });
+    }
+  });
+
+  app.get("/api/users/:userId/workout-performance", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { workoutPlanId, date } = req.query;
+      if (!workoutPlanId || !date) {
+        return res.status(400).json({ error: "workoutPlanId and date are required" });
+      }
+      const performance = await storage.getWorkoutPerformance(
+        req.params.userId,
+        workoutPlanId as string,
+        date as string
+      );
+      res.json(performance);
+    } catch (error) {
+      console.error("Get workout performance error:", error);
+      res.status(500).json({ error: "Failed to fetch workout performance" });
+    }
+  });
+
+  app.get("/api/users/:userId/exercise-history/:exerciseName", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { exerciseName } = req.params;
+      const days = parseInt(req.query.days as string) || 30;
+      const history = await storage.getExerciseHistory(req.params.userId, exerciseName, days);
+      res.json(history);
+    } catch (error) {
+      console.error("Get exercise history error:", error);
+      res.status(500).json({ error: "Failed to fetch exercise history" });
     }
   });
 
