@@ -40,7 +40,7 @@ import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import Leaderboards from "@/pages/Leaderboards";
 import AccountabilityPartners from "@/pages/AccountabilityPartners";
-import Teams from "@/pages/Teams";
+import Crews from "@/pages/Crews";
 import PersonalExperiments from "@/pages/PersonalExperiments";
 import RecipeBuilder from "@/pages/RecipeBuilder";
 import RunningCircuits from "@/pages/RunningCircuits";
@@ -160,8 +160,8 @@ function Router() {
       <Route path="/accountability">
         <ProtectedRouteWrapper component={AccountabilityPartners} />
       </Route>
-      <Route path="/teams">
-        <ProtectedRouteWrapper component={Teams} />
+      <Route path="/crews">
+        <ProtectedRouteWrapper component={Crews} />
       </Route>
       <Route path="/experiments">
         <ProtectedRouteWrapper component={PersonalExperiments} />
