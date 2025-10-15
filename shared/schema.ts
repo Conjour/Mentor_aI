@@ -62,6 +62,7 @@ export const calendarEvents = pgTable("calendar_events", {
   color: text("color"), // hex color for visual differentiation
   completed: boolean("completed").default(false),
   notes: text("notes"),
+  workoutPlanId: varchar("workout_plan_id").references(() => workoutPlans.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
