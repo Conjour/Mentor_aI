@@ -352,6 +352,27 @@ export default function WorkoutPlans() {
     },
   });
 
+  const loadForTheLadiesAdvancedMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", `/api/users/${user?.id}/workout-plans/for-the-ladies-advanced`);
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/workout-plans`] });
+      setCurrentPlanIndex(0);
+      toast({
+        title: "Success",
+        description: `Loaded ${data.count} workouts from For The Ladies - Advanced 5-Day Program!`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load For The Ladies Advanced Program",
+        variant: "destructive",
+      });
+    },
+  });
+
   const currentPlan = plans && plans.length > 0 ? plans[currentPlanIndex] : null;
   const exercises = currentPlan?.exercises as Exercise[] | undefined;
 
@@ -614,6 +635,15 @@ export default function WorkoutPlans() {
           >
             <Activity className="h-4 w-4 mr-2" />
             {loadForTheLadiesMutation.isPending ? "Loading..." : "Load For The Ladies"}
+          </Button>
+          <Button 
+            variant="outline"
+            onClick={() => loadForTheLadiesAdvancedMutation.mutate()}
+            disabled={loadForTheLadiesAdvancedMutation.isPending}
+            data-testid="button-load-for-the-ladies-advanced"
+          >
+            <Activity className="h-4 w-4 mr-2" />
+            {loadForTheLadiesAdvancedMutation.isPending ? "Loading..." : "Load For The Ladies - Advanced"}
           </Button>
           <Button 
             onClick={() => generatePlanMutation.mutate()}
