@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { db } from "./db";
 import { users } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -771,6 +771,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(404).json({ error: "Drug not found" });
     }
     res.json(drug);
+  });
+
+  // Wellness Tips Library routes
+  app.get("/api/wellness-tips", async (req, res) => {
+    const { category, search, tags } = req.query;
+    const filters: any = {};
+    
+    if (category) filters.category = category as string;
+    if (search) filters.search = search as string;
+    if (tags) filters.tags = Array.isArray(tags) ? tags as string[] : [tags as string];
+    
+    const tips = await storage.getWellnessTips(filters);
+    res.json(tips);
+  });
+
+  app.get("/api/wellness-tips/:id", async (req, res) => {
+    const tip = await storage.getWellnessTip(req.params.id);
+    if (!tip) {
+      return res.status(404).json({ error: "Wellness tip not found" });
+    }
+    await storage.incrementTipViews(req.params.id);
+    res.json(tip);
+  });
+
+  app.post("/api/wellness-tips", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const validatedData = insertWellnessTipSchema.parse(req.body);
+      const tip = await storage.createWellnessTip(validatedData);
+      res.json(tip);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.patch("/api/wellness-tips/:id", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const validatedData = insertWellnessTipSchema.partial().parse(req.body);
+      const tip = await storage.updateWellnessTip(req.params.id, validatedData);
+      res.json(tip);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/wellness-tips/:id", requireAuth, async (req: AuthRequest, res) => {
+    await storage.deleteWellnessTip(req.params.id);
+    res.json({ success: true });
+  });
+
+  app.post("/api/wellness-tips/:id/like", requireAuth, async (req: AuthRequest, res) => {
+    const result = await storage.toggleTipLike(req.user!.id, req.params.id);
+    res.json(result);
+  });
+
+  app.get("/api/wellness-tips/:id/likes", async (req, res) => {
+    const likes = await storage.getTipLikes(req.params.id);
+    res.json(likes);
   });
 
   // Nutrition Plan routes

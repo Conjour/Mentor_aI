@@ -5,6 +5,7 @@ import {
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
   notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
   userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems, drugLibrary,
+  wellnessTips, wellnessTipLikes,
   crews, crewMembers, crewChallenges, accountabilityPairs, personalExperiments, experimentLogs,
   recipes, recipeIngredients, recipeInstructions, runningCircuits, runningCircuitLogs, trails, savedTrails,
   financialTransactions, exerciseCompletions, exercisePerformance,
@@ -37,6 +38,7 @@ import {
   type FridgeItem, type InsertFridgeItem,
   type GroceryListItem, type InsertGroceryListItem,
   type DrugLibrary,
+  type WellnessTip, type InsertWellnessTip, type WellnessTipLike,
   type Crew, type InsertCrew, type CrewMember, type InsertCrewMember,
   type CrewChallenge, type InsertCrewChallenge, type AccountabilityPair, type InsertAccountabilityPair,
   type PersonalExperiment, type InsertPersonalExperiment, type ExperimentLog, type InsertExperimentLog,
@@ -247,6 +249,16 @@ export interface IStorage {
   getAllDrugs(): Promise<DrugLibrary[]>;
   getDrugsByType(drugType: string): Promise<DrugLibrary[]>;
   getDrugById(id: string): Promise<DrugLibrary | undefined>;
+
+  // Wellness Tips Library
+  getWellnessTips(filters?: { category?: string; search?: string; tags?: string[] }): Promise<WellnessTip[]>;
+  getWellnessTip(id: string): Promise<WellnessTip | undefined>;
+  createWellnessTip(tip: InsertWellnessTip): Promise<WellnessTip>;
+  updateWellnessTip(id: string, data: Partial<InsertWellnessTip>): Promise<WellnessTip>;
+  deleteWellnessTip(id: string): Promise<void>;
+  incrementTipViews(id: string): Promise<void>;
+  toggleTipLike(userId: string, tipId: string): Promise<{ liked: boolean }>;
+  getTipLikes(tipId: string): Promise<WellnessTipLike[]>;
 
   // Leaderboards
   getLeaderboard(category: 'steps' | 'workouts' | 'habits' | 'challenges', period: 'weekly' | 'monthly' | 'all-time'): Promise<Array<{ rank: number; userId: string; username: string; score: number; period: string }>>;
@@ -1424,6 +1436,87 @@ export class DatabaseStorage implements IStorage {
   async getDrugById(id: string): Promise<DrugLibrary | undefined> {
     const [drug] = await db.select().from(drugLibrary).where(eq(drugLibrary.id, id));
     return drug;
+  }
+
+  // Wellness Tips Library
+  async getWellnessTips(filters?: { category?: string; search?: string; tags?: string[] }): Promise<WellnessTip[]> {
+    let query = db.select().from(wellnessTips).$dynamic();
+    
+    if (filters?.category) {
+      query = query.where(eq(wellnessTips.category, filters.category));
+    }
+    
+    if (filters?.search) {
+      const searchLower = filters.search.toLowerCase();
+      query = query.where(
+        or(
+          sql`LOWER(${wellnessTips.title}) LIKE ${`%${searchLower}%`}`,
+          sql`LOWER(${wellnessTips.content}) LIKE ${`%${searchLower}%`}`
+        )
+      );
+    }
+    
+    if (filters?.tags && filters.tags.length > 0) {
+      query = query.where(
+        sql`${wellnessTips.tags} && ARRAY[${filters.tags.join(',')}]::text[]`
+      );
+    }
+    
+    const tips = await query.orderBy(desc(wellnessTips.createdAt));
+    return tips;
+  }
+
+  async getWellnessTip(id: string): Promise<WellnessTip | undefined> {
+    const [tip] = await db.select().from(wellnessTips).where(eq(wellnessTips.id, id));
+    return tip;
+  }
+
+  async createWellnessTip(tip: InsertWellnessTip): Promise<WellnessTip> {
+    const [newTip] = await db.insert(wellnessTips).values(tip).returning();
+    return newTip!;
+  }
+
+  async updateWellnessTip(id: string, data: Partial<InsertWellnessTip>): Promise<WellnessTip> {
+    const [updated] = await db.update(wellnessTips)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(wellnessTips.id, id))
+      .returning();
+    return updated!;
+  }
+
+  async deleteWellnessTip(id: string): Promise<void> {
+    await db.delete(wellnessTips).where(eq(wellnessTips.id, id));
+  }
+
+  async incrementTipViews(id: string): Promise<void> {
+    await db.update(wellnessTips)
+      .set({ viewCount: sql`${wellnessTips.viewCount} + 1` })
+      .where(eq(wellnessTips.id, id));
+  }
+
+  async toggleTipLike(userId: string, tipId: string): Promise<{ liked: boolean }> {
+    const [existing] = await db.select().from(wellnessTipLikes)
+      .where(and(eq(wellnessTipLikes.userId, userId), eq(wellnessTipLikes.tipId, tipId)));
+    
+    if (existing) {
+      await db.delete(wellnessTipLikes)
+        .where(and(eq(wellnessTipLikes.userId, userId), eq(wellnessTipLikes.tipId, tipId)));
+      await db.update(wellnessTips)
+        .set({ likeCount: sql`${wellnessTips.likeCount} - 1` })
+        .where(eq(wellnessTips.id, tipId));
+      return { liked: false };
+    } else {
+      await db.insert(wellnessTipLikes).values({ userId, tipId });
+      await db.update(wellnessTips)
+        .set({ likeCount: sql`${wellnessTips.likeCount} + 1` })
+        .where(eq(wellnessTips.id, tipId));
+      return { liked: true };
+    }
+  }
+
+  async getTipLikes(tipId: string): Promise<WellnessTipLike[]> {
+    const likes = await db.select().from(wellnessTipLikes).where(eq(wellnessTipLikes.tipId, tipId));
+    return likes;
   }
 
   // Leaderboards
