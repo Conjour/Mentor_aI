@@ -8,6 +8,7 @@ import { useLocation } from "wouter";
 import { useRecentTools, type Tool } from "@/hooks/useRecentTools";
 import { useEffect, useState } from "react";
 import { WelcomeModal } from "@/components/WelcomeModal";
+import { NonNegotiables } from "@/components/NonNegotiables";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { 
@@ -229,6 +230,11 @@ export default function Dashboard() {
                   </div>
                 </CardContent>
               </Card>
+            </div>
+
+            {/* Daily Non-Negotiables */}
+            <div className="mt-6">
+              <NonNegotiables />
             </div>
 
             {/* WHOOP Integration Card */}
