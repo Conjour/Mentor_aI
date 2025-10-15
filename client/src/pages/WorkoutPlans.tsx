@@ -916,14 +916,18 @@ export default function WorkoutPlans() {
                     <p className="text-xs text-muted-foreground">Total Duration</p>
                     <p className="font-semibold flex items-center gap-1" data-testid="text-total-duration">
                       <Timer className="h-4 w-4" />
-                      {currentPlan.totalDuration} min
+                      {isMultiDayProgram 
+                        ? sortedCurrentProgram.reduce((sum, plan) => sum + (plan.totalDuration || 0), 0)
+                        : currentPlan.totalDuration} min
                     </p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Exercises</p>
                     <p className="font-semibold flex items-center gap-1" data-testid="text-exercise-count">
                       <Activity className="h-4 w-4" />
-                      {exercises?.length || 0}
+                      {isMultiDayProgram 
+                        ? sortedCurrentProgram.reduce((sum, plan) => sum + (plan.exercises?.length || 0), 0)
+                        : (exercises?.length || 0)}
                     </p>
                   </div>
                   <div>
