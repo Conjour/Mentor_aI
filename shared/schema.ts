@@ -888,6 +888,32 @@ export const drugLibrary = pgTable("drug_library", {
 
 export const insertDrugLibrarySchema = createInsertSchema(drugLibrary).omit({ id: true, createdAt: true, updatedAt: true });
 
+// Wellness Tips Library
+export const wellnessTips = pgTable("wellness_tips", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  category: text("category").notNull(), // nutrition, supplements, mindfulness, exercise, sleep, hormones, recovery, general
+  tags: text("tags").array(), // specific keywords for filtering
+  source: text("source").default('@ascentusco'), // Instagram source attribution
+  sourceUrl: text("source_url"), // Link to original post if available
+  imageUrl: text("image_url"), // Optional image from the tip
+  isFeatured: boolean("is_featured").default(false), // Highlight special tips
+  viewCount: integer("view_count").default(0),
+  likeCount: integer("like_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const wellnessTipLikes = pgTable("wellness_tip_likes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tipId: varchar("tip_id").notNull().references(() => wellnessTips.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertWellnessTipSchema = createInsertSchema(wellnessTips).omit({ id: true, createdAt: true, updatedAt: true, viewCount: true, likeCount: true });
+
 // Recipe Builder
 export const recipes = pgTable("recipes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -1226,3 +1252,7 @@ export type WhoopCycle = typeof whoopCycles.$inferSelect;
 
 export type InsertWhoopBodyMeasurement = z.infer<typeof insertWhoopBodyMeasurementSchema>;
 export type WhoopBodyMeasurement = typeof whoopBodyMeasurements.$inferSelect;
+
+export type InsertWellnessTip = z.infer<typeof insertWellnessTipSchema>;
+export type WellnessTip = typeof wellnessTips.$inferSelect;
+export type WellnessTipLike = typeof wellnessTipLikes.$inferSelect;
