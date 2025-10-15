@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { WorkoutPlan, HealthMetrics, ExerciseLibrary, ExerciseCompletion, UserPreferences } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SpeakButton } from "@/components/SpeakButton";
+import { PerformanceLogDialog } from "@/components/PerformanceLogDialog";
 import {
   Dialog,
   DialogContent,
@@ -80,6 +81,8 @@ export default function WorkoutPlans() {
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
   const [scheduleDate, setScheduleDate] = useState(new Date().toISOString().split('T')[0]);
   const [restDays, setRestDays] = useState<number[]>([0, 6]); // Default: Sunday (0) and Saturday (6)
+  const [performanceLogOpen, setPerformanceLogOpen] = useState(false);
+  const [selectedExerciseForPerformance, setSelectedExerciseForPerformance] = useState<{ name: string; workoutPlanId: string; sets?: number; reps?: number } | null>(null);
   const currentDate = new Date().toISOString().split('T')[0];
 
   // Fetch user preferences to get language setting
@@ -366,6 +369,48 @@ export default function WorkoutPlans() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ 
         queryKey: [`/api/users/${user?.id}/workout-plans/${variables.workoutPlanId}/completions`, currentDate] 
+      });
+    },
+  });
+
+  // Log exercise performance
+  const logPerformanceMutation = useMutation({
+    mutationFn: async (performance: {
+      workoutPlanId: string;
+      exerciseName: string;
+      date: string;
+      sets: Array<{ setNumber: number; reps: number; weight: number }>;
+      difficultyRating: number;
+      notes: string;
+    }) => {
+      // Log each set as a separate performance entry
+      const promises = performance.sets.map(set => 
+        apiRequest('POST', `/api/users/${user?.id}/exercise-performance`, {
+          workoutPlanId: performance.workoutPlanId,
+          exerciseName: performance.exerciseName,
+          date: performance.date,
+          setNumber: set.setNumber,
+          repsCompleted: set.reps,
+          weightUsed: set.weight,
+          difficultyRating: performance.difficultyRating,
+          notes: performance.notes
+        })
+      );
+      return await Promise.all(promises);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Exercise performance logged!",
+      });
+      setPerformanceLogOpen(false);
+      setSelectedExerciseForPerformance(null);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to log performance",
+        variant: "destructive",
       });
     },
   });
@@ -1066,6 +1111,26 @@ export default function WorkoutPlans() {
                       >
                         <Video className="h-4 w-4" />
                       </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const workoutPlanId = (plan as any)?.id || currentPlan?.id;
+                          if (workoutPlanId) {
+                            setSelectedExerciseForPerformance({
+                              name: exercise.name,
+                              workoutPlanId,
+                              sets: exercise.sets,
+                              reps: parseInt(exercise.reps) || 10
+                            });
+                            setPerformanceLogOpen(true);
+                          }
+                        }}
+                        data-testid={`button-log-performance-${index}`}
+                      >
+                        <Activity className="h-3 w-3 mr-1" />
+                        Log
+                      </Button>
                     </div>
                     <div className="flex gap-2 flex-wrap mb-2">
                       {exercise.muscleGroups?.map((muscle, i) => (
@@ -1159,6 +1224,26 @@ export default function WorkoutPlans() {
                         data-testid={`button-view-demo-${index}`}
                       >
                         <Video className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const workoutPlanId = (plan as any)?.id || currentPlan?.id;
+                          if (workoutPlanId) {
+                            setSelectedExerciseForPerformance({
+                              name: exercise.name,
+                              workoutPlanId,
+                              sets: exercise.sets,
+                              reps: parseInt(exercise.reps) || 10
+                            });
+                            setPerformanceLogOpen(true);
+                          }
+                        }}
+                        data-testid={`button-log-performance-${index}`}
+                      >
+                        <Activity className="h-3 w-3 mr-1" />
+                        Log
                       </Button>
                     </div>
                     <div className="flex gap-2 flex-wrap mb-2">
@@ -1323,6 +1408,17 @@ export default function WorkoutPlans() {
           </ScrollArea>
         </DialogContent>
       </Dialog>
+
+      {/* Performance Log Dialog */}
+      <PerformanceLogDialog
+        open={performanceLogOpen}
+        onOpenChange={setPerformanceLogOpen}
+        exerciseName={selectedExerciseForPerformance?.name || ""}
+        workoutPlanId={selectedExerciseForPerformance?.workoutPlanId || ""}
+        targetSets={selectedExerciseForPerformance?.sets}
+        targetReps={selectedExerciseForPerformance?.reps}
+        onLog={logPerformanceMutation.mutate}
+      />
     </div>
   );
 }
