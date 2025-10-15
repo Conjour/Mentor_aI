@@ -5,7 +5,7 @@ import {
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
   notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
   userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems, drugLibrary,
-  teams, teamMembers, teamChallenges, accountabilityPairs, personalExperiments, experimentLogs,
+  crews, crewMembers, crewChallenges, accountabilityPairs, personalExperiments, experimentLogs,
   recipes, recipeIngredients, recipeInstructions, runningCircuits, runningCircuitLogs, trails, savedTrails,
   financialTransactions, exerciseCompletions,
   whoopTokens, whoopRecovery, whoopSleep, whoopWorkouts, whoopCycles, whoopBodyMeasurements,
@@ -33,8 +33,8 @@ import {
   type FridgeItem, type InsertFridgeItem,
   type GroceryListItem, type InsertGroceryListItem,
   type DrugLibrary,
-  type Team, type InsertTeam, type TeamMember, type InsertTeamMember,
-  type TeamChallenge, type InsertTeamChallenge, type AccountabilityPair, type InsertAccountabilityPair,
+  type Crew, type InsertCrew, type CrewMember, type InsertCrewMember,
+  type CrewChallenge, type InsertCrewChallenge, type AccountabilityPair, type InsertAccountabilityPair,
   type PersonalExperiment, type InsertPersonalExperiment, type ExperimentLog, type InsertExperimentLog,
   type Recipe, type InsertRecipe, type RecipeIngredient, type InsertRecipeIngredient,
   type RecipeInstruction, type InsertRecipeInstruction,
@@ -242,18 +242,18 @@ export interface IStorage {
   getPartnerProgress(partnerId: string, userId: string): Promise<any>;
   getAllUsers(excludeUserId: string): Promise<User[]>;
 
-  // Teams
-  getAllTeams(): Promise<any[]>;
-  getTeam(teamId: string): Promise<any | undefined>;
-  createTeam(data: any): Promise<any>;
-  joinTeam(teamId: string, userId: string): Promise<any>;
-  leaveTeam(teamId: string, userId: string): Promise<void>;
-  getTeamMembers(teamId: string): Promise<any[]>;
+  // Crews
+  getAllCrews(): Promise<any[]>;
+  getCrew(crewId: string): Promise<any | undefined>;
+  createCrew(data: any): Promise<any>;
+  joinCrew(crewId: string, userId: string): Promise<any>;
+  leaveCrew(crewId: string, userId: string): Promise<void>;
+  getCrewMembers(crewId: string): Promise<any[]>;
   
-  // Team Challenges
-  createTeamChallenge(data: any): Promise<any>;
-  getTeamChallenges(teamId: string): Promise<any[]>;
-  updateTeamChallengeProgress(challengeId: string, progress: any): Promise<any>;
+  // Crew Challenges
+  createCrewChallenge(data: any): Promise<any>;
+  getCrewChallenges(crewId: string): Promise<any[]>;
+  updateCrewChallengeProgress(challengeId: string, progress: any): Promise<any>;
 
   // Personal Experiments (N-of-1)
   getExperiments(userId: string): Promise<PersonalExperiment[]>;
@@ -1491,104 +1491,104 @@ export class DatabaseStorage implements IStorage {
       .where(sql`${users.id} != ${excludeUserId}`);
   }
 
-  // Teams
-  async getAllTeams(): Promise<any[]> {
-    const allTeams = await db
+  // Crews
+  async getAllCrews(): Promise<any[]> {
+    const allCrews = await db
       .select()
-      .from(teams)
-      .where(eq(teams.isPrivate, false))
-      .orderBy(desc(teams.createdAt));
+      .from(crews)
+      .where(eq(crews.isPrivate, false))
+      .orderBy(desc(crews.createdAt));
 
-    const teamsWithCounts = await Promise.all(
-      allTeams.map(async (team) => {
+    const crewsWithCounts = await Promise.all(
+      allCrews.map(async (crew) => {
         const memberCount = await db
           .select({ count: sql<number>`count(*)` })
-          .from(teamMembers)
-          .where(eq(teamMembers.teamId, team.id));
+          .from(crewMembers)
+          .where(eq(crewMembers.crewId, crew.id));
         return {
-          ...team,
+          ...crew,
           memberCount: Number(memberCount[0]?.count || 0)
         };
       })
     );
 
-    return teamsWithCounts;
+    return crewsWithCounts;
   }
 
-  async getTeam(teamId: string): Promise<any | undefined> {
-    const [team] = await db.select().from(teams).where(eq(teams.id, teamId));
-    if (!team) return undefined;
+  async getCrew(crewId: string): Promise<any | undefined> {
+    const [crew] = await db.select().from(crews).where(eq(crews.id, crewId));
+    if (!crew) return undefined;
 
     const memberCount = await db
       .select({ count: sql<number>`count(*)` })
-      .from(teamMembers)
-      .where(eq(teamMembers.teamId, teamId));
+      .from(crewMembers)
+      .where(eq(crewMembers.crewId, crewId));
 
     return {
-      ...team,
+      ...crew,
       memberCount: Number(memberCount[0]?.count || 0)
     };
   }
 
-  async createTeam(data: InsertTeam): Promise<Team> {
-    const [team] = await db.insert(teams).values(data).returning();
-    await db.insert(teamMembers).values({
-      teamId: team.id,
+  async createCrew(data: InsertCrew): Promise<Crew> {
+    const [crew] = await db.insert(crews).values(data).returning();
+    await db.insert(crewMembers).values({
+      crewId: crew.id,
       userId: data.createdBy,
       role: 'admin'
     });
-    return team;
+    return crew;
   }
 
-  async joinTeam(teamId: string, userId: string): Promise<TeamMember> {
+  async joinCrew(crewId: string, userId: string): Promise<CrewMember> {
     const [member] = await db
-      .insert(teamMembers)
-      .values({ teamId, userId, role: 'member' })
+      .insert(crewMembers)
+      .values({ crewId, userId, role: 'member' })
       .returning();
     return member;
   }
 
-  async leaveTeam(teamId: string, userId: string): Promise<void> {
+  async leaveCrew(crewId: string, userId: string): Promise<void> {
     await db
-      .delete(teamMembers)
-      .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)));
+      .delete(crewMembers)
+      .where(and(eq(crewMembers.crewId, crewId), eq(crewMembers.userId, userId)));
   }
 
-  async getTeamMembers(teamId: string): Promise<any[]> {
+  async getCrewMembers(crewId: string): Promise<any[]> {
     const members = await db
       .select({
-        id: teamMembers.id,
-        teamId: teamMembers.teamId,
-        userId: teamMembers.userId,
-        role: teamMembers.role,
-        joinedAt: teamMembers.joinedAt,
+        id: crewMembers.id,
+        crewId: crewMembers.crewId,
+        userId: crewMembers.userId,
+        role: crewMembers.role,
+        joinedAt: crewMembers.joinedAt,
         username: users.username
       })
-      .from(teamMembers)
-      .innerJoin(users, eq(users.id, teamMembers.userId))
-      .where(eq(teamMembers.teamId, teamId));
+      .from(crewMembers)
+      .innerJoin(users, eq(users.id, crewMembers.userId))
+      .where(eq(crewMembers.crewId, crewId));
 
     return members;
   }
 
-  async createTeamChallenge(data: InsertTeamChallenge): Promise<TeamChallenge> {
-    const [challenge] = await db.insert(teamChallenges).values(data).returning();
+  async createCrewChallenge(data: InsertCrewChallenge): Promise<CrewChallenge> {
+    const [challenge] = await db.insert(crewChallenges).values(data).returning();
     return challenge;
   }
 
-  async getTeamChallenges(teamId: string): Promise<TeamChallenge[]> {
+  async getCrewChallenges(crewId: string): Promise<CrewChallenge[]> {
     return db
       .select()
-      .from(teamChallenges)
-      .where(eq(teamChallenges.teamId, teamId))
-      .orderBy(desc(teamChallenges.createdAt));
+      .from(crewChallenges)
+      .where(eq(crewChallenges.crewId, crewId))
+      .orderBy(desc(crewChallenges.createdAt));
   }
 
-  async updateTeamChallengeProgress(challengeId: string, progress: any): Promise<TeamChallenge> {
+  async updateCrewChallengeProgress(challengeId: string, progress: any): Promise<CrewChallenge> {
     const [updated] = await db
-      .update(teamChallenges)
+      .update(crewChallenges)
       .set({ status: progress.status })
-      .where(eq(teamChallenges.id, challengeId))
+      .where(eq(crewChallenges.id, challengeId))
       .returning();
     return updated;
   }
