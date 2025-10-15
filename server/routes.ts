@@ -3808,89 +3808,89 @@ Provide helpful, specific advice based on the user's profile and current food in
     }
   });
 
-  // Teams routes
-  app.get("/api/teams", requireAuth, async (req: AuthRequest, res) => {
+  // Crews routes
+  app.get("/api/crews", requireAuth, async (req: AuthRequest, res) => {
     try {
-      const teams = await storage.getAllTeams();
-      res.json(teams);
+      const crews = await storage.getAllCrews();
+      res.json(crews);
     } catch (error) {
-      console.error("Get teams error:", error);
-      res.status(500).json({ error: "Failed to fetch teams" });
+      console.error("Get crews error:", error);
+      res.status(500).json({ error: "Failed to fetch crews" });
     }
   });
 
-  app.post("/api/teams", requireAuth, async (req: AuthRequest, res) => {
+  app.post("/api/crews", requireAuth, async (req: AuthRequest, res) => {
     try {
       const userId = req.userId!;
       const { name, description, isPrivate } = req.body;
-      const team = await storage.createTeam({ name, description, isPrivate: isPrivate || false, createdBy: userId });
-      res.json(team);
+      const crew = await storage.createCrew({ name, description, isPrivate: isPrivate || false, createdBy: userId });
+      res.json(crew);
     } catch (error) {
-      console.error("Create team error:", error);
-      res.status(500).json({ error: "Failed to create team" });
+      console.error("Create crew error:", error);
+      res.status(500).json({ error: "Failed to create crew" });
     }
   });
 
-  app.get("/api/teams/:teamId", requireAuth, async (req: AuthRequest, res) => {
+  app.get("/api/crews/:crewId", requireAuth, async (req: AuthRequest, res) => {
     try {
-      const team = await storage.getTeam(req.params.teamId);
-      if (!team) {
-        return res.status(404).json({ error: "Team not found" });
+      const crew = await storage.getCrew(req.params.crewId);
+      if (!crew) {
+        return res.status(404).json({ error: "Crew not found" });
       }
-      res.json(team);
+      res.json(crew);
     } catch (error) {
-      console.error("Get team error:", error);
-      res.status(500).json({ error: "Failed to fetch team" });
+      console.error("Get crew error:", error);
+      res.status(500).json({ error: "Failed to fetch crew" });
     }
   });
 
-  app.post("/api/teams/:teamId/join", requireAuth, async (req: AuthRequest, res) => {
+  app.post("/api/crews/:crewId/join", requireAuth, async (req: AuthRequest, res) => {
     try {
       const userId = req.userId!;
-      const member = await storage.joinTeam(req.params.teamId, userId);
+      const member = await storage.joinCrew(req.params.crewId, userId);
       res.json(member);
     } catch (error) {
-      console.error("Join team error:", error);
-      res.status(500).json({ error: "Failed to join team" });
+      console.error("Join crew error:", error);
+      res.status(500).json({ error: "Failed to join crew" });
     }
   });
 
-  app.delete("/api/teams/:teamId/leave", requireAuth, async (req: AuthRequest, res) => {
+  app.delete("/api/crews/:crewId/leave", requireAuth, async (req: AuthRequest, res) => {
     try {
       const userId = req.userId!;
-      await storage.leaveTeam(req.params.teamId, userId);
+      await storage.leaveCrew(req.params.crewId, userId);
       res.json({ success: true });
     } catch (error) {
-      console.error("Leave team error:", error);
-      res.status(500).json({ error: "Failed to leave team" });
+      console.error("Leave crew error:", error);
+      res.status(500).json({ error: "Failed to leave crew" });
     }
   });
 
-  app.get("/api/teams/:teamId/members", requireAuth, async (req: AuthRequest, res) => {
+  app.get("/api/crews/:crewId/members", requireAuth, async (req: AuthRequest, res) => {
     try {
-      const members = await storage.getTeamMembers(req.params.teamId);
+      const members = await storage.getCrewMembers(req.params.crewId);
       res.json(members);
     } catch (error) {
-      console.error("Get team members error:", error);
-      res.status(500).json({ error: "Failed to fetch team members" });
+      console.error("Get crew members error:", error);
+      res.status(500).json({ error: "Failed to fetch crew members" });
     }
   });
 
-  app.get("/api/teams/:teamId/challenges", requireAuth, async (req: AuthRequest, res) => {
+  app.get("/api/crews/:crewId/challenges", requireAuth, async (req: AuthRequest, res) => {
     try {
-      const challenges = await storage.getTeamChallenges(req.params.teamId);
+      const challenges = await storage.getCrewChallenges(req.params.crewId);
       res.json(challenges);
     } catch (error) {
-      console.error("Get team challenges error:", error);
-      res.status(500).json({ error: "Failed to fetch team challenges" });
+      console.error("Get crew challenges error:", error);
+      res.status(500).json({ error: "Failed to fetch crew challenges" });
     }
   });
 
-  app.post("/api/teams/:teamId/challenges", requireAuth, async (req: AuthRequest, res) => {
+  app.post("/api/crews/:crewId/challenges", requireAuth, async (req: AuthRequest, res) => {
     try {
       const { title, description, goal, startDate, endDate } = req.body;
-      const challenge = await storage.createTeamChallenge({
-        teamId: req.params.teamId,
+      const challenge = await storage.createCrewChallenge({
+        crewId: req.params.crewId,
         title,
         description,
         goal,
@@ -3899,8 +3899,8 @@ Provide helpful, specific advice based on the user's profile and current food in
       });
       res.json(challenge);
     } catch (error) {
-      console.error("Create team challenge error:", error);
-      res.status(500).json({ error: "Failed to create team challenge" });
+      console.error("Create crew challenge error:", error);
+      res.status(500).json({ error: "Failed to create crew challenge" });
     }
   });
 
