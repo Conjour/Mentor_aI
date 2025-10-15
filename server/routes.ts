@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { db } from "./db";
 import { users } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -2586,6 +2586,73 @@ Return the response as a JSON object with this structure:
     } catch (error) {
       console.error("Get exercise progression error:", error);
       res.status(500).json({ error: "Failed to analyze exercise progression" });
+    }
+  });
+
+  // Non-Negotiables routes
+  app.get("/api/users/:userId/non-negotiables", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const nonNegotiables = await storage.getNonNegotiables(req.params.userId);
+      res.json(nonNegotiables);
+    } catch (error) {
+      console.error("Get non-negotiables error:", error);
+      res.status(500).json({ error: "Failed to fetch non-negotiables" });
+    }
+  });
+
+  app.post("/api/users/:userId/non-negotiables", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertNonNegotiableSchema.parse({
+        ...req.body,
+        userId: req.params.userId
+      });
+      const nonNegotiable = await storage.createNonNegotiable(data);
+      res.json(nonNegotiable);
+    } catch (error) {
+      console.error("Create non-negotiable error:", error);
+      res.status(400).json({ error: "Failed to create non-negotiable" });
+    }
+  });
+
+  app.delete("/api/users/:userId/non-negotiables/:id", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      await storage.deleteNonNegotiable(req.params.id, req.params.userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete non-negotiable error:", error);
+      res.status(500).json({ error: "Failed to delete non-negotiable" });
+    }
+  });
+
+  app.get("/api/users/:userId/non-negotiable-completions", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const date = req.query.date as string;
+      if (!date) {
+        return res.status(400).json({ error: "date is required" });
+      }
+      const completions = await storage.getNonNegotiableCompletions(req.params.userId, date);
+      res.json(completions);
+    } catch (error) {
+      console.error("Get non-negotiable completions error:", error);
+      res.status(500).json({ error: "Failed to fetch non-negotiable completions" });
+    }
+  });
+
+  app.post("/api/users/:userId/non-negotiable-completions/toggle", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { nonNegotiableId, date } = req.body;
+      if (!nonNegotiableId || !date) {
+        return res.status(400).json({ error: "nonNegotiableId and date are required" });
+      }
+      const result = await storage.toggleNonNegotiableCompletion(
+        nonNegotiableId,
+        req.params.userId,
+        date
+      );
+      res.json({ completed: result !== null, completion: result });
+    } catch (error) {
+      console.error("Toggle non-negotiable completion error:", error);
+      res.status(500).json({ error: "Failed to toggle non-negotiable completion" });
     }
   });
 
