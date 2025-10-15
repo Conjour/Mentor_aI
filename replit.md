@@ -37,6 +37,23 @@ Preferred communication style: Simple, everyday language.
 -   **Drag-and-Drop Event Management**: HTML5 drag API enables intuitive calendar event rescheduling - users can click and drag any event between dates with visual feedback (semi-transparent dragging state, highlighted drop zones). System prevents same-date drops and automatically updates event dates via PUT mutation.
 -   **API Endpoint**: `POST /api/users/:userId/workout-plans/schedule-program` with programName, startDate, and restDays array validation.
 
+### Exercise Performance Tracking & Progression
+-   **Set-by-Set Logging**: Track individual sets with reps completed, weight used, difficulty rating (1-10), and optional notes per workout.
+-   **Performance History**: View complete workout history grouped by date, showing all sets with reps, weight, and difficulty for each exercise.
+-   **Progression Analysis**: Intelligent algorithm analyzes last 9 sets (approximately 3 workouts) to provide personalized recommendations:
+    -   **Weight Increases**: Recommended when difficulty is low (≤4/10) and hitting target reps consistently (5% increase or 5lbs minimum).
+    -   **Moderate Adjustments**: Small weight increases (2.5%) when exceeding target reps with moderate effort (5-7/10 difficulty).
+    -   **Weight Decreases**: Suggested when difficulty is high (≥8/10) and not reaching target reps (10% decrease for form improvement).
+    -   **Maintenance**: Encourages current weight when in optimal range (target reps ±1, 6-8/10 difficulty).
+-   **Performance Metrics**: Dashboard displays average reps, weight, and difficulty for each exercise based on recent performance.
+-   **Database Schema**: `exercise_performance` table stores userId, workoutPlanId, exerciseName, date, setNumber, repsCompleted, weightUsed, difficultyRating, and notes.
+-   **API Endpoints**: 
+    -   `POST /api/users/:userId/exercise-performance` - Log performance data
+    -   `GET /api/users/:userId/exercise-performance/:exerciseName` - Retrieve exercise history
+    -   `GET /api/users/:userId/exercise-progression/:exerciseName` - Get progression recommendations
+    -   `GET /api/users/:userId/workout-performance?workoutPlanId=X&date=Y` - Get all performance for a specific workout
+    -   `GET /api/users/:userId/exercise-history/:exerciseName?days=30` - Get exercise history for specified days
+
 ## External Dependencies
 -   **AI Integration**: OpenAI API (GPT-4o-mini) for personalized plans, chat, and recipe macro verification.
 -   **Third-Party Services**: Google Fonts CDN.
