@@ -463,15 +463,22 @@ export default function Calendar() {
               {daysInMonth.map(date => {
                 const dayEvents = getEventsForDate(date);
                 const isToday = isSameDay(date, new Date());
+                const dateStr = format(date, 'yyyy-MM-dd');
+                const isDragOver = dragOverDate === dateStr;
                 
                 return (
                   <button
                     key={date.toISOString()}
                     onClick={() => handleDateClick(date)}
-                    className={`min-h-24 p-2 border rounded-md text-left hover-elevate active-elevate-2 transition-colors ${
+                    onDragOver={(e) => handleDragOver(date, e)}
+                    onDragLeave={handleDragLeave}
+                    onDrop={(e) => handleDrop(date, e)}
+                    className={`min-h-24 p-2 border rounded-md text-left hover-elevate active-elevate-2 transition-all ${
                       !isSameMonth(date, currentMonth) ? 'opacity-50' : ''
-                    } ${isToday ? 'border-primary' : 'border-border'}`}
-                    data-testid={`calendar-day-${format(date, 'yyyy-MM-dd')}`}
+                    } ${isToday ? 'border-primary' : 'border-border'} ${
+                      isDragOver ? 'border-primary border-2 bg-primary/10' : ''
+                    }`}
+                    data-testid={`calendar-day-${dateStr}`}
                   >
                     <div className={`text-sm font-medium mb-1 ${isToday ? 'text-primary' : ''}`}>
                       {format(date, 'd')}
@@ -479,11 +486,17 @@ export default function Calendar() {
                     <div className="space-y-1">
                       {dayEvents.slice(0, 3).map(event => {
                         const eventTypeConfig = eventTypes.find(t => t.value === event.eventType);
+                        const isDragging = draggedEvent?.id === event.id;
                         return (
                           <div
                             key={event.id}
+                            draggable
+                            onDragStart={(e) => handleDragStart(event, e)}
+                            onDragEnd={handleDragEnd}
                             onClick={(e) => handleEventClick(event, e)}
-                            className={`text-xs p-1 rounded truncate ${eventTypeConfig?.color || 'bg-gray-500'} text-white`}
+                            className={`text-xs p-1 rounded truncate cursor-move ${eventTypeConfig?.color || 'bg-gray-500'} text-white transition-opacity ${
+                              isDragging ? 'opacity-50' : ''
+                            }`}
                             data-testid={`calendar-event-${event.id}`}
                           >
                             {event.startTime && `${event.startTime} `}
