@@ -408,6 +408,21 @@ export const exerciseCompletions = pgTable("exercise_completions", {
   uniqueCompletion: sql`UNIQUE (user_id, workout_plan_id, exercise_name, date)`,
 }));
 
+export const exercisePerformance = pgTable("exercise_performance", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  workoutPlanId: varchar("workout_plan_id").references(() => workoutPlans.id, { onDelete: "cascade" }),
+  exerciseName: text("exercise_name").notNull(),
+  date: date("date").notNull(),
+  setNumber: integer("set_number").notNull(),
+  repsCompleted: integer("reps_completed").notNull(),
+  weightUsed: real("weight_used"), // Can be null for bodyweight exercises
+  weightUnit: text("weight_unit").default('lbs'), // lbs or kg
+  difficultyRating: integer("difficulty_rating"), // 1-10 scale for RPE (Rate of Perceived Exertion)
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const notes = pgTable("notes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -578,6 +593,11 @@ export const insertExerciseCompletionSchema = createInsertSchema(exerciseComplet
   completedAt: true,
 });
 
+export const insertExercisePerformanceSchema = createInsertSchema(exercisePerformance).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertNoteSchema = createInsertSchema(notes).omit({
   id: true,
   createdAt: true,
@@ -726,6 +746,9 @@ export type ExerciseLibrary = typeof exerciseLibrary.$inferSelect;
 
 export type InsertExerciseCompletion = z.infer<typeof insertExerciseCompletionSchema>;
 export type ExerciseCompletion = typeof exerciseCompletions.$inferSelect;
+
+export type InsertExercisePerformance = z.infer<typeof insertExercisePerformanceSchema>;
+export type ExercisePerformance = typeof exercisePerformance.$inferSelect;
 
 export type InsertNote = z.infer<typeof insertNoteSchema>;
 export type Note = typeof notes.$inferSelect;
