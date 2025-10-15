@@ -7,7 +7,7 @@ import {
   userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems, drugLibrary,
   crews, crewMembers, crewChallenges, accountabilityPairs, personalExperiments, experimentLogs,
   recipes, recipeIngredients, recipeInstructions, runningCircuits, runningCircuitLogs, trails, savedTrails,
-  financialTransactions, exerciseCompletions,
+  financialTransactions, exerciseCompletions, exercisePerformance,
   whoopTokens, whoopRecovery, whoopSleep, whoopWorkouts, whoopCycles, whoopBodyMeasurements,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type HealthMetrics, type InsertHealthMetrics,
@@ -22,6 +22,7 @@ import {
   type WorkoutPlan, type InsertWorkoutPlan,
   type ExerciseLibrary, type InsertExerciseLibrary,
   type ExerciseCompletion, type InsertExerciseCompletion,
+  type ExercisePerformance, type InsertExercisePerformance,
   type Note, type InsertNote,
   type Habit, type InsertHabit, type HabitLog, type InsertHabitLog,
   type Reminder, type InsertReminder,
@@ -146,6 +147,12 @@ export interface IStorage {
   // Exercise Completions
   getExerciseCompletions(userId: string, workoutPlanId: string, date: string): Promise<ExerciseCompletion[]>;
   toggleExerciseCompletion(userId: string, workoutPlanId: string, exerciseName: string, date: string): Promise<ExerciseCompletion | null>;
+  
+  // Exercise Performance
+  logExercisePerformance(performance: InsertExercisePerformance): Promise<ExercisePerformance>;
+  getExercisePerformance(userId: string, exerciseName: string, limit?: number): Promise<ExercisePerformance[]>;
+  getWorkoutPerformance(userId: string, workoutPlanId: string, date: string): Promise<ExercisePerformance[]>;
+  getExerciseHistory(userId: string, exerciseName: string, days?: number): Promise<ExercisePerformance[]>;
   
   // Exercise Library
   getExerciseLibrary(category?: string, difficulty?: string): Promise<ExerciseLibrary[]>;
@@ -801,6 +808,45 @@ export class DatabaseStorage implements IStorage {
         .returning();
       return created;
     }
+  }
+
+  async logExercisePerformance(performance: InsertExercisePerformance): Promise<ExercisePerformance> {
+    const [created] = await db.insert(exercisePerformance).values(performance).returning();
+    return created;
+  }
+
+  async getExercisePerformance(userId: string, exerciseName: string, limit: number = 50): Promise<ExercisePerformance[]> {
+    return db.select().from(exercisePerformance)
+      .where(and(
+        eq(exercisePerformance.userId, userId),
+        eq(exercisePerformance.exerciseName, exerciseName)
+      ))
+      .orderBy(desc(exercisePerformance.date), desc(exercisePerformance.setNumber))
+      .limit(limit);
+  }
+
+  async getWorkoutPerformance(userId: string, workoutPlanId: string, date: string): Promise<ExercisePerformance[]> {
+    return db.select().from(exercisePerformance)
+      .where(and(
+        eq(exercisePerformance.userId, userId),
+        eq(exercisePerformance.workoutPlanId, workoutPlanId),
+        eq(exercisePerformance.date, date)
+      ))
+      .orderBy(exercisePerformance.setNumber);
+  }
+
+  async getExerciseHistory(userId: string, exerciseName: string, days: number = 30): Promise<ExercisePerformance[]> {
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - days);
+    const cutoffDateStr = cutoffDate.toISOString().split('T')[0];
+
+    return db.select().from(exercisePerformance)
+      .where(and(
+        eq(exercisePerformance.userId, userId),
+        eq(exercisePerformance.exerciseName, exerciseName),
+        sql`${exercisePerformance.date} >= ${cutoffDateStr}`
+      ))
+      .orderBy(desc(exercisePerformance.date), exercisePerformance.setNumber);
   }
 
   async getExerciseLibrary(category?: string, difficulty?: string): Promise<ExerciseLibrary[]> {
