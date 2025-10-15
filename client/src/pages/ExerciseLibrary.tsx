@@ -114,9 +114,37 @@ export default function ExerciseLibrary() {
     },
   });
 
+  // Improved search with equipment normalization
+  const normalizeExerciseName = (name: string): string => {
+    const equipmentWords = [
+      'barbell', 'dumbbell', 'cable', 'smith machine', 'machine', 
+      'on', 'using', 'with', 'band', 'kettlebell', 'ez bar', 'trap bar',
+      'bodyweight', 'assisted', 'weighted', 'resistance', 'incline', 
+      'decline', 'flat', 'seated', 'standing', 'lying', 'single arm',
+      'alternating', 'unilateral', 'bilateral', 'de', 'con', 'en', 'el', 'la'
+    ];
+    
+    let normalized = name.toLowerCase().trim();
+    equipmentWords.forEach(word => {
+      const regex = new RegExp(`\\b${word}\\b`, 'gi');
+      normalized = normalized.replace(regex, '').trim();
+    });
+    
+    return normalized.replace(/\s+/g, ' ').trim();
+  };
+
   // Filter exercises
   const filteredExercises = exercises?.filter((exercise) => {
-    const matchesSearch = exercise.name.toLowerCase().includes(searchTerm.toLowerCase());
+    const searchLower = searchTerm.toLowerCase().trim();
+    const exerciseNameLower = exercise.name.toLowerCase();
+    
+    // Multiple matching strategies for better search results
+    const matchesSearch = !searchTerm || 
+      exerciseNameLower.includes(searchLower) || // Direct match
+      searchLower.includes(exerciseNameLower) || // Reverse match
+      normalizeExerciseName(exercise.name).includes(normalizeExerciseName(searchTerm)) || // Normalized match
+      searchLower.split(' ').filter(w => w.length > 2).every(word => exerciseNameLower.includes(word)); // Word-based match
+    
     const matchesBodyPart =
       selectedBodyPart === "all" || exercise.bodyParts.some((bp) => bp.toLowerCase() === selectedBodyPart.toLowerCase());
     const matchesEquipment =

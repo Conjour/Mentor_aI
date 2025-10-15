@@ -134,7 +134,7 @@ export default function WorkoutPlans() {
           'on', 'using', 'with', 'band', 'kettlebell', 'ez bar', 'trap bar',
           'bodyweight', 'assisted', 'weighted', 'resistance', 'incline', 
           'decline', 'flat', 'seated', 'standing', 'lying', 'single arm',
-          'alternating', 'unilateral', 'bilateral'
+          'alternating', 'unilateral', 'bilateral', 'de', 'con', 'en', 'el', 'la'
         ];
         
         let normalized = name.toLowerCase().trim();
