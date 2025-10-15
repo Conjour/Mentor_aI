@@ -2405,6 +2405,490 @@ Return the response as a JSON object with this structure:
     }
   });
 
+  app.post("/api/users/:userId/workout-plans/for-the-ladies-advanced", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const existingPlans = await storage.getWorkoutPlans(req.params.userId);
+      const existingAdvancedPlans = existingPlans.filter(p => p.title?.startsWith('For The Ladies - Advanced'));
+      
+      const expectedTitles = [
+        'For The Ladies - Advanced - Day 1: Glute Muscle Monday',
+        'For The Ladies - Advanced - Day 2: Back and Biceps Tuesday',
+        'For The Ladies - Advanced - Day 3: Leg Day Wednesday',
+        'For The Ladies - Advanced - Day 4: Chest and Triceps Thursday',
+        'For The Ladies - Advanced - Day 5: Glute Muscle Friday'
+      ];
+      
+      const existingTitles = new Set(existingAdvancedPlans.map(p => p.title));
+      const allPlansExist = expectedTitles.every(title => existingTitles.has(title));
+      
+      if (allPlansExist && existingAdvancedPlans.length === 5) {
+        return res.json({ success: true, workouts: existingAdvancedPlans, count: existingAdvancedPlans.length });
+      }
+
+      const workouts = [
+        // DAY 1: GLUTE MUSCLE MONDAY
+        {
+          title: "For The Ladies - Advanced - Day 1: Glute Muscle Monday",
+          exercises: [
+            { 
+              name: "Hip Thrust on Smith Machine", 
+              description: "3-4 sets of 8-12 reps. Progressive loading scheme: Week 4: 50-80kg | Week 6: 60-100kg | Week 10-14: 60-110kg. Focus on glute squeeze at top.",
+              sets: 4, 
+              reps: "8-12", 
+              muscleGroups: ["legs", "glutes"], 
+              muscleSubcategories: ["glutes", "hamstrings"], 
+              movementPattern: "hinge", 
+              difficulty: "advanced", 
+              restTime: "90 seconds", 
+              equipment: "smith machine, bench, barbell pad" 
+            },
+            { 
+              name: "B-Stance Romanian Deadlifts (RDLs)", 
+              description: "3 sets per leg with 12 reps. One foot slightly behind (B-stance) for increased glute/hamstring activation. Progressive: Week 4: 7-10kg | Week 10-14: 10-20kg dumbbells.",
+              sets: 3, 
+              reps: "12 per leg", 
+              muscleGroups: ["legs", "back"], 
+              muscleSubcategories: ["hamstrings", "glutes", "lower back"], 
+              movementPattern: "hinge", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "dumbbells" 
+            },
+            { 
+              name: "Squats", 
+              description: "3 sets of 10 reps. Progressive loading: Week 12: 20-30kg | Week 14: 0-20kg (deload or technique focus).",
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes", "hamstrings"], 
+              movementPattern: "squat", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "barbell, squat rack" 
+            },
+            { 
+              name: "Hyperextensions", 
+              description: "3 sets of 20 reps. Hold weight plate at chest. Progressive: Week 4-14: 10-25kg. Focus on glute squeeze, not lower back.",
+              sets: 3, 
+              reps: "20", 
+              muscleGroups: ["back", "legs"], 
+              muscleSubcategories: ["glutes", "hamstrings", "lower back"], 
+              movementPattern: "hinge", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "hyperextension bench, weight plate" 
+            },
+            { 
+              name: "Step Ups", 
+              description: "3 sets per leg with 12 reps. SLOW and controlled tempo (3-1-3). Progressive: 5-7.5kg dumbbells. Focus on glute activation.",
+              sets: 3, 
+              reps: "12 per leg", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes"], 
+              movementPattern: "lunge", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "dumbbells, box or bench" 
+            },
+            { 
+              name: "Stairmaster Finisher", 
+              description: "15 minutes steady state cardio. Glute-focused - lean forward slightly, push through heels.",
+              sets: 1, 
+              reps: "15 min", 
+              muscleGroups: ["legs", "cardio"], 
+              muscleSubcategories: ["glutes", "quads", "calves"], 
+              movementPattern: "cardio", 
+              difficulty: "beginner", 
+              restTime: "none", 
+              equipment: "stairmaster machine" 
+            }
+          ],
+          totalDuration: 75,
+          difficulty: "advanced",
+          focus: "glute development & lower body strength"
+        },
+
+        // DAY 2: BACK AND BICEPS TUESDAY
+        {
+          title: "For The Ladies - Advanced - Day 2: Back and Biceps Tuesday",
+          exercises: [
+            { 
+              name: "Assisted Pull-ups", 
+              description: "3 sets of 10 reps. Progressive assistance reduction: Week 2: 27.5-40kg assist | Week 10-12: 33-40kg assist. Focus on lat squeeze.",
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["back", "biceps"], 
+              muscleSubcategories: ["lats", "biceps", "rear delts"], 
+              movementPattern: "pull", 
+              difficulty: "intermediate", 
+              restTime: "2 minutes", 
+              equipment: "assisted pull-up machine or bands" 
+            },
+            { 
+              name: "Seated Cable Rows", 
+              description: "3 sets of 12 reps. Progressive: Week 6: 13.75-17.50kg | Week 10-12: 27.5-42.5kg. Pull to lower chest, squeeze shoulder blades.",
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["back"], 
+              muscleSubcategories: ["lats", "rhomboids", "middle back"], 
+              movementPattern: "pull", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "cable machine with close grip handle" 
+            },
+            { 
+              name: "Face Pulls", 
+              description: "3 sets of 10-12 reps. Progressive: Week 6: 10-17.50kg | Week 12: 10-21kg. Pull to face level, external rotation at end.",
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["shoulders", "back"], 
+              muscleSubcategories: ["rear delts", "upper back", "rotator cuff"], 
+              movementPattern: "pull", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "cable machine with rope attachment" 
+            },
+            { 
+              name: "Rear Delt Flyes", 
+              description: "3 sets of 12 reps. Progressive: Week 6-12: 12-14.5kg dumbbells or 1.25kg cable stack per side. Chest supported or cables.",
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["shoulders"], 
+              muscleSubcategories: ["rear delts"], 
+              movementPattern: "fly", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "dumbbells or cables" 
+            },
+            { 
+              name: "Cable Curls", 
+              description: "3 sets of 10-12 reps. Progressive: Week 6: 7.50-10kg | Week 12: 6.25-11.25kg. Strict form, control eccentric.",
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["biceps"], 
+              muscleSubcategories: ["biceps brachii"], 
+              movementPattern: "pull", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "cable machine with straight bar" 
+            },
+            { 
+              name: "Hammer Curls", 
+              description: "3 sets of 10-12 reps. Progressive: Week 6-12: 4-7kg dumbbells. Neutral grip, targets brachialis and forearms.",
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["biceps"], 
+              muscleSubcategories: ["brachialis", "forearms"], 
+              movementPattern: "pull", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "dumbbells" 
+            },
+            { 
+              name: "Weighted Plank Hold", 
+              description: "2-3 sets of 30-60 seconds. Add plate on back for progression. Core finisher.",
+              sets: 3, 
+              reps: "45 sec", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["abs", "obliques"], 
+              movementPattern: "isometric", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "mat, weight plate" 
+            }
+          ],
+          totalDuration: 70,
+          difficulty: "advanced",
+          focus: "back thickness & bicep development"
+        },
+
+        // DAY 3: LEG DAY WEDNESDAY
+        {
+          title: "For The Ladies - Advanced - Day 3: Leg Day Wednesday",
+          exercises: [
+            { 
+              name: "Single Leg Press", 
+              description: "2 sets of 15 reps per leg. Progressive: Week 4-6: 10-15kg per leg | Week 12-14: bodyweight/no weight focus. Unilateral leg development.",
+              sets: 2, 
+              reps: "15 per leg", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes"], 
+              movementPattern: "push", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "leg press machine" 
+            },
+            { 
+              name: "Leg Press", 
+              description: "4 sets of 10-12 reps. Progressive loading: Week 4: 120-140kg | Week 10-12: 140-180kg | Week 14: deload 45-65kg. Feet high and wide for glutes.",
+              sets: 4, 
+              reps: "10-12", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes", "hamstrings"], 
+              movementPattern: "push", 
+              difficulty: "advanced", 
+              restTime: "2 minutes", 
+              equipment: "leg press machine" 
+            },
+            { 
+              name: "Seated Leg Extensions", 
+              description: "3 sets of 12-15 reps. Progressive: Week 4: 33-40kg | Week 12: 54-75kg. Quad isolation, control the negative.",
+              sets: 3, 
+              reps: "12-15", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads"], 
+              movementPattern: "isolation", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "leg extension machine" 
+            },
+            { 
+              name: "Lying Leg Curls", 
+              description: "3 sets of 10-12 reps. Progressive: Week 4: 25-42kg | Week 12: 32-53kg. Hamstring isolation, squeeze at top.",
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["hamstrings"], 
+              movementPattern: "isolation", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "lying leg curl machine" 
+            },
+            { 
+              name: "Standing Calf Raises", 
+              description: "3-4 sets of 15-20 reps. Progressive: Week 4-12: 35-95kg. Full range of motion, stretch at bottom, squeeze at top.",
+              sets: 4, 
+              reps: "15-20", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["calves", "gastrocnemius"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "standing calf raise machine" 
+            },
+            { 
+              name: "Cable Crunches", 
+              description: "3 sets of 15 reps. Ab finisher with cable for constant tension. Focus on core contraction.",
+              sets: 3, 
+              reps: "15", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["abs"], 
+              movementPattern: "rotation", 
+              difficulty: "intermediate", 
+              restTime: "45 seconds", 
+              equipment: "cable machine with rope" 
+            }
+          ],
+          totalDuration: 70,
+          difficulty: "advanced",
+          focus: "quad & hamstring development"
+        },
+
+        // DAY 4: CHEST AND TRICEPS THURSDAY
+        {
+          title: "For The Ladies - Advanced - Day 4: Chest and Triceps Thursday",
+          exercises: [
+            { 
+              name: "Light Incline Machine Press", 
+              description: "2 sets of 15 reps. Warm-up sets: Week 10-14: 20-30kg. Activate chest with lighter weight, higher reps.",
+              sets: 2, 
+              reps: "15", 
+              muscleGroups: ["chest", "shoulders", "triceps"], 
+              muscleSubcategories: ["upper chest", "front delts", "triceps"], 
+              movementPattern: "push", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "incline chest press machine" 
+            },
+            { 
+              name: "Incline Dumbbell Press", 
+              description: "4 sets of 10 reps. Progressive loading per set: Week 10: 7-12.5kg | Week 14: 7-12.5kg. Increase weight each set.",
+              sets: 4, 
+              reps: "10", 
+              muscleGroups: ["chest", "shoulders", "triceps"], 
+              muscleSubcategories: ["upper chest", "front delts", "triceps"], 
+              movementPattern: "push", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "dumbbells, incline bench" 
+            },
+            { 
+              name: "Smith Machine Press or Barbell Bench Press", 
+              description: "3 sets of 10 reps. Progressive: Week 4-10: 0-5kg per side | Week 14: 0-5kg. Focus on form and chest activation.",
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["chest", "triceps", "shoulders"], 
+              muscleSubcategories: ["middle chest", "triceps"], 
+              movementPattern: "push", 
+              difficulty: "intermediate", 
+              restTime: "2 minutes", 
+              equipment: "smith machine or barbell, bench" 
+            },
+            { 
+              name: "Chest Flys (Cable or Dumbbell)", 
+              description: "3 sets of 12 reps. Progressive: Week 4-10: 2.50-3.75kg per cable | Week 14: 12.5-26kg machine. Stretch and squeeze.",
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["chest"], 
+              muscleSubcategories: ["middle chest", "inner chest"], 
+              movementPattern: "fly", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "cables or dumbbells" 
+            },
+            { 
+              name: "Tricep Pushdowns (Rope or Bar)", 
+              description: "3 sets of 12 reps. Progressive: Week 4: 12-17.5kg | Week 10-14: 7.50-15kg. Lock elbows, extend fully.",
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["triceps"], 
+              muscleSubcategories: ["triceps"], 
+              movementPattern: "push", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "cable machine with rope or bar" 
+            },
+            { 
+              name: "Overhead Tricep Extensions (Cable or Dumbbell)", 
+              description: "3 sets of 12-15 reps. Progressive: Week 4-14: 2.50-5kg cable. Stretch triceps at bottom, full extension at top.",
+              sets: 3, 
+              reps: "12-15", 
+              muscleGroups: ["triceps"], 
+              muscleSubcategories: ["long head triceps"], 
+              movementPattern: "push", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "cable machine or dumbbell" 
+            },
+            { 
+              name: "Hanging Knee Raises", 
+              description: "3 sets of 12 reps. Ab finisher - focus on lower abs. Control the swing.",
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["lower abs", "hip flexors"], 
+              movementPattern: "rotation", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "pull-up bar or captain's chair" 
+            }
+          ],
+          totalDuration: 75,
+          difficulty: "advanced",
+          focus: "upper chest & tricep definition"
+        },
+
+        // DAY 5: GLUTE MUSCLE FRIDAY
+        {
+          title: "For The Ladies - Advanced - Day 5: Glute Muscle Friday",
+          exercises: [
+            { 
+              name: "Hip Thrust on Smith Machine", 
+              description: "3-4 sets of 8-12 reps. Progressive: Week 4: 60-100kg | Week 12-14: 70-100kg. End week strong with heavy glute work.",
+              sets: 4, 
+              reps: "8-12", 
+              muscleGroups: ["legs", "glutes"], 
+              muscleSubcategories: ["glutes", "hamstrings"], 
+              movementPattern: "hinge", 
+              difficulty: "advanced", 
+              restTime: "2 minutes", 
+              equipment: "smith machine, bench, barbell pad" 
+            },
+            { 
+              name: "B-Stance RDLs", 
+              description: "3 sets of 10-12 reps per leg. Week 10-12: 10-20kg dumbbells. B-stance for maximum glute/hamstring stretch.",
+              sets: 3, 
+              reps: "10-12 per leg", 
+              muscleGroups: ["legs", "back"], 
+              muscleSubcategories: ["hamstrings", "glutes", "lower back"], 
+              movementPattern: "hinge", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "dumbbells" 
+            },
+            { 
+              name: "Squats", 
+              description: "3 sets of 10 reps. Progressive: Week 12: 10-40kg. Focus on depth and glute activation.",
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes", "hamstrings"], 
+              movementPattern: "squat", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "barbell, squat rack" 
+            },
+            { 
+              name: "Hyperextensions", 
+              description: "3 sets of 20 reps. Week 12: 10-25kg weight plate. Glute squeeze, not lower back arch.",
+              sets: 3, 
+              reps: "20", 
+              muscleGroups: ["back", "legs"], 
+              muscleSubcategories: ["glutes", "hamstrings", "lower back"], 
+              movementPattern: "hinge", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "hyperextension bench, weight plate" 
+            },
+            { 
+              name: "Cable Step Ups - 8-8-8 Method", 
+              description: "3 sets of 12 per leg. Last set: 8-8-8 Method (8 reps, drop weight, 8 reps, drop weight, 8 reps). Week 12: 5-7.5kg attachment.",
+              sets: 3, 
+              reps: "12 per leg (last set 8-8-8)", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes"], 
+              movementPattern: "lunge", 
+              difficulty: "advanced", 
+              restTime: "90 seconds", 
+              equipment: "cable machine with ankle strap, box or bench" 
+            },
+            { 
+              name: "Stairmaster Finisher", 
+              description: "15 minutes. End the week with glute-focused cardio. Lean forward, push through heels.",
+              sets: 1, 
+              reps: "15 min", 
+              muscleGroups: ["legs", "cardio"], 
+              muscleSubcategories: ["glutes", "quads", "calves"], 
+              movementPattern: "cardio", 
+              difficulty: "beginner", 
+              restTime: "none", 
+              equipment: "stairmaster machine" 
+            }
+          ],
+          totalDuration: 75,
+          difficulty: "advanced",
+          focus: "glute activation & lower body finisher"
+        }
+      ];
+
+      const allWorkouts = [];
+      
+      for (const workout of workouts) {
+        if (!existingTitles.has(workout.title)) {
+          const created = await storage.createWorkoutPlan({
+            userId: req.params.userId,
+            title: workout.title,
+            exercises: workout.exercises,
+            totalDuration: workout.totalDuration,
+            difficulty: workout.difficulty,
+            focus: workout.focus
+          });
+          allWorkouts.push(created);
+        } else {
+          const existing = existingAdvancedPlans.find(p => p.title === workout.title);
+          if (existing) {
+            allWorkouts.push(existing);
+          }
+        }
+      }
+
+      res.json({ success: true, workouts: allWorkouts, count: allWorkouts.length });
+    } catch (error) {
+      console.error("Seed For The Ladies Advanced program error:", error);
+      res.status(500).json({ error: "Failed to seed For The Ladies Advanced program" });
+    }
+  });
+
   app.post("/api/users/:userId/workout-plans/generate", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
       const metrics = await storage.getHealthMetrics(req.params.userId);
