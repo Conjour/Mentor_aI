@@ -33,6 +33,8 @@ export default function Calendar() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+  const [draggedEvent, setDraggedEvent] = useState<CalendarEvent | null>(null);
+  const [dragOverDate, setDragOverDate] = useState<string | null>(null);
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
@@ -167,6 +169,58 @@ export default function Calendar() {
       completed: event.completed || false,
     });
     setIsDialogOpen(true);
+  };
+
+  const handleDragStart = (event: CalendarEvent, e: React.DragEvent) => {
+    e.stopPropagation();
+    setDraggedEvent(event);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/html', e.currentTarget.innerHTML);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedEvent(null);
+    setDragOverDate(null);
+  };
+
+  const handleDragOver = (date: Date, e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverDate(format(date, 'yyyy-MM-dd'));
+  };
+
+  const handleDragLeave = () => {
+    setDragOverDate(null);
+  };
+
+  const handleDrop = (date: Date, e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (!draggedEvent) return;
+    
+    const newDate = format(date, 'yyyy-MM-dd');
+    
+    // Don't update if dropping on the same date
+    if (newDate === draggedEvent.date) {
+      setDraggedEvent(null);
+      setDragOverDate(null);
+      return;
+    }
+
+    // Update the event with the new date
+    updateMutation.mutate({ 
+      id: draggedEvent.id, 
+      data: { date: newDate } 
+    }, {
+      onSuccess: () => {
+        toast({ title: "Event moved successfully" });
+      }
+    });
+    
+    setDraggedEvent(null);
+    setDragOverDate(null);
   };
 
   const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
