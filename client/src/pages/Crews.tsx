@@ -125,17 +125,17 @@ export default function Crews() {
               <p className="text-muted-foreground">Collaborate and compete together</p>
             </div>
           </div>
-          <Button onClick={() => setCreateCrewOpen(true)} data-testid="button-create-team">
+          <Button onClick={() => setCreateCrewOpen(true)} data-testid="button-create-crew">
             <Plus className="h-4 w-4 mr-2" />
-            Create Team
+            Create Crew
           </Button>
         </div>
       </div>
 
       <Tabs defaultValue="browse" className="space-y-6">
         <TabsList className="grid w-full max-w-md grid-cols-2">
-          <TabsTrigger value="browse" data-testid="tab-browse-teams">Browse Crews</TabsTrigger>
-          <TabsTrigger value="my-teams" data-testid="tab-my-teams">
+          <TabsTrigger value="browse" data-testid="tab-browse-crews">Browse Crews</TabsTrigger>
+          <TabsTrigger value="my-crews" data-testid="tab-my-crews">
             My Crews {myCrews.length > 0 && <Badge variant="secondary" className="ml-1">{myCrews.length}</Badge>}
           </TabsTrigger>
         </TabsList>
@@ -144,7 +144,7 @@ export default function Crews() {
           <Card>
             <CardHeader>
               <CardTitle>All Crews</CardTitle>
-              <CardDescription>Browse and join public teams</CardDescription>
+              <CardDescription>Browse and join public crews</CardDescription>
             </CardHeader>
             <CardContent>
               {crewsLoading ? (
@@ -155,19 +155,19 @@ export default function Crews() {
                 </div>
               ) : allCrews && allCrews.length > 0 ? (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {allCrews.map((team: any) => (
-                    <Card key={team.id} className="hover-elevate cursor-pointer" onClick={() => {
-                      setSelectedCrew(team);
+                  {allCrews.map((crew: any) => (
+                    <Card key={crew.id} className="hover-elevate cursor-pointer" onClick={() => {
+                      setSelectedCrew(crew);
                       setCrewDetailsOpen(true);
-                    }} data-testid={`team-card-${team.id}`}>
+                    }} data-testid={`crew-card-${crew.id}`}>
                       <CardHeader>
-                        <CardTitle className="text-lg" data-testid={`team-name-${team.id}`}>{team.name}</CardTitle>
-                        <CardDescription className="line-clamp-2">{team.description || 'No description'}</CardDescription>
+                        <CardTitle className="text-lg" data-testid={`crew-name-${crew.id}`}>{crew.name}</CardTitle>
+                        <CardDescription className="line-clamp-2">{crew.description || 'No description'}</CardDescription>
                       </CardHeader>
                       <CardContent>
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                           <Users2 className="h-4 w-4" />
-                          <span data-testid={`team-members-${team.id}`}>{team.memberCount} members</span>
+                          <span data-testid={`crew-members-${crew.id}`}>{crew.memberCount} members</span>
                         </div>
                       </CardContent>
                     </Card>
@@ -176,14 +176,14 @@ export default function Crews() {
               ) : (
                 <div className="text-center py-12 text-muted-foreground">
                   <Users2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p>No teams available</p>
+                  <p>No crews available</p>
                 </div>
               )}
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="my-teams" className="space-y-4">
+        <TabsContent value="my-crews" className="space-y-4">
           <Card>
             <CardHeader>
               <CardTitle>My Crews</CardTitle>
@@ -192,19 +192,19 @@ export default function Crews() {
             <CardContent>
               {myCrews.length > 0 ? (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {myCrews.map((team: any) => (
-                    <Card key={team.id} className="hover-elevate cursor-pointer" onClick={() => {
-                      setSelectedCrew(team);
+                  {myCrews.map((crew: any) => (
+                    <Card key={crew.id} className="hover-elevate cursor-pointer" onClick={() => {
+                      setSelectedCrew(crew);
                       setCrewDetailsOpen(true);
-                    }} data-testid={`my-team-${team.id}`}>
+                    }} data-testid={`my-crew-${crew.id}`}>
                       <CardHeader>
-                        <CardTitle className="text-lg">{team.name}</CardTitle>
-                        <CardDescription className="line-clamp-2">{team.description || 'No description'}</CardDescription>
+                        <CardTitle className="text-lg">{crew.name}</CardTitle>
+                        <CardDescription className="line-clamp-2">{crew.description || 'No description'}</CardDescription>
                       </CardHeader>
                       <CardContent>
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                           <Users2 className="h-4 w-4" />
-                          <span>{team.memberCount} members</span>
+                          <span>{crew.memberCount} members</span>
                         </div>
                       </CardContent>
                     </Card>
@@ -213,7 +213,7 @@ export default function Crews() {
               ) : (
                 <div className="text-center py-12 text-muted-foreground">
                   <Users2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p>You haven't joined any teams yet</p>
+                  <p>You haven't joined any crews yet</p>
                 </div>
               )}
             </CardContent>
@@ -222,20 +222,20 @@ export default function Crews() {
       </Tabs>
 
       <Dialog open={createCrewOpen} onOpenChange={setCreateCrewOpen}>
-        <DialogContent data-testid="dialog-create-team">
+        <DialogContent data-testid="dialog-create-crew">
           <DialogHeader>
-            <DialogTitle>Create New Team</DialogTitle>
-            <DialogDescription>Create a team to collaborate with others</DialogDescription>
+            <DialogTitle>Create New Crew</DialogTitle>
+            <DialogDescription>Create a crew to collaborate with others</DialogDescription>
           </DialogHeader>
           <form onSubmit={crewForm.handleSubmit((data) => createCrewMutation.mutate(data))}>
             <div className="space-y-4">
               <div>
-                <Label htmlFor="name">Team Name</Label>
+                <Label htmlFor="name">Crew Name</Label>
                 <Input
                   id="name"
                   {...crewForm.register('name', { required: true })}
-                  placeholder="Enter team name"
-                  data-testid="input-team-name"
+                  placeholder="Enter crew name"
+                  data-testid="input-crew-name"
                 />
               </div>
               <div>
@@ -243,17 +243,17 @@ export default function Crews() {
                 <Textarea
                   id="description"
                   {...crewForm.register('description')}
-                  placeholder="What is this team about?"
-                  data-testid="input-team-description"
+                  placeholder="What is this crew about?"
+                  data-testid="input-crew-description"
                 />
               </div>
               <div className="flex items-center justify-between">
-                <Label htmlFor="isPrivate">Private Team</Label>
+                <Label htmlFor="isPrivate">Private Crew</Label>
                 <Switch
                   id="isPrivate"
                   checked={crewForm.watch('isPrivate')}
                   onCheckedChange={(checked) => crewForm.setValue('isPrivate', checked)}
-                  data-testid="switch-team-private"
+                  data-testid="switch-crew-private"
                 />
               </div>
             </div>
@@ -261,8 +261,8 @@ export default function Crews() {
               <Button type="button" variant="outline" onClick={() => setCreateCrewOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={createCrewMutation.isPending} data-testid="button-submit-team">
-                Create Team
+              <Button type="submit" disabled={createCrewMutation.isPending} data-testid="button-submit-crew">
+                Create Crew
               </Button>
             </DialogFooter>
           </form>
@@ -270,7 +270,7 @@ export default function Crews() {
       </Dialog>
 
       <Dialog open={crewDetailsOpen} onOpenChange={setCrewDetailsOpen}>
-        <DialogContent className="max-w-2xl" data-testid="dialog-team-details">
+        <DialogContent className="max-w-2xl" data-testid="dialog-crew-details">
           <DialogHeader>
             <DialogTitle className="text-2xl">{selectedCrew?.name}</DialogTitle>
             <DialogDescription>{selectedCrew?.description || 'No description'}</DialogDescription>
@@ -298,7 +298,7 @@ export default function Crews() {
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-semibold flex items-center gap-2">
                   <Trophy className="h-4 w-4" />
-                  Team Challenges ({crewChallenges?.length || 0})
+                  Crew Challenges ({crewChallenges?.length || 0})
                 </h3>
                 {isCrewAdmin && (
                   <Button size="sm" variant="outline" onClick={() => setCreateChallengeOpen(true)} data-testid="button-create-challenge">
@@ -348,18 +348,18 @@ export default function Crews() {
                 variant="outline"
                 onClick={() => leaveCrewMutation.mutate(selectedCrew?.id)}
                 disabled={leaveCrewMutation.isPending}
-                data-testid="button-leave-team"
+                data-testid="button-leave-crew"
               >
-                Leave Team
+                Leave Crew
               </Button>
             ) : (
               <Button
                 onClick={() => joinCrewMutation.mutate(selectedCrew?.id)}
                 disabled={joinCrewMutation.isPending}
-                data-testid="button-join-team"
+                data-testid="button-join-crew"
               >
                 <UserPlus className="h-4 w-4 mr-2" />
-                Join Team
+                Join Crew
               </Button>
             )}
           </DialogFooter>
@@ -369,8 +369,8 @@ export default function Crews() {
       <Dialog open={createChallengeOpen} onOpenChange={setCreateChallengeOpen}>
         <DialogContent data-testid="dialog-create-challenge">
           <DialogHeader>
-            <DialogTitle>Create Team Challenge</DialogTitle>
-            <DialogDescription>Set a goal for your team to achieve together</DialogDescription>
+            <DialogTitle>Create Crew Challenge</DialogTitle>
+            <DialogDescription>Set a goal for your crew to achieve together</DialogDescription>
           </DialogHeader>
           <form onSubmit={challengeForm.handleSubmit((data) => createChallengeMutation.mutate(data))}>
             <div className="space-y-4">
