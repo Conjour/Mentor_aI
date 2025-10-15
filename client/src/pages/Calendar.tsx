@@ -213,10 +213,6 @@ export default function Calendar() {
     updateMutation.mutate({ 
       id: draggedEvent.id, 
       data: { date: newDate } 
-    }, {
-      onSuccess: () => {
-        toast({ title: "Event moved successfully" });
-      }
     });
     
     setDraggedEvent(null);
