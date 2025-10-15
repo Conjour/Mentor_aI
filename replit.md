@@ -58,6 +58,16 @@ Preferred communication style: Simple, everyday language.
     -   `GET /api/users/:userId/workout-performance?workoutPlanId=X&date=Y` - Get all performance for a specific workout
     -   `GET /api/users/:userId/exercise-history/:exerciseName?days=30` - Get exercise history for specified days
 
+### Pre-Built Workout Programs
+-   **For The Ladies - Advanced**: Premium 5-day progressive overload program targeting glute development and full-body strength
+    -   **Day 1 - Glute Muscle Monday**: Hip thrusts (50-110kg progression), B-stance RDLs, squats, hyperextensions, step-ups, stairmaster
+    -   **Day 2 - Back & Biceps**: Assisted pull-ups, seated cable rows, face pulls, rear delt flyes, cable/hammer curls, weighted planks
+    -   **Day 3 - Leg Day Wednesday**: Single leg press, leg press (120-180kg progression), leg extensions, leg curls, calf raises, cable crunches
+    -   **Day 4 - Chest & Triceps**: Incline DB press, Smith/barbell bench, chest flyes, tricep pushdowns, overhead extensions, hanging knee raises
+    -   **Day 5 - Glute Muscle Friday**: Hip thrusts, B-stance RDLs, squats, hyperextensions, cable step-ups (8-8-8 drop set method), stairmaster
+    -   **Advanced Techniques**: B-stance variations, progressive loading schemes (weekly weight increases), 8-8-8 drop set finishers, tempo control (3-1-3)
+    -   **API Endpoint**: `POST /api/users/:userId/workout-plans/for-the-ladies-advanced` - Creates all 5 workouts with detailed exercise descriptions
+
 ## External Dependencies
 -   **AI Integration**: OpenAI API (GPT-4o-mini) for personalized plans, chat, and recipe macro verification.
 -   **Third-Party Services**: Google Fonts CDN.
