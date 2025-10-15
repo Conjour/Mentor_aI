@@ -126,9 +126,60 @@ export default function WorkoutPlans() {
         }
       }
       
-      // Search for matching exercise by name (case-insensitive, partial match)
-      const searchTerm = selectedExerciseForVideo.toLowerCase();
-      const match = exercises.find(ex => 
+      // Improved search for matching exercise by name with equipment variations
+      const normalizeExerciseName = (name: string): string => {
+        // Remove common equipment and modifier words to get core exercise name
+        const equipmentWords = [
+          'barbell', 'dumbbell', 'cable', 'smith machine', 'machine', 
+          'on', 'using', 'with', 'band', 'kettlebell', 'ez bar', 'trap bar',
+          'bodyweight', 'assisted', 'weighted', 'resistance', 'incline', 
+          'decline', 'flat', 'seated', 'standing', 'lying', 'single arm',
+          'alternating', 'unilateral', 'bilateral'
+        ];
+        
+        let normalized = name.toLowerCase().trim();
+        
+        // Remove equipment words
+        equipmentWords.forEach(word => {
+          const regex = new RegExp(`\\b${word}\\b`, 'gi');
+          normalized = normalized.replace(regex, '').trim();
+        });
+        
+        // Clean up multiple spaces
+        normalized = normalized.replace(/\s+/g, ' ').trim();
+        
+        return normalized;
+      };
+
+      const searchTerm = selectedExerciseForVideo.toLowerCase().trim();
+      const normalizedSearch = normalizeExerciseName(selectedExerciseForVideo);
+      
+      // Try multiple matching strategies in order of precision
+      let match = null;
+      
+      // 1. Exact match (case-insensitive)
+      match = exercises.find(ex => ex.name.toLowerCase() === searchTerm);
+      if (match) return match;
+      
+      // 2. Normalized core exercise name match
+      match = exercises.find(ex => {
+        const normalizedEx = normalizeExerciseName(ex.name);
+        return normalizedEx === normalizedSearch || 
+               (normalizedEx && normalizedSearch && normalizedEx.includes(normalizedSearch)) ||
+               (normalizedEx && normalizedSearch && normalizedSearch.includes(normalizedEx));
+      });
+      if (match) return match;
+      
+      // 3. Word-based partial match (all words from search must appear in exercise name)
+      const searchWords = searchTerm.split(' ').filter(w => w.length > 2); // Skip short words
+      match = exercises.find(ex => {
+        const exName = ex.name.toLowerCase();
+        return searchWords.every(word => exName.includes(word));
+      });
+      if (match) return match;
+      
+      // 4. Original partial match fallback
+      match = exercises.find(ex => 
         ex.name.toLowerCase().includes(searchTerm) || 
         searchTerm.includes(ex.name.toLowerCase())
       );
