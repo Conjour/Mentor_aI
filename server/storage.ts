@@ -8,6 +8,7 @@ import {
   crews, crewMembers, crewChallenges, accountabilityPairs, personalExperiments, experimentLogs,
   recipes, recipeIngredients, recipeInstructions, runningCircuits, runningCircuitLogs, trails, savedTrails,
   financialTransactions, exerciseCompletions, exercisePerformance,
+  nonNegotiables, nonNegotiableCompletions,
   whoopTokens, whoopRecovery, whoopSleep, whoopWorkouts, whoopCycles, whoopBodyMeasurements,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type HealthMetrics, type InsertHealthMetrics,
@@ -23,6 +24,8 @@ import {
   type ExerciseLibrary, type InsertExerciseLibrary,
   type ExerciseCompletion, type InsertExerciseCompletion,
   type ExercisePerformance, type InsertExercisePerformance,
+  type NonNegotiable, type InsertNonNegotiable,
+  type NonNegotiableCompletion, type InsertNonNegotiableCompletion,
   type Note, type InsertNote,
   type Habit, type InsertHabit, type HabitLog, type InsertHabitLog,
   type Reminder, type InsertReminder,
@@ -153,6 +156,13 @@ export interface IStorage {
   getExercisePerformance(userId: string, exerciseName: string, limit?: number): Promise<ExercisePerformance[]>;
   getWorkoutPerformance(userId: string, workoutPlanId: string, date: string): Promise<ExercisePerformance[]>;
   getExerciseHistory(userId: string, exerciseName: string, days?: number): Promise<ExercisePerformance[]>;
+  
+  // Non-Negotiables
+  getNonNegotiables(userId: string): Promise<NonNegotiable[]>;
+  createNonNegotiable(nonNegotiable: InsertNonNegotiable): Promise<NonNegotiable>;
+  deleteNonNegotiable(id: string, userId: string): Promise<void>;
+  getNonNegotiableCompletions(userId: string, date: string): Promise<NonNegotiableCompletion[]>;
+  toggleNonNegotiableCompletion(nonNegotiableId: string, userId: string, date: string): Promise<NonNegotiableCompletion | null>;
   
   // Exercise Library
   getExerciseLibrary(category?: string, difficulty?: string): Promise<ExerciseLibrary[]>;
@@ -847,6 +857,53 @@ export class DatabaseStorage implements IStorage {
         sql`${exercisePerformance.date} >= ${cutoffDateStr}`
       ))
       .orderBy(desc(exercisePerformance.date), exercisePerformance.setNumber);
+  }
+
+  async getNonNegotiables(userId: string): Promise<NonNegotiable[]> {
+    return db.select().from(nonNegotiables)
+      .where(eq(nonNegotiables.userId, userId))
+      .orderBy(nonNegotiables.createdAt);
+  }
+
+  async createNonNegotiable(nonNegotiable: InsertNonNegotiable): Promise<NonNegotiable> {
+    const [created] = await db.insert(nonNegotiables).values(nonNegotiable).returning();
+    return created;
+  }
+
+  async deleteNonNegotiable(id: string, userId: string): Promise<void> {
+    await db.delete(nonNegotiables)
+      .where(and(
+        eq(nonNegotiables.id, id),
+        eq(nonNegotiables.userId, userId)
+      ));
+  }
+
+  async getNonNegotiableCompletions(userId: string, date: string): Promise<NonNegotiableCompletion[]> {
+    return db.select().from(nonNegotiableCompletions)
+      .where(and(
+        eq(nonNegotiableCompletions.userId, userId),
+        eq(nonNegotiableCompletions.date, date)
+      ));
+  }
+
+  async toggleNonNegotiableCompletion(nonNegotiableId: string, userId: string, date: string): Promise<NonNegotiableCompletion | null> {
+    const existing = await db.select().from(nonNegotiableCompletions)
+      .where(and(
+        eq(nonNegotiableCompletions.nonNegotiableId, nonNegotiableId),
+        eq(nonNegotiableCompletions.date, date)
+      ))
+      .limit(1);
+
+    if (existing.length > 0) {
+      await db.delete(nonNegotiableCompletions)
+        .where(eq(nonNegotiableCompletions.id, existing[0].id));
+      return null;
+    } else {
+      const [created] = await db.insert(nonNegotiableCompletions)
+        .values({ nonNegotiableId, userId, date })
+        .returning();
+      return created;
+    }
   }
 
   async getExerciseLibrary(category?: string, difficulty?: string): Promise<ExerciseLibrary[]> {
