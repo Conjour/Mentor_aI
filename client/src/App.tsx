@@ -24,6 +24,7 @@ import Planner from "@/pages/Planner";
 import Calendar from "@/pages/Calendar";
 import Markets from "@/pages/Markets";
 import Tips from "@/pages/Tips";
+import WellnessTips from "@/pages/WellnessTips";
 import Reflection from "@/pages/Reflection";
 import Profile from "@/pages/Profile";
 import Steps from "@/pages/Steps";
@@ -124,6 +125,9 @@ function Router() {
       </Route>
       <Route path="/tips">
         <ProtectedRouteWrapper component={Tips} />
+      </Route>
+      <Route path="/wellness-tips">
+        <ProtectedRouteWrapper component={WellnessTips} />
       </Route>
       <Route path="/reflection">
         <ProtectedRouteWrapper component={Reflection} />

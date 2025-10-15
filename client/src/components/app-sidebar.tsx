@@ -38,7 +38,7 @@ const planningTools = [
 const preparationTools = [
   { title: "Pantry & Fridge", url: "/pantry-fridge", icon: ChefHat },
   { title: "Notes", url: "/notes", icon: StickyNote },
-  { title: "Tips & Research", url: "/tips", icon: Lightbulb },
+  { title: "Wellness Tips", url: "/wellness-tips", icon: Lightbulb },
   { title: "Drug Library", url: "/drug-library", icon: Pill },
   { title: "Steroids & PEDs Info", url: "/steroids-info", icon: AlertTriangle },
 ];
@@ -95,7 +95,7 @@ export function AppSidebar() {
     'Notes': 'StickyNote',
     'N-of-1 Experiments': 'Beaker',
     'Crypto Markets': 'TrendingUp',
-    'Tips & Research': 'Lightbulb',
+    'Wellness Tips': 'Lightbulb',
     'Drug Library': 'Pill',
     'Steroids & PEDs Info': 'AlertTriangle',
     'Weekly Reflection': 'Calendar',
