@@ -15,6 +15,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertCalendarEventSchema, type CalendarEvent, type InsertCalendarEvent } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths } from "date-fns";
+import { WorkoutActionDialog } from "@/components/WorkoutActionDialog";
+import { useLocation } from "wouter";
 
 const eventTypes = [
   { value: "workout", label: "Workout", color: "bg-blue-500" },
@@ -29,12 +31,15 @@ const eventTypes = [
 export default function Calendar() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [draggedEvent, setDraggedEvent] = useState<CalendarEvent | null>(null);
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
+  const [workoutActionDialogOpen, setWorkoutActionDialogOpen] = useState(false);
+  const [selectedWorkoutEvent, setSelectedWorkoutEvent] = useState<CalendarEvent | null>(null);
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
@@ -156,19 +161,57 @@ export default function Calendar() {
 
   const handleEventClick = (event: CalendarEvent, e: React.MouseEvent) => {
     e.stopPropagation();
-    setEditingEvent(event);
-    form.reset({
-      title: event.title,
-      description: event.description || "",
-      date: event.date,
-      startTime: event.startTime || "",
-      endTime: event.endTime || "",
-      eventType: event.eventType,
-      color: event.color || "#6B7280",
-      notes: event.notes || "",
-      completed: event.completed || false,
-    });
-    setIsDialogOpen(true);
+    
+    if (event.eventType === "workout") {
+      setSelectedWorkoutEvent(event);
+      setWorkoutActionDialogOpen(true);
+    } else {
+      setEditingEvent(event);
+      form.reset({
+        title: event.title,
+        description: event.description || "",
+        date: event.date,
+        startTime: event.startTime || "",
+        endTime: event.endTime || "",
+        eventType: event.eventType,
+        color: event.color || "#6B7280",
+        notes: event.notes || "",
+        completed: event.completed || false,
+      });
+      setIsDialogOpen(true);
+    }
+  };
+
+  const handleEditWorkout = () => {
+    if (selectedWorkoutEvent) {
+      setEditingEvent(selectedWorkoutEvent);
+      form.reset({
+        title: selectedWorkoutEvent.title,
+        description: selectedWorkoutEvent.description || "",
+        date: selectedWorkoutEvent.date,
+        startTime: selectedWorkoutEvent.startTime || "",
+        endTime: selectedWorkoutEvent.endTime || "",
+        eventType: selectedWorkoutEvent.eventType,
+        color: selectedWorkoutEvent.color || "#6B7280",
+        notes: selectedWorkoutEvent.notes || "",
+        completed: selectedWorkoutEvent.completed || false,
+      });
+      setIsDialogOpen(true);
+    }
+  };
+
+  const handleBeginWorkout = () => {
+    if (selectedWorkoutEvent) {
+      if (selectedWorkoutEvent.workoutPlanId) {
+        navigate(`/workout-tracking?workoutPlanId=${selectedWorkoutEvent.workoutPlanId}&date=${selectedWorkoutEvent.date}`);
+      } else {
+        toast({ 
+          title: "No workout plan linked", 
+          description: "This workout event is not linked to a workout plan. Please edit it to add a workout plan.",
+          variant: "destructive" 
+        });
+      }
+    }
   };
 
   const handleDragStart = (event: CalendarEvent, e: React.DragEvent) => {
@@ -513,6 +556,14 @@ export default function Calendar() {
           )}
         </Card>
       </div>
+
+      <WorkoutActionDialog
+        open={workoutActionDialogOpen}
+        onOpenChange={setWorkoutActionDialogOpen}
+        event={selectedWorkoutEvent}
+        onEdit={handleEditWorkout}
+        onBeginWorkout={handleBeginWorkout}
+      />
     </div>
   );
 }
