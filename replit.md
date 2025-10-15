@@ -35,7 +35,11 @@ Preferred communication style: Simple, everyday language.
 -   **Multi-Day Program Automation**: Single action schedules entire workout program (e.g., 5-day "Intense Shred" automatically scheduled Mon-Fri with weekend rest).
 -   **Calendar Cache Optimization**: Predicate-based query invalidation ensures calendar immediately reflects scheduled workouts across all month views.
 -   **Drag-and-Drop Event Management**: HTML5 drag API enables intuitive calendar event rescheduling - users can click and drag any event between dates with visual feedback (semi-transparent dragging state, highlighted drop zones). System prevents same-date drops and automatically updates event dates via PUT mutation.
--   **API Endpoint**: `POST /api/users/:userId/workout-plans/schedule-program` with programName, startDate, and restDays array validation.
+-   **Workout Tracking from Calendar**: Click workout events to open WorkoutActionDialog with "Begin Workout" or "Edit Event" options. "Begin Workout" navigates to workout tracking page where users can log exercise performance (sets, reps, weight). Calendar events include workoutPlanId linkage for seamless integration.
+-   **API Endpoints**: 
+    -   `POST /api/users/:userId/workout-plans/schedule-program` - Schedule multi-day program with restDays array validation
+    -   `POST /api/users/:userId/workout-plans/:planId/schedule` - Schedule single workout with workoutPlanId
+    -   `GET /api/users/:userId/workout-plans/:planId` - Fetch individual workout plan for tracking page
 
 ### Exercise Performance Tracking & Progression
 -   **Set-by-Set Logging**: Track individual sets with reps completed, weight used, difficulty rating (1-10), and optional notes per workout.
