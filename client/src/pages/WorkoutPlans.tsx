@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Sparkles, Dumbbell, Timer, Activity, AlertTriangle, Plus, Library, X, Info, Play, Video, Calendar } from "lucide-react";
+import { Sparkles, Dumbbell, Timer, Activity, AlertTriangle, Plus, Library, X, Info, Play, Video, Calendar, TrendingUp } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -12,6 +12,7 @@ import type { WorkoutPlan, HealthMetrics, ExerciseLibrary, ExerciseCompletion, U
 import { Skeleton } from "@/components/ui/skeleton";
 import { SpeakButton } from "@/components/SpeakButton";
 import { PerformanceLogDialog } from "@/components/PerformanceLogDialog";
+import { PerformanceHistoryDialog } from "@/components/PerformanceHistoryDialog";
 import {
   Dialog,
   DialogContent,
@@ -83,6 +84,8 @@ export default function WorkoutPlans() {
   const [restDays, setRestDays] = useState<number[]>([0, 6]); // Default: Sunday (0) and Saturday (6)
   const [performanceLogOpen, setPerformanceLogOpen] = useState(false);
   const [selectedExerciseForPerformance, setSelectedExerciseForPerformance] = useState<{ name: string; workoutPlanId: string; sets?: number; reps?: number } | null>(null);
+  const [performanceHistoryOpen, setPerformanceHistoryOpen] = useState(false);
+  const [selectedExerciseForHistory, setSelectedExerciseForHistory] = useState<{ name: string; reps?: number } | null>(null);
   const currentDate = new Date().toISOString().split('T')[0];
 
   // Fetch user preferences to get language setting
@@ -1158,7 +1161,7 @@ export default function WorkoutPlans() {
                   {exercise.description}
                 </p>
 
-                <div className="grid grid-cols-3 gap-3 text-sm">
+                <div className="grid grid-cols-3 gap-3 text-sm mb-3">
                   <div>
                     <p className="text-xs text-muted-foreground">Sets x Reps</p>
                     <p className="font-semibold" data-testid={`text-sets-reps-${index}`}>{exercise.sets} x {exercise.reps}</p>
@@ -1172,6 +1175,23 @@ export default function WorkoutPlans() {
                     <p className="font-semibold capitalize" data-testid={`text-equipment-${index}`}>{exercise.equipment}</p>
                   </div>
                 </div>
+                
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => {
+                    setSelectedExerciseForHistory({
+                      name: exercise.name,
+                      reps: parseInt(exercise.reps) || 12
+                    });
+                    setPerformanceHistoryOpen(true);
+                  }}
+                  data-testid={`button-view-history-${index}`}
+                >
+                  <TrendingUp className="h-4 w-4 mr-2" />
+                  View Performance History
+                </Button>
               </Card>
               );
             })}
@@ -1272,7 +1292,7 @@ export default function WorkoutPlans() {
                   {exercise.description}
                 </p>
 
-                <div className="grid grid-cols-3 gap-3 text-sm">
+                <div className="grid grid-cols-3 gap-3 text-sm mb-3">
                   <div>
                     <p className="text-xs text-muted-foreground">Sets x Reps</p>
                     <p className="font-semibold" data-testid={`text-sets-reps-${index}`}>{exercise.sets} x {exercise.reps}</p>
@@ -1286,6 +1306,23 @@ export default function WorkoutPlans() {
                     <p className="font-semibold capitalize" data-testid={`text-equipment-${index}`}>{exercise.equipment}</p>
                   </div>
                 </div>
+                
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => {
+                    setSelectedExerciseForHistory({
+                      name: exercise.name,
+                      reps: parseInt(exercise.reps) || 12
+                    });
+                    setPerformanceHistoryOpen(true);
+                  }}
+                  data-testid={`button-view-history-${index}`}
+                >
+                  <TrendingUp className="h-4 w-4 mr-2" />
+                  View Performance History
+                </Button>
               </Card>
               );
             })}
@@ -1418,6 +1455,15 @@ export default function WorkoutPlans() {
         targetSets={selectedExerciseForPerformance?.sets}
         targetReps={selectedExerciseForPerformance?.reps}
         onLog={logPerformanceMutation.mutate}
+      />
+
+      {/* Performance History Dialog */}
+      <PerformanceHistoryDialog
+        open={performanceHistoryOpen}
+        onOpenChange={setPerformanceHistoryOpen}
+        exerciseName={selectedExerciseForHistory?.name || ""}
+        userId={user?.id || ""}
+        targetReps={selectedExerciseForHistory?.reps}
       />
     </div>
   );

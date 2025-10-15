@@ -1,4 +1,4 @@
-import type { SelectExercisePerformance } from "@shared/schema";
+import type { ExercisePerformance } from "@shared/schema";
 
 export interface ProgressionRecommendation {
   shouldProgress: boolean;
@@ -16,7 +16,7 @@ export interface ProgressionRecommendation {
 }
 
 export function analyzeProgression(
-  performanceHistory: SelectExercisePerformance[],
+  performanceHistory: ExercisePerformance[],
   targetReps: number = 12
 ): ProgressionRecommendation {
   if (performanceHistory.length === 0) {
