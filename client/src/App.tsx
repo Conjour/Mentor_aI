@@ -51,6 +51,7 @@ import WhoopLive from "@/pages/WhoopLive";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import ExerciseLibrary from "@/pages/ExerciseLibrary";
 import Tutorial from "@/pages/Tutorial";
+import WorkoutTracking from "@/pages/WorkoutTracking";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
@@ -102,6 +103,9 @@ function Router() {
       </Route>
       <Route path="/workout">
         <ProtectedRouteWrapper component={WorkoutPlans} />
+      </Route>
+      <Route path="/workout-tracking">
+        <ProtectedRouteWrapper component={WorkoutTracking} />
       </Route>
       <Route path="/track">
         <ProtectedRouteWrapper component={Track} />
