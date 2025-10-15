@@ -75,7 +75,21 @@ Preferred communication style: Simple, everyday language.
 -   **WHOOP Integration**: WHOOP API (api.prod.whoop.com) for health and fitness data sync (recovery, sleep, workouts, cycles, body measurements) via OAuth 2.0.
     -   **Sport ID Mapping**: Comprehensive mapping of 85+ WHOOP sport IDs to readable names (Running, Cycling, Swimming, HIIT, Functional Fitness, etc.) for enhanced workout display.
     -   **Intensity Levels**: Workouts display with context-aware intensity labels based on strain values (High Intensity ≥18, Moderate-High ≥14, Moderate ≥10, Light <10).
-    -   **Dashboard Integration**: Auto-sync on page load, main dashboard displays key WHOOP metrics (recovery score, sleep duration, latest workout).
+    -   **Dashboard Integration**: Auto-sync on page load, main dashboard displays key WHOOP metrics (recovery, sleep, duration, latest workout).
+-   **Strava Integration**: Strava API v3 for activity tracking and social fitness features via OAuth 2.0.
+    -   **Activity Sync**: Automatic import of runs, rides, swims, and other activities with detailed metrics (distance, duration, pace, elevation, heart rate, calories).
+    -   **OAuth Flow**: Secure authorization with automatic token refresh for expired access tokens.
+    -   **Activity Display**: Rich activity cards showing sport type, distance, duration, average speed, elevation gain, heart rate data, and kudos count.
+    -   **Manual Sync**: One-click sync button to fetch latest activities from Strava API.
+    -   **Data Storage**: Activities stored in `strava_activities` table with polyline map data, raw JSON for extensibility.
+    -   **API Endpoints**: 
+        -   `GET /api/strava/auth-url` - Generate OAuth authorization URL
+        -   `GET /api/strava/callback` - Handle OAuth callback and token exchange
+        -   `GET /api/users/:userId/strava/status` - Check connection status
+        -   `POST /api/users/:userId/strava/sync` - Manually sync recent activities
+        -   `GET /api/users/:userId/strava/activities` - Retrieve stored activities
+        -   `DELETE /api/users/:userId/strava/disconnect` - Disconnect account
+        -   `POST /api/users/:userId/strava/refresh-token` - Refresh expired token
 -   **Accessibility & Input**: Web Speech API for text-to-speech and speech recognition.
 -   **Barcode & OCR Scanning**: `html5-qrcode` for barcode scanning, Open Food Facts API for nutrition data, `Tesseract.js` for OCR.
 -   **Exercise Video Library**: ExerciseDB API (exercisedb-api-teal.vercel.app) - Free API with 100 exercises per request limit (1,500 total), Spanish-language exercises with user-selectable language preference. Translation uses comprehensive manual mapping (100+ fitness terms) with 24-hour server-side caching.

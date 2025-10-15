@@ -11,7 +11,9 @@ import {
   financialTransactions, exerciseCompletions, exercisePerformance,
   nonNegotiables, nonNegotiableCompletions,
   whoopTokens, whoopRecovery, whoopSleep, whoopWorkouts, whoopCycles, whoopBodyMeasurements,
+  stravaTokens, stravaActivities, moodLogs, trainingLoad, terraUsers, terraData,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
+  type TrainingLoad, type InsertTrainingLoad,
   type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
   type SupplementLog, type InsertSupplementLog, type Challenge, type InsertChallenge,
@@ -358,6 +360,31 @@ export interface IStorage {
   
   getWhoopBodyMeasurement(userId: string): Promise<WhoopBodyMeasurement | undefined>;
   upsertWhoopBodyMeasurement(measurement: InsertWhoopBodyMeasurement): Promise<WhoopBodyMeasurement>;
+
+  // Strava Integration
+  getStravaToken(userId: string): Promise<any>;
+  upsertStravaToken(token: any): Promise<any>;
+  deleteStravaToken(userId: string): Promise<void>;
+  getStravaActivities(userId: string, limit?: number): Promise<any[]>;
+  upsertStravaActivity(activity: any): Promise<any>;
+  deleteStravaActivity(id: string): Promise<void>;
+
+  // Mood Tracking
+  getMoodLogs(userId: string, startDate?: string, endDate?: string): Promise<any[]>;
+  getMoodLog(userId: string, date: string): Promise<any>;
+  createMoodLog(log: any): Promise<any>;
+  updateMoodLog(id: string, userId: string, data: any): Promise<any>;
+
+  // Training Load
+  getTrainingLoad(userId: string, startDate?: string, endDate?: string): Promise<TrainingLoad[]>;
+  upsertTrainingLoad(load: InsertTrainingLoad): Promise<TrainingLoad>;
+
+  // Terra Integration
+  getTerraUser(userId: string): Promise<any>;
+  upsertTerraUser(terraUser: any): Promise<any>;
+  deleteTerraUser(userId: string): Promise<void>;
+  getTerraData(terraUserId: string, dataType?: string, startDate?: string, endDate?: string): Promise<any[]>;
+  createTerraData(data: any): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2222,6 +2249,182 @@ export class DatabaseStorage implements IStorage {
 
   async deleteWhoopWorkout(id: string): Promise<void> {
     await db.delete(whoopWorkouts).where(eq(whoopWorkouts.id, id));
+  }
+
+  // Strava Integration
+  async getStravaToken(userId: string): Promise<any> {
+    const [token] = await db.select().from(stravaTokens).where(eq(stravaTokens.userId, userId));
+    return token;
+  }
+
+  async upsertStravaToken(token: any): Promise<any> {
+    const existing = await this.getStravaToken(token.userId);
+    
+    if (existing) {
+      const [updated] = await db.update(stravaTokens)
+        .set({ ...token, updatedAt: new Date() })
+        .where(eq(stravaTokens.userId, token.userId))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(stravaTokens).values(token).returning();
+    return created;
+  }
+
+  async deleteStravaToken(userId: string): Promise<void> {
+    await db.delete(stravaTokens).where(eq(stravaTokens.userId, userId));
+  }
+
+  async getStravaActivities(userId: string, limit: number = 30): Promise<any[]> {
+    return db.select().from(stravaActivities)
+      .where(eq(stravaActivities.userId, userId))
+      .orderBy(desc(stravaActivities.startDate))
+      .limit(limit);
+  }
+
+  async upsertStravaActivity(activity: any): Promise<any> {
+    const existing = await db.select().from(stravaActivities)
+      .where(eq(stravaActivities.id, activity.id));
+    
+    if (existing.length > 0) {
+      const [updated] = await db.update(stravaActivities)
+        .set(activity)
+        .where(eq(stravaActivities.id, activity.id))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(stravaActivities).values(activity).returning();
+    return created;
+  }
+
+  async deleteStravaActivity(id: string): Promise<void> {
+    await db.delete(stravaActivities).where(eq(stravaActivities.id, id));
+  }
+
+  // Mood Tracking
+  async getMoodLogs(userId: string, startDate?: string, endDate?: string): Promise<any[]> {
+    let query = db.select().from(moodLogs).where(eq(moodLogs.userId, userId));
+    
+    if (startDate && endDate) {
+      query = query.where(and(
+        gte(moodLogs.date, startDate),
+        lte(moodLogs.date, endDate)
+      ));
+    }
+    
+    return query.orderBy(desc(moodLogs.date));
+  }
+
+  async getMoodLog(userId: string, date: string): Promise<any> {
+    const [log] = await db.select().from(moodLogs)
+      .where(and(
+        eq(moodLogs.userId, userId),
+        eq(moodLogs.date, date)
+      ));
+    return log;
+  }
+
+  async createMoodLog(log: any): Promise<any> {
+    const [created] = await db.insert(moodLogs).values(log).returning();
+    return created;
+  }
+
+  async updateMoodLog(id: string, userId: string, data: any): Promise<any> {
+    const [updated] = await db.update(moodLogs)
+      .set(data)
+      .where(and(
+        eq(moodLogs.id, id),
+        eq(moodLogs.userId, userId)
+      ))
+      .returning();
+    return updated;
+  }
+
+  // Training Load
+  async getTrainingLoad(userId: string, startDate?: string, endDate?: string): Promise<TrainingLoad[]> {
+    if (startDate && endDate) {
+      return db.select().from(trainingLoad)
+        .where(and(
+          eq(trainingLoad.userId, userId),
+          gte(trainingLoad.date, startDate),
+          lte(trainingLoad.date, endDate)
+        ))
+        .orderBy(desc(trainingLoad.date));
+    }
+    
+    return db.select().from(trainingLoad)
+      .where(eq(trainingLoad.userId, userId))
+      .orderBy(desc(trainingLoad.date));
+  }
+
+  async upsertTrainingLoad(load: InsertTrainingLoad): Promise<TrainingLoad> {
+    const existing = await db.select().from(trainingLoad)
+      .where(and(
+        eq(trainingLoad.userId, load.userId),
+        eq(trainingLoad.date, load.date)
+      ));
+    
+    if (existing.length > 0) {
+      const [updated] = await db.update(trainingLoad)
+        .set(load)
+        .where(eq(trainingLoad.id, existing[0].id))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(trainingLoad).values(load).returning();
+    return created;
+  }
+
+  // Terra Integration
+  async getTerraUser(userId: string): Promise<any> {
+    const [terraUser] = await db.select().from(terraUsers)
+      .where(eq(terraUsers.userId, userId));
+    return terraUser;
+  }
+
+  async upsertTerraUser(terraUser: any): Promise<any> {
+    const existing = await this.getTerraUser(terraUser.userId);
+    
+    if (existing) {
+      const [updated] = await db.update(terraUsers)
+        .set(terraUser)
+        .where(eq(terraUsers.userId, terraUser.userId))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(terraUsers).values(terraUser).returning();
+    return created;
+  }
+
+  async deleteTerraUser(userId: string): Promise<void> {
+    await db.delete(terraUsers).where(eq(terraUsers.userId, userId));
+  }
+
+  async getTerraData(terraUserId: string, dataType?: string, startDate?: string, endDate?: string): Promise<any[]> {
+    let query = db.select().from(terraData)
+      .where(eq(terraData.terraUserId, terraUserId));
+    
+    if (dataType) {
+      query = query.where(eq(terraData.dataType, dataType));
+    }
+    
+    if (startDate && endDate) {
+      query = query.where(and(
+        gte(terraData.date, startDate),
+        lte(terraData.date, endDate)
+      ));
+    }
+    
+    return query.orderBy(desc(terraData.date));
+  }
+
+  async createTerraData(data: any): Promise<any> {
+    const [created] = await db.insert(terraData).values(data).returning();
+    return created;
   }
 }
 

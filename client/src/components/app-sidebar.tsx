@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
@@ -46,11 +46,14 @@ const preparationTools = [
 const executionTools = [
   { title: "Habit Tracker", url: "/habits", icon: Repeat },
   { title: "Step Counter", url: "/steps", icon: Footprints },
+  { title: "Mood Tracker", url: "/mood-tracker", icon: SmilePlus },
   { title: "Mood Insights", url: "/mood-insights", icon: SmilePlus },
   { title: "N-of-1 Experiments", url: "/experiments", icon: Beaker },
   { title: "Crypto Markets", url: "/markets", icon: TrendingUp },
   { title: "WHOOP Integration", url: "/whoop", icon: Watch },
   { title: "WHOOP Live Data", url: "/whoop-live", icon: Radio },
+  { title: "Strava Integration", url: "/strava", icon: Bike },
+  { title: "Training Load Analysis", url: "/training-load", icon: BarChart3 },
   { title: "Exercise Library", url: "/exercise-library", icon: Dumbbell },
 ];
 
@@ -90,6 +93,7 @@ export function AppSidebar() {
     'Pantry & Fridge': 'ChefHat',
     'Habit Tracker': 'Repeat',
     'Smart Reminders': 'Bell',
+    'Mood Tracker': 'SmilePlus',
     'Mood Insights': 'SmilePlus',
     'Step Counter': 'Footprints',
     'Notes': 'StickyNote',
@@ -109,6 +113,8 @@ export function AppSidebar() {
     'Financial Journal': 'Wallet',
     'WHOOP Integration': 'Watch',
     'WHOOP Live Data': 'Radio',
+    'Strava Integration': 'Bike',
+    'Training Load Analysis': 'BarChart3',
     'Exercise Library': 'Dumbbell',
     'Tutorial': 'BookOpen'
   };

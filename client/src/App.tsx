@@ -32,6 +32,7 @@ import Notes from "@/pages/Notes";
 import Habits from "@/pages/Habits";
 import Reminders from "@/pages/Reminders";
 import MoodInsights from "@/pages/MoodInsights";
+import MoodTracker from "@/pages/MoodTracker";
 import CycleTracking from "@/pages/CycleTracking";
 import SteroidsInfo from "@/pages/SteroidsInfo";
 import Settings from "@/pages/Settings";
@@ -53,6 +54,8 @@ import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import ExerciseLibrary from "@/pages/ExerciseLibrary";
 import Tutorial from "@/pages/Tutorial";
 import WorkoutTracking from "@/pages/WorkoutTracking";
+import Strava from "@/pages/Strava";
+import TrainingLoad from "@/pages/TrainingLoad";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
@@ -150,6 +153,9 @@ function Router() {
       <Route path="/mood-insights">
         <ProtectedRouteWrapper component={MoodInsights} />
       </Route>
+      <Route path="/mood-tracker">
+        <ProtectedRouteWrapper component={MoodTracker} />
+      </Route>
       <Route path="/cycle-tracking">
         <ProtectedRouteWrapper component={CycleTracking} />
       </Route>
@@ -191,6 +197,12 @@ function Router() {
       </Route>
       <Route path="/whoop-live">
         <ProtectedRouteWrapper component={WhoopLive} />
+      </Route>
+      <Route path="/strava">
+        <ProtectedRouteWrapper component={Strava} />
+      </Route>
+      <Route path="/training-load">
+        <ProtectedRouteWrapper component={TrainingLoad} />
       </Route>
       <Route path="/exercise-library">
         <ProtectedRouteWrapper component={ExerciseLibrary} />

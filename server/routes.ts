@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { db } from "./db";
 import { users } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema, insertMoodLogSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -4304,6 +4304,73 @@ Provide helpful, specific advice based on the user's profile and current food in
     res.json(phase);
   });
 
+  // Mood Logs routes
+  app.get("/api/users/:userId/mood-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    const startDate = req.query.startDate as string;
+    const endDate = req.query.endDate as string;
+    
+    const logs = await storage.getMoodLogs(req.params.userId, startDate, endDate);
+    res.json(logs);
+  });
+
+  app.post("/api/users/:userId/mood-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertMoodLogSchema.parse({
+        ...req.body,
+        userId: req.params.userId,
+        date: req.body.date || new Date().toISOString().split('T')[0]
+      });
+      const log = await storage.createMoodLog(data);
+      res.json(log);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.get("/api/users/:userId/mood-logs/trends", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      const startDate = thirtyDaysAgo.toISOString().split('T')[0];
+      const endDate = new Date().toISOString().split('T')[0];
+      
+      const logs = await storage.getMoodLogs(req.params.userId, startDate, endDate);
+      
+      if (logs.length === 0) {
+        return res.json({
+          averageMood: null,
+          averageEnergy: null,
+          averageStress: null,
+          totalLogs: 0
+        });
+      }
+
+      const moodValues: { [key: string]: number } = {
+        'Happy': 5,
+        'Content': 4,
+        'Neutral': 3,
+        'Stressed': 2,
+        'Sad': 2,
+        'Anxious': 1
+      };
+
+      const totalEnergy = logs.reduce((sum: number, log: any) => sum + log.energy, 0);
+      const totalStress = logs.reduce((sum: number, log: any) => sum + log.stress, 0);
+      const totalMood = logs.reduce((sum: number, log: any) => sum + (moodValues[log.mood] || 3), 0);
+      
+      const trends = {
+        averageMood: parseFloat((totalMood / logs.length).toFixed(1)),
+        averageEnergy: parseFloat((totalEnergy / logs.length).toFixed(1)),
+        averageStress: parseFloat((totalStress / logs.length).toFixed(1)),
+        totalLogs: logs.length
+      };
+      
+      res.json(trends);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to calculate trends" });
+    }
+  });
+
   // Data Export routes
   app.get("/api/users/:userId/export", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
@@ -5681,6 +5748,476 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     } catch (error) {
       console.error("Get WHOOP data error:", error);
       res.status(500).json({ error: "Failed to fetch WHOOP data" });
+    }
+  });
+
+  // Strava Integration Routes
+  
+  // Generate Strava OAuth authorization URL
+  app.get("/api/strava/auth-url", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const clientId = process.env.STRAVA_CLIENT_ID;
+      if (!clientId) {
+        return res.status(500).json({ error: "Strava integration not configured" });
+      }
+
+      const redirectUri = `${req.protocol}://${req.get('host')}/api/strava/callback`;
+      const scope = "read,activity:read_all,profile:read_all";
+      
+      // Include userId in state to maintain session across OAuth redirect
+      const state = JSON.stringify({ userId: req.userId, rand: Math.random().toString(36).substring(2, 15) });
+      const encodedState = Buffer.from(state).toString('base64');
+      
+      const authUrl = `https://www.strava.com/oauth/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${scope}&state=${encodedState}`;
+      
+      res.json({ url: authUrl });
+    } catch (error) {
+      console.error("Strava auth URL error:", error);
+      res.status(500).json({ error: "Failed to generate authorization URL" });
+    }
+  });
+
+  // Strava OAuth callback
+  app.get("/api/strava/callback", async (req, res) => {
+    try {
+      const { code, state } = req.query;
+      
+      if (!code || typeof code !== 'string') {
+        return res.redirect('/?strava_error=no_code');
+      }
+
+      if (!state || typeof state !== 'string') {
+        return res.redirect('/?strava_error=no_state');
+      }
+
+      // Decode state to get userId
+      let userId: string;
+      try {
+        const decodedState = JSON.parse(Buffer.from(state, 'base64').toString());
+        userId = decodedState.userId;
+      } catch (e) {
+        console.error("Strava callback: failed to decode state:", e);
+        return res.redirect('/?strava_error=invalid_state');
+      }
+
+      const clientId = process.env.STRAVA_CLIENT_ID;
+      const clientSecret = process.env.STRAVA_CLIENT_SECRET;
+      
+      if (!clientId || !clientSecret) {
+        return res.redirect('/?strava_error=config');
+      }
+
+      const axios = (await import('axios')).default;
+      
+      // Exchange code for access token
+      const tokenResponse = await axios.post('https://www.strava.com/oauth/token', {
+        client_id: clientId,
+        client_secret: clientSecret,
+        code,
+        grant_type: 'authorization_code',
+      });
+
+      const tokenData = tokenResponse.data;
+      const expiresAt = new Date(tokenData.expires_at * 1000);
+
+      // Save token and athlete data
+      await storage.upsertStravaToken({
+        userId,
+        accessToken: tokenData.access_token,
+        refreshToken: tokenData.refresh_token,
+        expiresAt,
+        athleteId: tokenData.athlete.id.toString(),
+        athleteData: tokenData.athlete,
+      });
+
+      res.redirect('/strava?connected=true');
+    } catch (error) {
+      console.error("Strava callback error:", error);
+      res.redirect('/?strava_error=callback');
+    }
+  });
+
+  // Check Strava connection status
+  app.get("/api/users/:userId/strava/status", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const token = await storage.getStravaToken(req.params.userId);
+      if (!token) {
+        return res.json({ connected: false });
+      }
+      
+      res.json({ 
+        connected: true, 
+        athlete: token.athleteData 
+      });
+    } catch (error) {
+      console.error("Strava status error:", error);
+      res.status(500).json({ error: "Failed to check Strava status" });
+    }
+  });
+
+  // Refresh Strava token helper function
+  async function refreshStravaToken(userId: string): Promise<string> {
+    const token = await storage.getStravaToken(userId);
+    if (!token) throw new Error("No Strava token found");
+
+    const now = new Date();
+    if (token.expiresAt > now) {
+      return token.accessToken;
+    }
+
+    const clientId = process.env.STRAVA_CLIENT_ID;
+    const clientSecret = process.env.STRAVA_CLIENT_SECRET;
+    
+    if (!clientId || !clientSecret) {
+      throw new Error("Strava credentials not configured");
+    }
+
+    const axios = (await import('axios')).default;
+    
+    const response = await axios.post('https://www.strava.com/oauth/token', {
+      client_id: clientId,
+      client_secret: clientSecret,
+      grant_type: 'refresh_token',
+      refresh_token: token.refreshToken,
+    });
+
+    const data = response.data;
+    const expiresAt = new Date(data.expires_at * 1000);
+
+    await storage.upsertStravaToken({
+      userId,
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      expiresAt,
+      athleteId: token.athleteId,
+      athleteData: token.athleteData,
+    });
+
+    return data.access_token;
+  }
+
+  // Manually sync recent Strava activities
+  app.post("/api/users/:userId/strava/sync", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const accessToken = await refreshStravaToken(req.params.userId);
+      const axios = (await import('axios')).default;
+      
+      // Fetch recent activities from Strava
+      const response = await axios.get('https://www.strava.com/api/v3/athlete/activities', {
+        headers: { 'Authorization': `Bearer ${accessToken}` },
+        params: { per_page: 30 }
+      });
+
+      const activities = response.data;
+      let syncedCount = 0;
+
+      // Save each activity to database
+      for (const activity of activities) {
+        await storage.upsertStravaActivity({
+          id: activity.id.toString(),
+          userId: req.params.userId,
+          name: activity.name,
+          type: activity.type,
+          sportType: activity.sport_type,
+          startDate: new Date(activity.start_date),
+          distance: activity.distance,
+          movingTime: activity.moving_time,
+          elapsedTime: activity.elapsed_time,
+          totalElevationGain: activity.total_elevation_gain,
+          averageSpeed: activity.average_speed,
+          maxSpeed: activity.max_speed,
+          averageHeartrate: activity.average_heartrate,
+          maxHeartrate: activity.max_heartrate,
+          kudosCount: activity.kudos_count,
+          achievementCount: activity.achievement_count,
+          rawData: activity,
+        });
+        syncedCount++;
+      }
+
+      res.json({ success: true, count: syncedCount });
+    } catch (error) {
+      console.error("Strava sync error:", error);
+      res.status(500).json({ error: "Failed to sync Strava activities" });
+    }
+  });
+
+  // Get user's Strava activities from database
+  app.get("/api/users/:userId/strava/activities", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 30;
+      const activities = await storage.getStravaActivities(req.params.userId, limit);
+      res.json(activities);
+    } catch (error) {
+      console.error("Get Strava activities error:", error);
+      res.status(500).json({ error: "Failed to fetch Strava activities" });
+    }
+  });
+
+  // Disconnect Strava account
+  app.delete("/api/users/:userId/strava/disconnect", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const token = await storage.getStravaToken(req.params.userId);
+      
+      if (token) {
+        // Deauthorize on Strava side
+        const clientId = process.env.STRAVA_CLIENT_ID;
+        const clientSecret = process.env.STRAVA_CLIENT_SECRET;
+        
+        if (clientId && clientSecret) {
+          try {
+            const axios = (await import('axios')).default;
+            const accessToken = await refreshStravaToken(req.params.userId);
+            
+            await axios.post('https://www.strava.com/oauth/deauthorize', {
+              access_token: accessToken,
+            });
+          } catch (deauthError) {
+            console.error("Strava deauthorization error:", deauthError);
+          }
+        }
+      }
+      
+      // Delete token from database
+      await storage.deleteStravaToken(req.params.userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Strava disconnect error:", error);
+      res.status(500).json({ error: "Failed to disconnect Strava" });
+    }
+  });
+
+  // Refresh expired Strava access token
+  app.post("/api/users/:userId/strava/refresh-token", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const token = await storage.getStravaToken(req.params.userId);
+      
+      if (!token) {
+        return res.status(404).json({ error: "No Strava token found" });
+      }
+
+      const now = new Date();
+      if (token.expiresAt > now) {
+        return res.json({ 
+          accessToken: token.accessToken, 
+          expiresAt: token.expiresAt,
+          refreshed: false 
+        });
+      }
+
+      const newAccessToken = await refreshStravaToken(req.params.userId);
+      const updatedToken = await storage.getStravaToken(req.params.userId);
+      
+      res.json({ 
+        accessToken: newAccessToken, 
+        expiresAt: updatedToken?.expiresAt,
+        refreshed: true 
+      });
+    } catch (error) {
+      console.error("Strava refresh token error:", error);
+      res.status(500).json({ error: "Failed to refresh Strava token" });
+    }
+  });
+
+  // Training Load Analysis routes
+  app.get("/api/users/:userId/training-load", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      const trainingLoadData = await storage.getTrainingLoad(
+        req.params.userId, 
+        startDate as string | undefined, 
+        endDate as string | undefined
+      );
+      res.json(trainingLoadData);
+    } catch (error) {
+      console.error("Get training load error:", error);
+      res.status(500).json({ error: "Failed to fetch training load data" });
+    }
+  });
+
+  app.post("/api/users/:userId/training-load/calculate", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.params.userId;
+      const endDate = new Date();
+      const startDate = new Date();
+      startDate.setDate(startDate.getDate() - 42);
+
+      const startDateStr = startDate.toISOString().split('T')[0];
+      const endDateStr = endDate.toISOString().split('T')[0];
+
+      // Fetch WHOOP recovery and cycles for strain data
+      const [whoopRecoveryData, whoopCycles, stravaActivities, exercisePerf] = await Promise.all([
+        storage.getWhoopRecovery(userId, 42).catch(() => []),
+        storage.getWhoopCycles(userId, 42).catch(() => []),
+        storage.getStravaActivities(userId, 42).catch(() => []),
+        storage.getExercisePerformance(userId, '', 42).catch(() => [])
+      ]);
+
+      // Create a map of daily strain scores
+      const dailyStrainMap = new Map<string, { strain: number, recovery?: number }>();
+
+      // Add WHOOP cycle strain data
+      whoopCycles.forEach((cycle: any) => {
+        if (cycle.days) {
+          cycle.days.forEach((day: any) => {
+            const dateStr = day.day?.split('T')[0] || day.date?.split('T')[0];
+            if (dateStr) {
+              const strain = day.strain?.day_strain || day.strain || 0;
+              dailyStrainMap.set(dateStr, { 
+                strain,
+                recovery: dailyStrainMap.get(dateStr)?.recovery
+              });
+            }
+          });
+        }
+      });
+
+      // Add WHOOP recovery scores
+      whoopRecoveryData.forEach((recovery: any) => {
+        const dateStr = recovery.createdAt?.toISOString().split('T')[0];
+        if (dateStr) {
+          const existing = dailyStrainMap.get(dateStr) || { strain: 0 };
+          dailyStrainMap.set(dateStr, {
+            ...existing,
+            recovery: recovery.score
+          });
+        }
+      });
+
+      // Add Strava activity strain (normalize based on duration and intensity)
+      stravaActivities.forEach((activity: any) => {
+        const dateStr = activity.startDate?.toISOString().split('T')[0];
+        if (dateStr && activity.movingTime) {
+          const existing = dailyStrainMap.get(dateStr) || { strain: 0, recovery: undefined };
+          // Calculate strain estimate: movingTime (sec) / 3600 * average intensity factor
+          const intensityFactor = activity.averageHeartrate ? Math.min(activity.averageHeartrate / 150, 1.5) : 1;
+          const stravaStrain = (activity.movingTime / 3600) * intensityFactor * 5;
+          dailyStrainMap.set(dateStr, {
+            strain: existing.strain + stravaStrain,
+            recovery: existing.recovery
+          });
+        }
+      });
+
+      // Add workout performance strain
+      const workoutsByDate = new Map<string, number>();
+      exercisePerf.forEach((perf: any) => {
+        const dateStr = perf.date;
+        if (dateStr) {
+          const sets = perf.sets || 1;
+          const reps = perf.reps || 1;
+          const weight = perf.weight || 0;
+          // Calculate volume-based strain
+          const volumeStrain = (sets * reps * weight) / 1000;
+          workoutsByDate.set(dateStr, (workoutsByDate.get(dateStr) || 0) + volumeStrain);
+        }
+      });
+
+      workoutsByDate.forEach((strain, dateStr) => {
+        const existing = dailyStrainMap.get(dateStr) || { strain: 0, recovery: undefined };
+        dailyStrainMap.set(dateStr, {
+          strain: existing.strain + strain,
+          recovery: existing.recovery
+        });
+      });
+
+      // Calculate training load metrics
+      const allDates: string[] = [];
+      const currentDate = new Date(startDate);
+      while (currentDate <= endDate) {
+        allDates.push(currentDate.toISOString().split('T')[0]);
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
+
+      const trainingLoadRecords = [];
+
+      for (let i = 0; i < allDates.length; i++) {
+        const date = allDates[i];
+        const dailyData = dailyStrainMap.get(date) || { strain: 0, recovery: undefined };
+        
+        // Calculate ATL (7-day exponential moving average)
+        const atlWindow = allDates.slice(Math.max(0, i - 6), i + 1);
+        let atl = 0;
+        let atlWeight = 0;
+        const atlDecay = 2 / (7 + 1);
+        
+        atlWindow.forEach((d, idx) => {
+          const strain = dailyStrainMap.get(d)?.strain || 0;
+          const weight = Math.pow(1 - atlDecay, atlWindow.length - 1 - idx);
+          atl += strain * weight;
+          atlWeight += weight;
+        });
+        atl = atlWeight > 0 ? atl / atlWeight : 0;
+
+        // Calculate CTL (42-day exponential moving average)
+        const ctlWindow = allDates.slice(Math.max(0, i - 41), i + 1);
+        let ctl = 0;
+        let ctlWeight = 0;
+        const ctlDecay = 2 / (42 + 1);
+        
+        ctlWindow.forEach((d, idx) => {
+          const strain = dailyStrainMap.get(d)?.strain || 0;
+          const weight = Math.pow(1 - ctlDecay, ctlWindow.length - 1 - idx);
+          ctl += strain * weight;
+          ctlWeight += weight;
+        });
+        ctl = ctlWeight > 0 ? ctl / ctlWeight : 0;
+
+        // Calculate TSB (Training Stress Balance)
+        const tsb = ctl - atl;
+
+        // Generate recommendation
+        let recommendation = "";
+        if (tsb > 5) {
+          recommendation = "Well recovered, ready for hard training";
+        } else if (tsb >= 0) {
+          recommendation = "Balanced, maintain current load";
+        } else if (tsb >= -5) {
+          recommendation = "Slightly fatigued, reduce intensity";
+        } else {
+          recommendation = "Overtrained, rest needed";
+        }
+
+        // Consider WHOOP recovery if available
+        if (dailyData.recovery !== undefined) {
+          if (dailyData.recovery < 33 && tsb < 0) {
+            recommendation = "Poor recovery detected, prioritize rest";
+          } else if (dailyData.recovery > 66 && tsb > 0) {
+            recommendation = "Excellent recovery, optimal for high-intensity training";
+          }
+        }
+
+        // Store training load record
+        await storage.upsertTrainingLoad({
+          userId,
+          date,
+          acuteLoad: atl,
+          chronicLoad: ctl,
+          trainingStressBalance: tsb,
+          dailyStrain: dailyData.strain,
+          recoveryScore: dailyData.recovery || null,
+          recommendation
+        });
+
+        trainingLoadRecords.push({
+          date,
+          acuteLoad: atl,
+          chronicLoad: ctl,
+          trainingStressBalance: tsb,
+          dailyStrain: dailyData.strain,
+          recoveryScore: dailyData.recovery,
+          recommendation
+        });
+      }
+
+      res.json({ 
+        success: true, 
+        message: "Training load calculated successfully",
+        records: trainingLoadRecords.slice(-30)
+      });
+    } catch (error) {
+      console.error("Calculate training load error:", error);
+      res.status(500).json({ error: "Failed to calculate training load" });
     }
   });
 

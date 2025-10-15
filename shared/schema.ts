@@ -1256,3 +1256,128 @@ export type WhoopBodyMeasurement = typeof whoopBodyMeasurements.$inferSelect;
 export type InsertWellnessTip = z.infer<typeof insertWellnessTipSchema>;
 export type WellnessTip = typeof wellnessTips.$inferSelect;
 export type WellnessTipLike = typeof wellnessTipLikes.$inferSelect;
+
+export const stravaTokens = pgTable("strava_tokens", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  accessToken: text("access_token").notNull(),
+  refreshToken: text("refresh_token").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  athleteId: text("athlete_id").notNull(),
+  athleteData: jsonb("athlete_data"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const stravaActivities = pgTable("strava_activities", {
+  id: varchar("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  type: text("type").notNull(),
+  sportType: text("sport_type"),
+  startDate: timestamp("start_date").notNull(),
+  distance: real("distance"),
+  movingTime: integer("moving_time"),
+  elapsedTime: integer("elapsed_time"),
+  totalElevationGain: real("total_elevation_gain"),
+  averageSpeed: real("average_speed"),
+  maxSpeed: real("max_speed"),
+  averageHeartrate: real("average_heartrate"),
+  maxHeartrate: real("max_heartrate"),
+  calories: real("calories"),
+  kudosCount: integer("kudos_count"),
+  achievementCount: integer("achievement_count"),
+  mapPolyline: text("map_polyline"),
+  rawData: jsonb("raw_data"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const moodLogs = pgTable("mood_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  mood: text("mood").notNull(),
+  energy: integer("energy").notNull(),
+  stress: integer("stress").notNull(),
+  notes: text("notes"),
+  loggedAt: timestamp("logged_at").defaultNow(),
+});
+
+export const trainingLoad = pgTable("training_load", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  acuteLoad: real("acute_load").notNull(),
+  chronicLoad: real("chronic_load").notNull(),
+  trainingStressBalance: real("training_stress_balance").notNull(),
+  dailyStrain: real("daily_strain").notNull(),
+  recoveryScore: real("recovery_score"),
+  recommendation: text("recommendation"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const terraUsers = pgTable("terra_users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  terraUserId: text("terra_user_id").notNull(),
+  provider: text("provider").notNull(),
+  lastWebhookAt: timestamp("last_webhook_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const terraData = pgTable("terra_data", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  terraUserId: varchar("terra_user_id").notNull().references(() => terraUsers.id, { onDelete: "cascade" }),
+  dataType: text("data_type").notNull(),
+  date: date("date").notNull(),
+  data: jsonb("data").notNull(),
+  receivedAt: timestamp("received_at").defaultNow(),
+});
+
+export const insertStravaTokenSchema = createInsertSchema(stravaTokens).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertStravaActivitySchema = createInsertSchema(stravaActivities).omit({
+  createdAt: true,
+});
+
+export const insertMoodLogSchema = createInsertSchema(moodLogs).omit({
+  id: true,
+  loggedAt: true,
+});
+
+export const insertTrainingLoadSchema = createInsertSchema(trainingLoad).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTerraUserSchema = createInsertSchema(terraUsers).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTerraDataSchema = createInsertSchema(terraData).omit({
+  id: true,
+  receivedAt: true,
+});
+
+export type InsertStravaToken = z.infer<typeof insertStravaTokenSchema>;
+export type StravaToken = typeof stravaTokens.$inferSelect;
+
+export type InsertStravaActivity = z.infer<typeof insertStravaActivitySchema>;
+export type StravaActivity = typeof stravaActivities.$inferSelect;
+
+export type InsertMoodLog = z.infer<typeof insertMoodLogSchema>;
+export type MoodLog = typeof moodLogs.$inferSelect;
+
+export type InsertTrainingLoad = z.infer<typeof insertTrainingLoadSchema>;
+export type TrainingLoad = typeof trainingLoad.$inferSelect;
+
+export type InsertTerraUser = z.infer<typeof insertTerraUserSchema>;
+export type TerraUser = typeof terraUsers.$inferSelect;
+
+export type InsertTerraData = z.infer<typeof insertTerraDataSchema>;
+export type TerraData = typeof terraData.$inferSelect;
