@@ -524,7 +524,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           endTime: null,
           color: '#10b981', // Green for workouts
           completed: false,
-          notes: `Duration: ${plan.totalDuration || 0} mins`
+          notes: `Duration: ${plan.totalDuration || 0} mins`,
+          workoutPlanId: plan.id
         };
 
         const event = await storage.createCalendarEvent(eventData);
@@ -582,7 +583,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         endTime: endTime || '10:30',
         color: '#10b981', // Green for workouts
         completed: false,
-        notes: `Duration: ${workoutPlan.totalDuration || 0} mins`
+        notes: `Duration: ${workoutPlan.totalDuration || 0} mins`,
+        workoutPlanId: planId
       };
 
       const event = await storage.createCalendarEvent(eventData);
@@ -859,6 +861,19 @@ Return the response as a JSON object with this structure:
   app.get("/api/users/:userId/workout-plans", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const plans = await storage.getWorkoutPlans(req.params.userId, 20);
     res.json(plans);
+  });
+
+  app.get("/api/users/:userId/workout-plans/:planId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const plan = await storage.getWorkoutPlan(req.params.planId, req.params.userId);
+      if (!plan) {
+        return res.status(404).json({ error: "Workout plan not found" });
+      }
+      res.json(plan);
+    } catch (error) {
+      console.error("Get workout plan error:", error);
+      res.status(500).json({ error: "Failed to fetch workout plan" });
+    }
   });
 
   app.post("/api/users/:userId/workout-plans/seed-rock-hard", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
