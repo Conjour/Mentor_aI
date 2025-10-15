@@ -34,6 +34,7 @@ Preferred communication style: Simple, everyday language.
 -   **Rest Day Support**: Interactive 7-day selector to designate rest days (default: weekends). Workouts automatically skip rest days when scheduling multi-day programs.
 -   **Multi-Day Program Automation**: Single action schedules entire workout program (e.g., 5-day "Intense Shred" automatically scheduled Mon-Fri with weekend rest).
 -   **Calendar Cache Optimization**: Predicate-based query invalidation ensures calendar immediately reflects scheduled workouts across all month views.
+-   **Drag-and-Drop Event Management**: HTML5 drag API enables intuitive calendar event rescheduling - users can click and drag any event between dates with visual feedback (semi-transparent dragging state, highlighted drop zones). System prevents same-date drops and automatically updates event dates via PUT mutation.
 -   **API Endpoint**: `POST /api/users/:userId/workout-plans/schedule-program` with programName, startDate, and restDays array validation.
 
 ## External Dependencies
