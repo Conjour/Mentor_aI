@@ -423,6 +423,23 @@ export const exercisePerformance = pgTable("exercise_performance", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const nonNegotiables = pgTable("non_negotiables", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const nonNegotiableCompletions = pgTable("non_negotiable_completions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  nonNegotiableId: varchar("non_negotiable_id").notNull().references(() => nonNegotiables.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  date: date("date").notNull(),
+  completedAt: timestamp("completed_at").defaultNow(),
+}, (table) => ({
+  uniqueCompletion: sql`UNIQUE (non_negotiable_id, date)`,
+}));
+
 export const notes = pgTable("notes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -598,6 +615,16 @@ export const insertExercisePerformanceSchema = createInsertSchema(exercisePerfor
   createdAt: true,
 });
 
+export const insertNonNegotiableSchema = createInsertSchema(nonNegotiables).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertNonNegotiableCompletionSchema = createInsertSchema(nonNegotiableCompletions).omit({
+  id: true,
+  completedAt: true,
+});
+
 export const insertNoteSchema = createInsertSchema(notes).omit({
   id: true,
   createdAt: true,
@@ -749,6 +776,12 @@ export type ExerciseCompletion = typeof exerciseCompletions.$inferSelect;
 
 export type InsertExercisePerformance = z.infer<typeof insertExercisePerformanceSchema>;
 export type ExercisePerformance = typeof exercisePerformance.$inferSelect;
+
+export type InsertNonNegotiable = z.infer<typeof insertNonNegotiableSchema>;
+export type NonNegotiable = typeof nonNegotiables.$inferSelect;
+
+export type InsertNonNegotiableCompletion = z.infer<typeof insertNonNegotiableCompletionSchema>;
+export type NonNegotiableCompletion = typeof nonNegotiableCompletions.$inferSelect;
 
 export type InsertNote = z.infer<typeof insertNoteSchema>;
 export type Note = typeof notes.$inferSelect;
