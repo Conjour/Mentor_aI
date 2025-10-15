@@ -64,7 +64,7 @@ const activitiesTools = [
 const socialTools = [
   { title: "Leaderboards", url: "/leaderboards", icon: TrendingUp },
   { title: "Accountability Partners", url: "/accountability", icon: Users },
-  { title: "Teams", url: "/teams", icon: Users2 },
+  { title: "Crews", url: "/crews", icon: Users2 },
 ];
 
 export function AppSidebar() {
@@ -102,7 +102,7 @@ export function AppSidebar() {
     'Profile': 'User',
     'Leaderboards': 'TrendingUp',
     'Accountability Partners': 'Users',
-    'Teams': 'Users2',
+    'Crews': 'Users2',
     'Recipe Builder': 'ChefHat',
     'Running Circuits': 'Activity',
     'Trail Discovery': 'Mountain',
