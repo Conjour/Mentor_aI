@@ -26,7 +26,7 @@ export default function Leaderboards() {
   const [category, setCategory] = useState<Category>('steps');
 
   const { data: leaderboard, isLoading } = useQuery<LeaderboardEntry[]>({
-    queryKey: ['/api/leaderboards', category, { period }],
+    queryKey: [`/api/leaderboards/${category}?period=${period}`],
   });
 
   const categories: { value: Category; label: string; unit: string }[] = [
