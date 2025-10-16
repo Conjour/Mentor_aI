@@ -44,20 +44,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { username, password } = insertUserSchema.parse(req.body);
       
-      console.log('Login attempt for username:', username);
-      
       const user = await storage.getUserByUsername(username);
       if (!user) {
-        console.log('User not found:', username);
         return res.status(401).json({ error: "Invalid credentials" });
       }
       
-      console.log('User found, verifying password...');
-      console.log('Stored hash:', user.password);
-      console.log('Input password:', password);
-      
       const isValid = await storage.verifyPassword(user, password);
-      console.log('Password verification result:', isValid);
       
       if (!isValid) {
         return res.status(401).json({ error: "Invalid credentials" });
