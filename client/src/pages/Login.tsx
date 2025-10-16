@@ -117,10 +117,37 @@ export default function Login() {
       return;
     }
 
-    if (newPassword.length < 6) {
+    if (newPassword.length < 8) {
       toast({
         title: "Password Too Short",
-        description: "Password must be at least 6 characters long",
+        description: "Password must be at least 8 characters long",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (!/[A-Z]/.test(newPassword)) {
+      toast({
+        title: "Password Requirements",
+        description: "Password must contain at least one uppercase letter",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (!/[a-z]/.test(newPassword)) {
+      toast({
+        title: "Password Requirements",
+        description: "Password must contain at least one lowercase letter",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (!/[0-9]/.test(newPassword)) {
+      toast({
+        title: "Password Requirements",
+        description: "Password must contain at least one number",
         variant: "destructive",
       });
       return;

@@ -16,7 +16,12 @@ Preferred communication style: Simple, everyday language.
 
 ### Backend
 -   **Server Framework**: Express.js with TypeScript, RESTful API design, express-session for WebAuthn session management.
--   **Authentication & Authorization**: Cookie-based authentication with bcrypt, custom middleware, user ownership validation, secure cookie configuration. WebAuthn biometric authentication with mobile support (secure cookies, sameSite: 'none').
+-   **Authentication & Authorization**: Cookie-based authentication with bcrypt, custom middleware, user ownership validation, secure cookie configuration. WebAuthn biometric authentication with mobile support (secure cookies, sameSite: 'none'). Case-insensitive username lookup for improved UX.
+-   **Security Features**: 
+    -   Helmet.js security headers (XSS protection, clickjacking prevention, HSTS, CSP)
+    -   Rate limiting on authentication endpoints (5 attempts per 15 min for login/register, 3 per hour for password reset)
+    -   Password complexity requirements (8+ chars, uppercase, lowercase, number)
+    -   Input validation with Zod schemas across all endpoints
 -   **API Design Pattern**: Resource-based endpoints, consistent error handling, Zod for request validation, shared TypeScript schemas.
 
 ### Data Storage Solutions
