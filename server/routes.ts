@@ -3446,6 +3446,57 @@ Return the response as a JSON object with this structure:
     res.json({ success: true });
   });
 
+  // FatSecret API routes
+  app.get("/api/fatsecret/search", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const query = req.query.q as string;
+      const maxResults = parseInt(req.query.limit as string) || 20;
+      
+      if (!query) {
+        return res.status(400).json({ error: "Search query required" });
+      }
+
+      const { fatSecretClient } = await import("./fatsecret");
+      const results = await fatSecretClient.searchFoods(query, maxResults);
+      res.json(results);
+    } catch (error) {
+      console.error("FatSecret search error:", error);
+      res.status(500).json({ error: "Failed to search foods" });
+    }
+  });
+
+  app.get("/api/fatsecret/food/:foodId", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { fatSecretClient } = await import("./fatsecret");
+      const food = await fatSecretClient.getFoodById(req.params.foodId);
+      
+      if (!food) {
+        return res.status(404).json({ error: "Food not found" });
+      }
+      
+      res.json(food);
+    } catch (error) {
+      console.error("FatSecret get food error:", error);
+      res.status(500).json({ error: "Failed to get food details" });
+    }
+  });
+
+  app.get("/api/fatsecret/barcode/:barcode", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { fatSecretClient } = await import("./fatsecret");
+      const food = await fatSecretClient.searchByBarcode(req.params.barcode);
+      
+      if (!food) {
+        return res.status(404).json({ error: "Food not found for barcode" });
+      }
+      
+      res.json(food);
+    } catch (error) {
+      console.error("FatSecret barcode search error:", error);
+      res.status(500).json({ error: "Failed to search by barcode" });
+    }
+  });
+
   // Supplement Log routes
   app.get("/api/users/:userId/supplement-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const date = req.query.date as string || new Date().toISOString().split('T')[0];
