@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Progress } from "@/components/ui/progress";
 import { Loader2, Search, Plus, X, Utensils, ScanBarcode, Apple, Flame, Activity } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Html5Qrcode } from "html5-qrcode";
 import type { FoodLog } from "@shared/schema";
 
 interface FoodSearchResult {
@@ -55,6 +56,10 @@ export default function NutritionTracker() {
   const [mealType, setMealType] = useState<string>("breakfast");
   const [isSearching, setIsSearching] = useState(false);
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
+  const [isScanning, setIsScanning] = useState(false);
+  const scannerRef = useRef<Html5Qrcode | null>(null);
+  const videoRef = useRef<HTMLDivElement>(null);
 
   const { data: foodLogs = [], isLoading } = useQuery<FoodLog[]>({
     queryKey: ['/api/users', user?.id, 'food-logs', selectedDate],
@@ -128,6 +133,81 @@ export default function NutritionTracker() {
       });
     },
   });
+
+  const barcodeMutation = useMutation({
+    mutationFn: async (barcode: string) => {
+      const response = await fetch(`/api/fatsecret/barcode/${barcode}`);
+      if (!response.ok) throw new Error('Barcode not found');
+      return response.json();
+    },
+    onSuccess: (data: FoodDetail) => {
+      stopScanner();
+      setShowBarcodeScanner(false);
+      setSelectedFood(data);
+      if (data.servings?.serving && data.servings.serving.length > 0) {
+        setSelectedServing(data.servings.serving[0]);
+      }
+      toast({
+        title: "Food found!",
+        description: `Found ${data.food_name}`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Not found",
+        description: "No food found for this barcode",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const startScanner = async () => {
+    if (!videoRef.current) return;
+    
+    try {
+      setIsScanning(true);
+      const scanner = new Html5Qrcode("barcode-reader");
+      scannerRef.current = scanner;
+
+      await scanner.start(
+        { facingMode: "environment" },
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 250 }
+        },
+        (decodedText) => {
+          barcodeMutation.mutate(decodedText);
+        },
+        () => {}
+      );
+    } catch (error) {
+      console.error("Scanner error:", error);
+      setIsScanning(false);
+      toast({
+        title: "Camera error",
+        description: "Could not access camera. Please check permissions.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const stopScanner = async () => {
+    if (scannerRef.current && isScanning) {
+      try {
+        await scannerRef.current.stop();
+        scannerRef.current = null;
+        setIsScanning(false);
+      } catch (error) {
+        console.error("Error stopping scanner:", error);
+      }
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      stopScanner();
+    };
+  }, []);
 
   const handleSearch = async () => {
     if (!searchQuery.trim()) return;
@@ -229,7 +309,53 @@ export default function NutritionTracker() {
                     <Button onClick={handleSearch} disabled={isSearching} data-testid="button-search-food">
                       {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                     </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowBarcodeScanner(true)}
+                      data-testid="button-scan-barcode"
+                    >
+                      <ScanBarcode className="w-4 h-4 mr-2" />
+                      Scan
+                    </Button>
                   </div>
+
+                  {showBarcodeScanner && (
+                    <Card>
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <Label>Barcode Scanner</Label>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              stopScanner();
+                              setShowBarcodeScanner(false);
+                            }}
+                            data-testid="button-close-scanner"
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </div>
+                        <div id="barcode-reader" ref={videoRef} className="w-full rounded-lg overflow-hidden"></div>
+                        {!isScanning && (
+                          <Button
+                            onClick={startScanner}
+                            className="w-full mt-2"
+                            data-testid="button-start-scanner"
+                          >
+                            <ScanBarcode className="w-4 h-4 mr-2" />
+                            Start Camera
+                          </Button>
+                        )}
+                        {barcodeMutation.isPending && (
+                          <div className="flex items-center justify-center mt-2">
+                            <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                            <span className="text-sm">Looking up barcode...</span>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
 
                   {!selectedFood && searchResults.length > 0 && (
                     <div className="space-y-2">
