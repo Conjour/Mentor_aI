@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Badge } from "@/components/ui/badge";
 import { Plus, Trash2, Edit, Package, Refrigerator, ShoppingCart, ChefHat, Calendar } from "lucide-react";
 import type { PantryItem, FridgeItem, GroceryListItem } from "@shared/schema";
+import AIPantryScanner from "@/components/AIPantryScanner";
 
 interface SpoonacularRecipe {
   id: number;
@@ -210,10 +211,19 @@ export default function PantryFridge() {
         <TabsContent value="pantry" className="space-y-4">
           <div className="flex justify-between items-center">
             <p className="text-muted-foreground">Manage your pantry staples and dry goods</p>
-            <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-pantry">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Item
-            </Button>
+            <div className="flex gap-2">
+              <AIPantryScanner 
+                userId={user?.id || ''} 
+                targetType="pantry"
+                onItemsAdded={() => {
+                  queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/pantry-items`] });
+                }}
+              />
+              <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-pantry">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Item
+              </Button>
+            </div>
           </div>
 
           {pantryLoading ? (
@@ -255,10 +265,19 @@ export default function PantryFridge() {
         <TabsContent value="fridge" className="space-y-4">
           <div className="flex justify-between items-center">
             <p className="text-muted-foreground">Track perishables and refrigerated items</p>
-            <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-fridge">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Item
-            </Button>
+            <div className="flex gap-2">
+              <AIPantryScanner 
+                userId={user?.id || ''} 
+                targetType="fridge"
+                onItemsAdded={() => {
+                  queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/fridge-items`] });
+                }}
+              />
+              <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-fridge">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Item
+              </Button>
+            </div>
           </div>
 
           {fridgeLoading ? (

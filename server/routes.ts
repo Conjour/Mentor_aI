@@ -9,6 +9,7 @@ import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
 import rateLimit from "express-rate-limit";
+import multer from "multer";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -741,6 +742,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/users/:userId/grocery-items/:itemId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     await storage.deleteGroceryListItem(req.params.itemId, req.params.userId);
     res.json({ success: true });
+  });
+
+  // AI Pantry/Fridge Scanner Route
+  const upload = multer({ storage: multer.memoryStorage() });
+  
+  app.post("/api/users/:userId/scan-pantry", requireAuth, validateUserAccess, upload.single('image'), async (req: AuthRequest, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No image file provided" });
+      }
+
+      const targetType = req.body.targetType || 'pantry';
+      const base64Image = req.file.buffer.toString('base64');
+      const imageUrl = `data:${req.file.mimetype};base64,${base64Image}`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: `Analyze this ${targetType} image and identify all food items visible. For each item, provide:
+- name: The item name
+- quantity: Estimated quantity (number)
+- unit: Unit of measurement (pieces, bottles, cans, boxes, lbs, oz, etc.)
+- category: Food category (Dairy, Grains, Canned Goods, Condiments, Beverages, Produce, Snacks, etc.)
+- confidence: Your confidence level (high, medium, low)
+
+Return ONLY a valid JSON array with no additional text. Example format:
+[
+  {"name": "Milk", "quantity": 1, "unit": "gallon", "category": "Dairy", "confidence": "high"},
+  {"name": "Bread", "quantity": 2, "unit": "loaves", "category": "Grains", "confidence": "high"}
+]`
+              },
+              {
+                type: "image_url",
+                image_url: { url: imageUrl }
+              }
+            ]
+          }
+        ],
+        max_tokens: 1000,
+      });
+
+      const responseText = completion.choices[0].message.content?.trim() || '[]';
+      
+      // Extract JSON from response (in case AI adds extra text)
+      let items = [];
+      try {
+        // Try to parse as direct JSON
+        items = JSON.parse(responseText);
+      } catch {
+        // Try to extract JSON array from response
+        const jsonMatch = responseText.match(/\[[\s\S]*\]/);
+        if (jsonMatch) {
+          items = JSON.parse(jsonMatch[0]);
+        }
+      }
+
+      res.json({ items });
+    } catch (error) {
+      console.error('AI pantry scan error:', error);
+      res.status(500).json({ error: "Failed to process image" });
+    }
   });
 
   // Recipe Search Route (Spoonacular API)
