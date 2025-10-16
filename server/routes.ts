@@ -38,12 +38,33 @@ const apiLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+function validatePassword(password: string): { valid: boolean; error?: string } {
+  if (password.length < 8) {
+    return { valid: false, error: "Password must be at least 8 characters long" };
+  }
+  if (!/[A-Z]/.test(password)) {
+    return { valid: false, error: "Password must contain at least one uppercase letter" };
+  }
+  if (!/[a-z]/.test(password)) {
+    return { valid: false, error: "Password must contain at least one lowercase letter" };
+  }
+  if (!/[0-9]/.test(password)) {
+    return { valid: false, error: "Password must contain at least one number" };
+  }
+  return { valid: true };
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   
   // Auth routes
   app.post("/api/register", authLimiter, async (req, res) => {
     try {
       const { username, password } = insertUserSchema.parse(req.body);
+      
+      const passwordCheck = validatePassword(password);
+      if (!passwordCheck.valid) {
+        return res.status(400).json({ error: passwordCheck.error });
+      }
       
       const existing = await storage.getUserByUsername(username);
       if (existing) {
@@ -111,8 +132,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Username and new password are required" });
       }
 
-      if (newPassword.length < 6) {
-        return res.status(400).json({ error: "Password must be at least 6 characters long" });
+      const passwordCheck = validatePassword(newPassword);
+      if (!passwordCheck.valid) {
+        return res.status(400).json({ error: passwordCheck.error });
       }
 
       const user = await storage.getUserByUsername(username);
