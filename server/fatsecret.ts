@@ -66,6 +66,10 @@ export class FatSecretClient {
       return this.accessToken;
     }
 
+    if (!this.clientId || !this.clientSecret) {
+      throw new Error('FatSecret credentials not configured');
+    }
+
     const authString = Buffer.from(`${this.clientId}:${this.clientSecret}`).toString('base64');
     
     const response = await fetch('https://oauth.fatsecret.com/connect/token', {
@@ -81,7 +85,9 @@ export class FatSecretClient {
     });
 
     if (!response.ok) {
-      throw new Error(`FatSecret OAuth failed: ${response.statusText}`);
+      const errorText = await response.text();
+      console.error('FatSecret OAuth error:', response.status, errorText);
+      throw new Error(`FatSecret OAuth failed: ${response.status} ${response.statusText}`);
     }
 
     const data = await response.json();
