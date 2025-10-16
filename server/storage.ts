@@ -56,7 +56,7 @@ import {
   type WhoopCycle, type InsertWhoopCycle,
   type WhoopBodyMeasurement, type InsertWhoopBodyMeasurement
 } from "@shared/schema";
-import { eq, and, desc, sql, gte, lte, or } from "drizzle-orm";
+import { eq, and, desc, sql, gte, lte, or, ilike } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 
 export interface IStorage {
@@ -394,7 +394,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
+    const lowerUsername = username.toLowerCase();
+    const [user] = await db.select().from(users).where(
+      sql`LOWER(${users.username}) = ${lowerUsername}`
+    );
     return user;
   }
 
