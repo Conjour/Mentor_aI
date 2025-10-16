@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SpeakButton } from "@/components/SpeakButton";
 import { PerformanceLogDialog } from "@/components/PerformanceLogDialog";
 import { PerformanceHistoryDialog } from "@/components/PerformanceHistoryDialog";
+import { WorkoutSession } from "@/components/WorkoutSession";
 import {
   Dialog,
   DialogContent,
@@ -86,6 +87,7 @@ export default function WorkoutPlans() {
   const [selectedExerciseForPerformance, setSelectedExerciseForPerformance] = useState<{ name: string; workoutPlanId: string; sets?: number; reps?: number } | null>(null);
   const [performanceHistoryOpen, setPerformanceHistoryOpen] = useState(false);
   const [selectedExerciseForHistory, setSelectedExerciseForHistory] = useState<{ name: string; reps?: number } | null>(null);
+  const [workoutSessionOpen, setWorkoutSessionOpen] = useState(false);
   const currentDate = new Date().toISOString().split('T')[0];
 
   // Fetch user preferences to get language setting
@@ -1024,6 +1026,15 @@ export default function WorkoutPlans() {
                 </div>
                 <div className="flex gap-2 mt-4">
                   <Button
+                    variant="default"
+                    size="sm"
+                    onClick={() => setWorkoutSessionOpen(true)}
+                    data-testid="button-begin-workout"
+                  >
+                    <Play className="h-4 w-4 mr-2" />
+                    Begin Workout
+                  </Button>
+                  <Button
                     variant="outline"
                     size="sm"
                     onClick={handleShuffle}
@@ -1550,6 +1561,15 @@ export default function WorkoutPlans() {
         userId={user?.id || ""}
         targetReps={selectedExerciseForHistory?.reps}
       />
+
+      {/* Workout Session */}
+      {workoutSessionOpen && currentPlan && (
+        <WorkoutSession
+          workoutPlan={currentPlan}
+          date={currentDate}
+          onClose={() => setWorkoutSessionOpen(false)}
+        />
+      )}
     </div>
   );
 }

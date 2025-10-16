@@ -2,8 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { db } from "./db";
-import { users } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { users, workoutSessions } from "@shared/schema";
+import { eq, and } from "drizzle-orm";
 import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema, insertMoodLogSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
@@ -3358,8 +3358,49 @@ Return the response as a JSON object with this structure:
   app.post("/api/users/:userId/workout-sessions/:sessionId/complete", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
       const { sessionId } = req.params;
-      const session = await storage.completeWorkoutSession(sessionId, req.params.userId);
-      res.json(session);
+      const { performanceData } = req.body;
+      
+      // First update session with latest performance data
+      if (performanceData) {
+        await storage.updateWorkoutSession(sessionId, req.params.userId, { performanceData });
+      }
+      
+      // Get the updated session
+      const sessions = await db.select().from(workoutSessions)
+        .where(and(
+          eq(workoutSessions.id, sessionId),
+          eq(workoutSessions.userId, req.params.userId)
+        ))
+        .limit(1);
+      
+      if (!sessions[0]) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      
+      const session = sessions[0];
+      
+      // Save performance data to exercise_performance table
+      if (session.performanceData?.exercises) {
+        for (const exercise of session.performanceData.exercises) {
+          for (const set of exercise.sets) {
+            if (set.reps) {
+              await storage.logExercisePerformance({
+                userId: req.params.userId,
+                workoutPlanId: session.workoutPlanId,
+                exerciseName: exercise.exerciseName,
+                date: session.date,
+                setNumber: set.setNumber,
+                repsCompleted: Number(set.reps),
+                weightUsed: set.weight ? Number(set.weight) : null,
+              });
+            }
+          }
+        }
+      }
+      
+      // Mark session as complete
+      const completedSession = await storage.completeWorkoutSession(sessionId, req.params.userId);
+      res.json(completedSession);
     } catch (error) {
       console.error("Complete workout session error:", error);
       res.status(500).json({ error: "Failed to complete workout session" });
