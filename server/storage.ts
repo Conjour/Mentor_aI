@@ -2305,16 +2305,19 @@ export class DatabaseStorage implements IStorage {
 
   // Mood Tracking
   async getMoodLogs(userId: string, startDate?: string, endDate?: string): Promise<any[]> {
-    let query = db.select().from(moodLogs).where(eq(moodLogs.userId, userId));
-    
     if (startDate && endDate) {
-      query = query.where(and(
-        gte(moodLogs.date, startDate),
-        lte(moodLogs.date, endDate)
-      ));
+      return db.select().from(moodLogs)
+        .where(and(
+          eq(moodLogs.userId, userId),
+          gte(moodLogs.date, startDate),
+          lte(moodLogs.date, endDate)
+        ))
+        .orderBy(desc(moodLogs.date));
     }
     
-    return query.orderBy(desc(moodLogs.date));
+    return db.select().from(moodLogs)
+      .where(eq(moodLogs.userId, userId))
+      .orderBy(desc(moodLogs.date));
   }
 
   async getMoodLog(userId: string, date: string): Promise<any> {

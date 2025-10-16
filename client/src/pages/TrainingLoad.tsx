@@ -40,7 +40,7 @@ export default function TrainingLoad() {
   });
 
   const calculateMutation = useMutation({
-    mutationFn: () => apiRequest(`/api/users/${user?.id}/training-load/calculate`, 'POST', {}),
+    mutationFn: () => apiRequest('POST', `/api/users/${user?.id}/training-load/calculate`, {}),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'training-load'] });
     },
