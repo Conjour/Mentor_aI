@@ -149,102 +149,106 @@ export default function TrailDiscovery() {
       </div>
 
       <Tabs defaultValue="discover" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="discover" data-testid="tab-discover">Discover</TabsTrigger>
-          <TabsTrigger value="nps" data-testid="tab-nps">National Parks</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="discover" data-testid="tab-discover">Discover Trails</TabsTrigger>
           <TabsTrigger value="saved" data-testid="tab-saved">Saved Trails</TabsTrigger>
         </TabsList>
 
         <TabsContent value="discover" className="space-y-4">
-          {isLoading ? (
-            <div className="text-center py-8 text-muted-foreground">Loading trails...</div>
-          ) : trails.length === 0 ? (
-            <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
-                <Mountain className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p>No trails found. Try a different search!</p>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {trails.map((trail) => (
-                <Card key={trail.id} className="hover-elevate" data-testid={`card-trail-${trail.id}`}>
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <CardTitle className="text-lg">{trail.name}</CardTitle>
-                      <Badge className={getDifficultyColor(trail.difficulty || 'easy')}>
-                        {trail.difficulty}
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <p className="text-sm text-muted-foreground line-clamp-2">{trail.description}</p>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex items-center gap-2">
-                        <MapPin className="w-4 h-4" />
-                        {trail.location}
+          {/* Database Trails Section */}
+          {trails.length > 0 && (
+            <div className="space-y-3">
+              <h2 className="text-lg font-semibold">Trail Database</h2>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {trails.map((trail) => (
+                  <Card key={trail.id} className="hover-elevate" data-testid={`card-trail-${trail.id}`}>
+                    <CardHeader>
+                      <div className="flex justify-between items-start">
+                        <CardTitle className="text-lg">{trail.name}</CardTitle>
+                        <Badge className={getDifficultyColor(trail.difficulty || 'easy')}>
+                          {trail.difficulty}
+                        </Badge>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <TrendingUp className="w-4 h-4" />
-                        {trail.length} • {trail.elevationGain}m gain
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <p className="text-sm text-muted-foreground line-clamp-2">{trail.description}</p>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex items-center gap-2">
+                          <MapPin className="w-4 h-4" />
+                          {trail.location}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <TrendingUp className="w-4 h-4" />
+                          {trail.length} • {trail.elevationGain}m gain
+                        </div>
                       </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setSelectedTrail(trail);
-                        setIsSaveDialogOpen(true);
-                      }}
-                      data-testid={`button-save-${trail.id}`}
-                    >
-                      <Bookmark className="w-4 h-4 mr-2" />
-                      Save Trail
-                    </Button>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-        </TabsContent>
-
-        <TabsContent value="nps" className="space-y-4">
-          {npsResults.length === 0 ? (
-            <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
-                <Search className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p>Search for National Parks and trails above</p>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {npsResults.map((park: any) => (
-                <Card key={park.id} className="hover-elevate" data-testid={`card-nps-${park.id}`}>
-                  <CardHeader>
-                    <CardTitle className="text-lg">{park.fullName || park.name}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <p className="text-sm text-muted-foreground line-clamp-3">
-                      {park.description}
-                    </p>
-                    <div className="text-sm">
-                      <MapPin className="w-4 h-4 inline mr-2" />
-                      {park.states}
-                    </div>
-                    {park.url && (
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => window.open(park.url, '_blank')}
-                        data-testid={`button-visit-${park.id}`}
+                        onClick={() => {
+                          setSelectedTrail(trail);
+                          setIsSaveDialogOpen(true);
+                        }}
+                        data-testid={`button-save-${trail.id}`}
                       >
-                        Visit Website
+                        <Bookmark className="w-4 h-4 mr-2" />
+                        Save Trail
                       </Button>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             </div>
+          )}
+
+          {/* National Parks Search Results */}
+          {searchQuery && npsResults.length > 0 && (
+            <div className="space-y-3">
+              <h2 className="text-lg font-semibold">National Parks & Trails</h2>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {npsResults.map((park: any) => (
+                  <Card key={park.id} className="hover-elevate" data-testid={`card-nps-${park.id}`}>
+                    <CardHeader>
+                      <CardTitle className="text-lg">{park.fullName || park.name}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <p className="text-sm text-muted-foreground line-clamp-3">
+                        {park.description}
+                      </p>
+                      <div className="text-sm">
+                        <MapPin className="w-4 h-4 inline mr-2" />
+                        {park.states}
+                      </div>
+                      {park.url && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => window.open(park.url, '_blank')}
+                          data-testid={`button-visit-${park.id}`}
+                        >
+                          Visit Website
+                        </Button>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Empty State */}
+          {trails.length === 0 && (!searchQuery || npsResults.length === 0) && (
+            <Card>
+              <CardContent className="py-8 text-center text-muted-foreground">
+                <Mountain className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <p className="font-medium mb-1">
+                  {searchQuery ? "No trails found" : "Start your trail discovery"}
+                </p>
+                <p className="text-sm">
+                  {searchQuery ? "Try a different search term" : "Search for trails, parks, or locations above"}
+                </p>
+              </CardContent>
+            </Card>
           )}
         </TabsContent>
 
