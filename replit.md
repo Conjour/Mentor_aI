@@ -90,6 +90,27 @@ Preferred communication style: Simple, everyday language.
         -   `GET /api/users/:userId/strava/activities` - Retrieve stored activities
         -   `DELETE /api/users/:userId/strava/disconnect` - Disconnect account
         -   `POST /api/users/:userId/strava/refresh-token` - Refresh expired token
+-   **Mood & Mental State Tracking**: Daily mood logging with energy and stress monitoring for mental wellness insights.
+    -   **Daily Entry System**: Log mood (Happy, Content, Neutral, Stressed, Sad, Anxious), energy level (1-10), stress level (1-10), and optional notes.
+    -   **30-Day Trend Analysis**: Line chart visualization showing mood, energy, and stress patterns over time with color-coded metrics (green for energy, red/orange for stress).
+    -   **Aggregated Insights**: Calculate average mood score, energy, and stress levels with total log count for trend analysis.
+    -   **Date-Based Queries**: Fetch mood logs for specific date ranges (default 30 days) with server-side filtering.
+    -   **Database Schema**: `mood_logs` table stores id, userId, date, mood, energy, stress, notes with date-based indexing.
+    -   **API Endpoints**:
+        -   `GET /api/users/:userId/mood-logs?startDate=X&endDate=Y` - Fetch mood logs for date range
+        -   `POST /api/users/:userId/mood-logs` - Create new mood log entry
+        -   `GET /api/users/:userId/mood-logs/trends` - Get 30-day aggregated trends
+-   **Training Load Analysis**: Advanced fitness metrics combining WHOOP, Strava, and workout data for optimal training management.
+    -   **Exponential Moving Averages**: ATL (Acute Training Load - 7-day EMA) and CTL (Chronic Training Load - 42-day EMA) calculations using exponential decay factors (ATL: 2/8, CTL: 2/43).
+    -   **Training Stress Balance (TSB)**: CTL minus ATL metric indicating freshness (positive = fresh, negative = fatigued) with color-coded status badges.
+    -   **Multi-Source Data Integration**: Combines WHOOP strain values, Strava activity strain, and workout performance tracking for comprehensive load calculation.
+    -   **Personalized Recommendations**: AI-driven training guidance based on recovery scores and TSB values (Fresh: TSB > 5, Optimal: 0-5, Moderate Fatigue: -5-0, High Fatigue: < -5).
+    -   **30-Day Trend Visualization**: Line chart displaying ATL, CTL, and TSB evolution with date-based tracking and recharts rendering.
+    -   **One-Click Calculation**: Manual trigger to recalculate training load metrics from latest WHOOP, Strava, and workout data.
+    -   **Database Schema**: `training_load` table stores id, userId, date, acuteLoad, chronicLoad, trainingStressBalance, dailyStrain, recoveryScore, recommendation.
+    -   **API Endpoints**:
+        -   `GET /api/users/:userId/training-load?startDate=X&endDate=Y` - Fetch training load data for date range
+        -   `POST /api/users/:userId/training-load/calculate` - Calculate/update ATL, CTL, TSB from all data sources
 -   **Accessibility & Input**: Web Speech API for text-to-speech and speech recognition.
 -   **Barcode & OCR Scanning**: `html5-qrcode` for barcode scanning, Open Food Facts API for nutrition data, `Tesseract.js` for OCR.
 -   **Exercise Video Library**: ExerciseDB API (exercisedb-api-teal.vercel.app) - Free API with 100 exercises per request limit (1,500 total), Spanish-language exercises with user-selectable language preference. Translation uses comprehensive manual mapping (100+ fitness terms) with 24-hour server-side caching.

@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
-import { format } from "date-fns";
+import { format, subDays } from "date-fns";
 import { CalendarIcon, Smile, Frown, Meh, Zap, Brain } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import type { MoodLog, InsertMoodLog } from "@shared/schema";
@@ -40,8 +40,18 @@ export default function MoodTracker() {
   const [stress, setStress] = useState<number[]>([5]);
   const [notes, setNotes] = useState("");
 
+  const endDate = new Date().toISOString().split('T')[0];
+  const startDate = subDays(new Date(), 30).toISOString().split('T')[0];
+
   const { data: moodLogs = [], isLoading: logsLoading } = useQuery<MoodLog[]>({
-    queryKey: ['/api/users', user?.id, 'mood-logs'],
+    queryKey: ['/api/users', user?.id, 'mood-logs', startDate, endDate],
+    queryFn: async () => {
+      const response = await fetch(`/api/users/${user?.id}/mood-logs?startDate=${startDate}&endDate=${endDate}`, {
+        credentials: 'include'
+      });
+      if (!response.ok) throw new Error('Failed to fetch mood logs');
+      return response.json();
+    },
     enabled: !!user?.id,
   });
 
@@ -55,8 +65,11 @@ export default function MoodTracker() {
       return apiRequest('POST', `/api/users/${user?.id}/mood-logs`, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'mood-logs'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'mood-logs', 'trends'] });
+      queryClient.invalidateQueries({ predicate: (query) => 
+        query.queryKey[0] === '/api/users' && 
+        query.queryKey[1] === user?.id && 
+        query.queryKey[2] === 'mood-logs'
+      });
       toast({
         title: "Mood logged successfully!",
         description: "Your mood has been recorded.",
