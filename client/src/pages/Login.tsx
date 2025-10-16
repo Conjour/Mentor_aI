@@ -249,6 +249,14 @@ export default function Login() {
                     <DialogTitle>Reset Password</DialogTitle>
                     <DialogDescription>
                       Enter your username and a new password to reset your account.
+                      <br /><br />
+                      <strong>Password must contain:</strong>
+                      <ul className="list-disc list-inside text-xs mt-1">
+                        <li>At least 8 characters</li>
+                        <li>One uppercase letter</li>
+                        <li>One lowercase letter</li>
+                        <li>One number</li>
+                      </ul>
                     </DialogDescription>
                   </DialogHeader>
                   <form onSubmit={handlePasswordReset}>
