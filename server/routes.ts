@@ -810,6 +810,70 @@ Return ONLY a valid JSON array with no additional text. Example format:
     }
   });
 
+  // BMI Scanner Route
+  app.post("/api/users/:userId/scan-bmi", requireAuth, validateUserAccess, upload.single('image'), async (req: AuthRequest, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No image file provided" });
+      }
+
+      const scanType = req.body.scanType || 'weight';
+      const base64Image = req.file.buffer.toString('base64');
+      const imageUrl = `data:${req.file.mimetype};base64,${base64Image}`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: `Analyze this image and extract the ${scanType} measurement shown.
+                
+This is a ${scanType === 'weight' ? 'digital scale display or weight measurement' : 'height measurement from a measuring tape or ruler'}.
+
+Read the number carefully and return ONLY a JSON object with the following format:
+{
+  "value": <number>,
+  "unit": "<unit>",
+  "confidence": "high|medium|low"
+}
+
+For weight, units could be: kg, lbs, pounds
+For height, units could be: cm, inches, in, feet
+
+Return ONLY the JSON object, no additional text.`
+              },
+              {
+                type: "image_url",
+                image_url: { url: imageUrl }
+              }
+            ]
+          }
+        ],
+        max_tokens: 500,
+      });
+
+      const responseText = completion.choices[0].message.content?.trim() || '{}';
+      
+      let result: any = {};
+      try {
+        result = JSON.parse(responseText);
+      } catch {
+        const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          result = JSON.parse(jsonMatch[0]);
+        }
+      }
+
+      res.json(result);
+    } catch (error) {
+      console.error('BMI scan error:', error);
+      res.status(500).json({ error: "Failed to process measurement image" });
+    }
+  });
+
   // Recipe Search Route (Spoonacular API)
   app.get("/api/users/:userId/recipes/search", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {

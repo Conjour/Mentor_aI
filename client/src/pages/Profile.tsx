@@ -6,6 +6,7 @@ import { RewardBadge } from "@/components/RewardBadge";
 import { ProgressChart } from "@/components/ProgressChart";
 import { PrivateData } from "@/components/PrivateData";
 import { Flame, Trophy, Target, Star, LogOut, Edit, X, Download, Trash2, AlertTriangle, Fingerprint } from "lucide-react";
+import BMIScanner from "@/components/BMIScanner";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -337,13 +338,20 @@ export default function Profile() {
       <Card className="p-6">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold">Health Metrics</h3>
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline" data-testid="button-update-metrics">
-                <Edit className="h-4 w-4 mr-2" />
-                {healthMetrics ? 'Update' : 'Set Up'} Metrics
-              </Button>
-            </DialogTrigger>
+          <div className="flex gap-2">
+            <BMIScanner 
+              userId={user?.id || ''} 
+              onComplete={() => {
+                queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'health-metrics'] });
+              }}
+            />
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" data-testid="button-update-metrics">
+                  <Edit className="h-4 w-4 mr-2" />
+                  {healthMetrics ? 'Update' : 'Set Up'} Metrics
+                </Button>
+              </DialogTrigger>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Health Metrics</DialogTitle>
@@ -620,6 +628,7 @@ export default function Profile() {
             </DialogContent>
           </Dialog>
         </div>
+      </div>
         {metricsLoading ? (
           <p className="text-muted-foreground">Loading...</p>
         ) : healthMetrics ? (
