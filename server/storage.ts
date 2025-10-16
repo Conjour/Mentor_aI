@@ -8,7 +8,7 @@ import {
   wellnessTips, wellnessTipLikes,
   crews, crewMembers, crewChallenges, accountabilityPairs, personalExperiments, experimentLogs,
   recipes, recipeIngredients, recipeInstructions, runningCircuits, runningCircuitLogs, trails, savedTrails,
-  financialTransactions, exerciseCompletions, exercisePerformance,
+  financialTransactions, exerciseCompletions, exercisePerformance, workoutSessions,
   nonNegotiables, nonNegotiableCompletions,
   whoopTokens, whoopRecovery, whoopSleep, whoopWorkouts, whoopCycles, whoopBodyMeasurements,
   stravaTokens, stravaActivities, moodLogs, trainingLoad, terraUsers, terraData,
@@ -27,6 +27,7 @@ import {
   type ExerciseLibrary, type InsertExerciseLibrary,
   type ExerciseCompletion, type InsertExerciseCompletion,
   type ExercisePerformance, type InsertExercisePerformance,
+  type WorkoutSession, type InsertWorkoutSession,
   type NonNegotiable, type InsertNonNegotiable,
   type NonNegotiableCompletion, type InsertNonNegotiableCompletion,
   type Note, type InsertNote,
@@ -167,6 +168,12 @@ export interface IStorage {
   deleteNonNegotiable(id: string, userId: string): Promise<void>;
   getNonNegotiableCompletions(userId: string, date: string): Promise<NonNegotiableCompletion[]>;
   toggleNonNegotiableCompletion(nonNegotiableId: string, userId: string, date: string): Promise<NonNegotiableCompletion | null>;
+  
+  // Workout Sessions
+  getActiveWorkoutSession(userId: string, date: string): Promise<WorkoutSession | undefined>;
+  createWorkoutSession(session: InsertWorkoutSession): Promise<WorkoutSession>;
+  updateWorkoutSession(sessionId: string, userId: string, data: Partial<InsertWorkoutSession>): Promise<WorkoutSession>;
+  completeWorkoutSession(sessionId: string, userId: string): Promise<WorkoutSession>;
   
   // Exercise Library
   getExerciseLibrary(category?: string, difficulty?: string): Promise<ExerciseLibrary[]>;
@@ -899,6 +906,44 @@ export class DatabaseStorage implements IStorage {
         sql`${exercisePerformance.date} >= ${cutoffDateStr}`
       ))
       .orderBy(desc(exercisePerformance.date), exercisePerformance.setNumber);
+  }
+
+  async getActiveWorkoutSession(userId: string, date: string): Promise<WorkoutSession | undefined> {
+    const [session] = await db.select().from(workoutSessions)
+      .where(and(
+        eq(workoutSessions.userId, userId),
+        eq(workoutSessions.date, date),
+        eq(workoutSessions.status, 'in_progress')
+      ))
+      .limit(1);
+    return session;
+  }
+
+  async createWorkoutSession(session: InsertWorkoutSession): Promise<WorkoutSession> {
+    const [created] = await db.insert(workoutSessions).values(session).returning();
+    return created;
+  }
+
+  async updateWorkoutSession(sessionId: string, userId: string, data: Partial<InsertWorkoutSession>): Promise<WorkoutSession> {
+    const [updated] = await db.update(workoutSessions)
+      .set(data)
+      .where(and(
+        eq(workoutSessions.id, sessionId),
+        eq(workoutSessions.userId, userId)
+      ))
+      .returning();
+    return updated;
+  }
+
+  async completeWorkoutSession(sessionId: string, userId: string): Promise<WorkoutSession> {
+    const [updated] = await db.update(workoutSessions)
+      .set({ status: 'completed', completedAt: new Date() })
+      .where(and(
+        eq(workoutSessions.id, sessionId),
+        eq(workoutSessions.userId, userId)
+      ))
+      .returning();
+    return updated;
   }
 
   async getNonNegotiables(userId: string): Promise<NonNegotiable[]> {

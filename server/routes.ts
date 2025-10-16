@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { db } from "./db";
 import { users } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema, insertMoodLogSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema, insertMoodLogSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
@@ -3314,6 +3314,55 @@ Return the response as a JSON object with this structure:
     } catch (error) {
       console.error("Get exercise progression error:", error);
       res.status(500).json({ error: "Failed to analyze exercise progression" });
+    }
+  });
+
+  // Workout Session routes
+  app.get("/api/users/:userId/workout-sessions/active", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const date = req.query.date as string || new Date().toISOString().split('T')[0];
+      const session = await storage.getActiveWorkoutSession(req.params.userId, date);
+      res.json(session || null);
+    } catch (error) {
+      console.error("Get active workout session error:", error);
+      res.status(500).json({ error: "Failed to fetch active workout session" });
+    }
+  });
+
+  app.post("/api/users/:userId/workout-sessions", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const data = insertWorkoutSessionSchema.parse({
+        ...req.body,
+        userId: req.params.userId,
+        date: req.body.date || new Date().toISOString().split('T')[0]
+      });
+      const session = await storage.createWorkoutSession(data);
+      res.json(session);
+    } catch (error) {
+      console.error("Create workout session error:", error);
+      res.status(400).json({ error: "Failed to create workout session" });
+    }
+  });
+
+  app.patch("/api/users/:userId/workout-sessions/:sessionId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { sessionId } = req.params;
+      const session = await storage.updateWorkoutSession(sessionId, req.params.userId, req.body);
+      res.json(session);
+    } catch (error) {
+      console.error("Update workout session error:", error);
+      res.status(400).json({ error: "Failed to update workout session" });
+    }
+  });
+
+  app.post("/api/users/:userId/workout-sessions/:sessionId/complete", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { sessionId } = req.params;
+      const session = await storage.completeWorkoutSession(sessionId, req.params.userId);
+      res.json(session);
+    } catch (error) {
+      console.error("Complete workout session error:", error);
+      res.status(500).json({ error: "Failed to complete workout session" });
     }
   });
 
