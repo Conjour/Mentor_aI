@@ -351,6 +351,56 @@ const allTips: Tip[] = [
     title: "Your Spice Cabinet is More Powerful Than You Think",
     content: "Forget expensive supplements and miracle pills – nature has already given us powerful healing tools hidden in everyday spices. Ginger eases nausea and boosts digestion. Garlic strengthens immunity and protects your heart. Turmeric is a natural pain reliever and anti-inflammatory. Cinnamon helps regulate blood sugar. Cayenne pepper speeds up metabolism. Cardamom supports digestion. Cloves fight bacteria and strengthen oral health. Just a pinch a day can make a massive difference. These spices have been used for centuries in traditional medicine, and modern science is finally catching up. By adding them to your diet, you're enhancing flavor while giving your body natural support for immunity, energy, weight management, and long-term health.",
     category: "Nutrition"
+  },
+  {
+    title: "Protect Your Circle",
+    content: "Surround yourself with those who see the fire in you, not the flaws around you. The right people will remind you of your potential when you forget it yourself. Protect your circle, because the ones who see your limits will keep you small, but the ones who see your greatness will help you rise.",
+    category: "Philosophy"
+  },
+  {
+    title: "Rising After the Fall",
+    content: "Rising after the fall is what makes you unstoppable and how quickly you get back up builds confidence in a way that can't be explained. Resilience isn't about never falling—it's about always rising.",
+    category: "Philosophy"
+  },
+  {
+    title: "Walk By Faith",
+    content: "Sometimes you won't have a support system. No helping hands. Just silence. But silence doesn't mean you're alone. It means that higher powers trusted you with a vision others weren't meant to see yet. When the world doesn't understand, walk by faith. The vision is yours because He gave it to you, and that's all the confirmation you need.",
+    category: "Philosophy"
+  },
+  {
+    title: "One Bad Chapter",
+    content: "One bad chapter doesn't mean the book is finished. Your story is still being written, and the best pages are yet to come. Keep turning the page, your breakthrough might be the very next one.",
+    category: "Philosophy"
+  },
+  {
+    title: "Your Energy Is Unrepeatable",
+    content: "They can copy your moves. They can steal your style. They can imitate your work. But they can never replicate your aura. Your energy is one of one. Your presence is unrepeatable.",
+    category: "Philosophy"
+  },
+  {
+    title: "Grateful for Second Chances",
+    content: "Don't be scared to start over again, be grateful that you still have a chance to. Every restart is an opportunity to build something better with the wisdom you've gained.",
+    category: "Philosophy"
+  },
+  {
+    title: "Do It Alone If You Must",
+    content: "If nobody helps you, do it alone. Your success doesn't require permission or support from others. Sometimes the strongest paths are walked solo.",
+    category: "Philosophy"
+  },
+  {
+    title: "The Journey Shapes You",
+    content: "Don't forget it's the journey not the destination. Just think about the person you got to be—the confident, wise, charismatic, strong, guru of knowledge and understanding. The transformation is the real achievement.",
+    category: "Philosophy"
+  },
+  {
+    title: "Patient Persistence",
+    content: "It might take two years or five, but I'm definitely getting what I promised myself. Time is just a measure—commitment is what counts. Stay patient, stay persistent.",
+    category: "Philosophy"
+  },
+  {
+    title: "Built for Survival",
+    content: "You're built for destruction, the survival and trials that come after war. Your strength isn't just in avoiding battles—it's in enduring them and emerging stronger on the other side.",
+    category: "Philosophy"
   }
 ];
 
