@@ -56,6 +56,7 @@ import Tutorial from "@/pages/Tutorial";
 import WorkoutTracking from "@/pages/WorkoutTracking";
 import Strava from "@/pages/Strava";
 import TrainingLoad from "@/pages/TrainingLoad";
+import NutritionTracker from "@/pages/NutritionTracker";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
@@ -101,6 +102,9 @@ function Router() {
       </Route>
       <Route path="/nutrition">
         <ProtectedRouteWrapper component={Nutrition} />
+      </Route>
+      <Route path="/nutrition-tracker">
+        <ProtectedRouteWrapper component={NutritionTracker} />
       </Route>
       <Route path="/nutritionist">
         <ProtectedRouteWrapper component={NutritionistChat} />

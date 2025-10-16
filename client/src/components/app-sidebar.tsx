@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3 } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
@@ -21,6 +21,7 @@ import { useRecentTools } from "@/hooks/useRecentTools";
 const mainItems = [
   { title: "Dashboard", url: "/", icon: Home },
   { title: "Nutrition", url: "/nutrition", icon: UtensilsCrossed },
+  { title: "Nutrition Tracker", url: "/nutrition-tracker", icon: ScanBarcode },
   { title: "AI Nutritionist", url: "/nutritionist", icon: MessageSquare },
   { title: "Workout Plans", url: "/workout", icon: Dumbbell },
   { title: "Women's Health", url: "/cycle-tracking", icon: Heart },
@@ -83,6 +84,7 @@ export function AppSidebar() {
   const iconNameMap: Record<string, string> = {
     'Dashboard': 'Home',
     'Nutrition': 'UtensilsCrossed',
+    'Nutrition Tracker': 'ScanBarcode',
     'AI Nutritionist': 'MessageSquare',
     'Workout Plans': 'Dumbbell',
     'Women\'s Health': 'Heart',
