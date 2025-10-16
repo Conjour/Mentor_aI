@@ -25,9 +25,14 @@ export function NonNegotiables() {
 
   const { data: completions = [] } = useQuery<NonNegotiableCompletion[]>({
     queryKey: ['/api/users', user?.id, 'non-negotiable-completions', today],
-    queryFn: () => fetch(`/api/users/${user?.id}/non-negotiable-completions?date=${today}`, {
-      credentials: 'include'
-    }).then(res => res.json()),
+    queryFn: async () => {
+      const response = await fetch(`/api/users/${user?.id}/non-negotiable-completions?date=${today}`, {
+        credentials: 'include'
+      });
+      if (!response.ok) return [];
+      const data = await response.json();
+      return Array.isArray(data) ? data : [];
+    },
     enabled: !!user?.id,
   });
 
