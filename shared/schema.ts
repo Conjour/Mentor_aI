@@ -443,6 +443,18 @@ export const exercisePerformance = pgTable("exercise_performance", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const workoutSessions = pgTable("workout_sessions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  workoutPlanId: varchar("workout_plan_id").notNull().references(() => workoutPlans.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default('in_progress'), // in_progress, completed, abandoned
+  date: date("date").notNull(),
+  performanceData: jsonb("performance_data"), // Stores set-by-set data for each exercise
+  notes: text("notes"),
+  startedAt: timestamp("started_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
 export const nonNegotiables = pgTable("non_negotiables", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -635,6 +647,11 @@ export const insertExercisePerformanceSchema = createInsertSchema(exercisePerfor
   createdAt: true,
 });
 
+export const insertWorkoutSessionSchema = createInsertSchema(workoutSessions).omit({
+  id: true,
+  startedAt: true,
+});
+
 export const insertNonNegotiableSchema = createInsertSchema(nonNegotiables).omit({
   id: true,
   createdAt: true,
@@ -796,6 +813,9 @@ export type ExerciseCompletion = typeof exerciseCompletions.$inferSelect;
 
 export type InsertExercisePerformance = z.infer<typeof insertExercisePerformanceSchema>;
 export type ExercisePerformance = typeof exercisePerformance.$inferSelect;
+
+export type InsertWorkoutSession = z.infer<typeof insertWorkoutSessionSchema>;
+export type WorkoutSession = typeof workoutSessions.$inferSelect;
 
 export type InsertNonNegotiable = z.infer<typeof insertNonNegotiableSchema>;
 export type NonNegotiable = typeof nonNegotiables.$inferSelect;
