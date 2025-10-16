@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MentoraI</string>
+    <string name="title_activity_main">MentoraI</string>
+    <string name="package_name">com.mentorai.wellness</string>
+    <string name="custom_url_scheme">com.mentorai.wellness</string>
+</resources>

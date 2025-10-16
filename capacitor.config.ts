@@ -3,7 +3,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'com.mentorai.wellness',
   appName: 'MentoraI',
-  webDir: 'dist/client',
+  webDir: 'dist/public',
   server: {
     androidScheme: 'https',
     cleartext: true
