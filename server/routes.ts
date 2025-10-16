@@ -75,8 +75,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.cookie('userId', user.id, { 
         httpOnly: true, 
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
+        secure: true,
+        sameSite: 'none',
         maxAge: 30 * 24 * 60 * 60 * 1000
       });
       
@@ -103,8 +103,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.cookie('userId', user.id, { 
         httpOnly: true, 
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
+        secure: true,
+        sameSite: 'none',
         maxAge: 30 * 24 * 60 * 60 * 1000
       });
       
@@ -118,8 +118,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/logout", (req, res) => {
     res.clearCookie('userId', { 
       httpOnly: true, 
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax'
+      secure: true,
+      sameSite: 'none'
     });
     res.json({ success: true });
   });
