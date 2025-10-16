@@ -13,6 +13,7 @@ Preferred communication style: Simple, everyday language.
 -   **UI Component System**: Shadcn/ui, Radix UI, Tailwind CSS, custom design tokens, dark mode, Material Design principles with a wellness-focused color palette (teal primary, purple accents). Custom fonts: Inter, Manrope, JetBrains Mono.
 -   **State Management & Data Fetching**: TanStack Query for server state, React hooks for local state, custom AuthContext, localStorage for session/theme.
 -   **UI/UX Decisions**: Mobile-first responsive design, elevation system, card-based layouts, badge system, charts and progress bars, gamification elements, sidebar navigation, responsive grid layouts, tab-based content, modal dialogs. Features include an interactive calendar, tool organization, customizable UI preferences, dynamic weather backgrounds, Privacy Mode, Leaderboards, Accountability Partners, Crews with challenges, and personalized N-of-1 experiments.
+-   **Progressive Web App (PWA)**: Full PWA implementation with manifest.json, service worker for offline support, app icons (192x192, 512x512), mobile-optimized meta tags, theme colors, and installability. Ready for Google Play Store via TWA (Trusted Web Activity) using Bubblewrap.
 
 ### Backend
 -   **Server Framework**: Express.js with TypeScript, RESTful API design, express-session for WebAuthn session management.
@@ -38,9 +39,10 @@ Preferred communication style: Simple, everyday language.
 -   **Pre-Built Workout Programs**: Example program "For The Ladies - Advanced" demonstrating progressive overload, advanced techniques, and detailed exercise breakdowns.
 -   **Mood & Mental State Tracking**: Daily logging, 30-day trend analysis, aggregated insights, date-based queries.
 -   **Training Load Analysis**: Exponential Moving Averages (ATL, CTL), Training Stress Balance (TSB), multi-source data integration (WHOOP, Strava, workouts), personalized AI-driven recommendations, 30-day trend visualization.
+-   **AI Pantry/Fridge Scanner**: OpenAI Vision (GPT-4o) powered image analysis to automatically detect food items from photos. Features camera capture, file upload, batch-add detected items, confidence levels, and smart categorization. Integrated on Pantry & Fridge pages with review/edit capabilities before adding items to inventory.
 
 ## External Dependencies
--   **AI Integration**: OpenAI API (GPT-4o-mini).
+-   **AI Integration**: OpenAI API (GPT-4o-mini for chat, GPT-4o for vision-based pantry scanning).
 -   **Third-Party Services**: Google Fonts CDN.
 -   **Crypto Market Integration**: Messari API (data.messari.io).
 -   **WHOOP Integration**: WHOOP API (api.prod.whoop.com) for health and fitness data sync (recovery, sleep, workouts, cycles) via OAuth 2.0, including sport ID mapping and intensity levels.
@@ -51,3 +53,8 @@ Preferred communication style: Simple, everyday language.
 -   **Exercise Video Library**: ExerciseDB API (exercisedb-api-teal.vercel.app) with user-selectable language preference (English/Spanish) and comprehensive manual mapping.
 -   **Weather Integration**: Open-Meteo API.
 -   **Trail Discovery**: National Park Service API (nps.gov).
+
+## Mobile Deployment
+-   **PWA Implementation**: Progressive Web App with manifest.json, service worker, offline support, app icons, and mobile-optimized meta tags.
+-   **Google Play Store Readiness**: Configured for TWA (Trusted Web Activity) deployment using Bubblewrap CLI. Includes Digital Asset Links setup, icon generation, and complete submission guide in `GOOGLE_PLAY_STORE_GUIDE.md`.
+-   **Installation**: Users can install app directly from browser or download from Google Play Store (after submission).
