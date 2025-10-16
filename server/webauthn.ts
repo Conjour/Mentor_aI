@@ -13,9 +13,7 @@ import type {
 
 const rpName = 'MentoraI';
 const rpID = process.env.REPLIT_DEV_DOMAIN?.split(':')[0] || 'localhost';
-const origin = process.env.NODE_ENV === 'production' 
-  ? `https://${process.env.REPLIT_DEV_DOMAIN}`
-  : `https://${rpID}:5000`;
+const origin = `https://${rpID}`;
 
 export { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse };
 export { rpName, rpID, origin };

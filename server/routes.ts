@@ -184,7 +184,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         deviceName: deviceName || 'Unknown Device',
       });
 
-      delete req.session.challenge;
+      if (req.session) {
+        delete req.session.challenge;
+      }
       
       res.json({ verified: true });
     } catch (error) {

@@ -2,10 +2,6 @@ import { Request, Response, NextFunction } from "express";
 
 export interface AuthRequest extends Request {
   userId?: string;
-  session?: {
-    challenge?: string;
-    userId?: string;
-  };
 }
 
 export function requireAuth(req: AuthRequest, res: Response, next: NextFunction) {

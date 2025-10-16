@@ -15,8 +15,8 @@ Preferred communication style: Simple, everyday language.
 -   **UI/UX Decisions**: Mobile-first responsive design, elevation system, card-based layouts, badge system, charts and progress bars, gamification elements, sidebar navigation, responsive grid layouts, tab-based content, modal dialogs. Features include an interactive calendar, tool organization, customizable UI preferences, dynamic weather backgrounds, Privacy Mode, Leaderboards, Accountability Partners, Crews with challenges, and personalized N-of-1 experiments.
 
 ### Backend
--   **Server Framework**: Express.js with TypeScript, RESTful API design.
--   **Authentication & Authorization**: Cookie-based authentication with bcrypt, custom middleware, user ownership validation, secure cookie configuration.
+-   **Server Framework**: Express.js with TypeScript, RESTful API design, express-session for WebAuthn session management.
+-   **Authentication & Authorization**: Cookie-based authentication with bcrypt, custom middleware, user ownership validation, secure cookie configuration. WebAuthn biometric authentication with mobile support (secure cookies, sameSite: 'none').
 -   **API Design Pattern**: Resource-based endpoints, consistent error handling, Zod for request validation, shared TypeScript schemas.
 
 ### Data Storage Solutions
