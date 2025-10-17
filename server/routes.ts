@@ -6397,16 +6397,15 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
 
       // Add WHOOP cycle strain data
       whoopCycles.forEach((cycle: any) => {
-        if (cycle.days) {
-          cycle.days.forEach((day: any) => {
-            const dateStr = day.day?.split('T')[0] || day.date?.split('T')[0];
-            if (dateStr) {
-              const strain = day.strain?.day_strain || day.strain || 0;
-              dailyStrainMap.set(dateStr, { 
-                strain,
-                recovery: dailyStrainMap.get(dateStr)?.recovery
-              });
-            }
+        // Get date from cycle start time
+        const dateStr = cycle.start?.toISOString ? cycle.start.toISOString().split('T')[0] : cycle.start?.split('T')[0];
+        if (dateStr) {
+          // Get strain from cycle data
+          const strain = cycle.strain || 0;
+          const existing = dailyStrainMap.get(dateStr) || { strain: 0, recovery: undefined };
+          dailyStrainMap.set(dateStr, { 
+            strain: existing.strain + strain,
+            recovery: existing.recovery
           });
         }
       });
