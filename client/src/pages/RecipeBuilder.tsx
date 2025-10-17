@@ -425,7 +425,7 @@ export default function RecipeBuilder() {
         </TabsContent>
 
         <TabsContent value="community" className="space-y-4">
-          {communityRecipes.length === 0 ? (
+          {!communityRecipes || communityRecipes.length === 0 ? (
             <Card>
               <CardContent className="py-8 text-center text-muted-foreground">
                 <Share2 className="w-12 h-12 mx-auto mb-4 opacity-50" />
