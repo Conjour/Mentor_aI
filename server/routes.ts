@@ -3785,6 +3785,29 @@ Return the response as a JSON object with this structure:
     }
   });
 
+  app.get("/api/recipes/categories", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { mealDBClient } = await import("./mealdb");
+      const categories = await mealDBClient.getCategories();
+      res.json(categories);
+    } catch (error: any) {
+      console.error("MealDB get categories error:", error.message || error);
+      res.status(500).json({ error: "Failed to get categories", details: error.message });
+    }
+  });
+
+  app.get("/api/recipes/category/:category", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { mealDBClient } = await import("./mealdb");
+      const recipes = await mealDBClient.getRecipesByCategory(req.params.category);
+      console.log(`MealDB category "${req.params.category}" returned ${recipes.length} results`);
+      res.json(recipes);
+    } catch (error: any) {
+      console.error("MealDB get category recipes error:", error.message || error);
+      res.status(500).json({ error: "Failed to get category recipes", details: error.message });
+    }
+  });
+
   app.get("/api/recipes/search", requireAuth, async (req: AuthRequest, res) => {
     try {
       const query = req.query.q as string;
