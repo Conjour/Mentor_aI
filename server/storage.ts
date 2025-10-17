@@ -11,7 +11,7 @@ import {
   financialTransactions, exerciseCompletions, exercisePerformance, workoutSessions,
   nonNegotiables, nonNegotiableCompletions,
   whoopTokens, whoopRecovery, whoopSleep, whoopWorkouts, whoopCycles, whoopBodyMeasurements,
-  stravaTokens, stravaActivities, moodLogs, trainingLoad, terraUsers, terraData,
+  stravaTokens, stravaActivities, moodLogs, trainingLoad, terraUsers, terraData, notificationPreferences,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type TrainingLoad, type InsertTrainingLoad,
   type HealthMetrics, type InsertHealthMetrics,
@@ -399,6 +399,10 @@ export interface IStorage {
   deleteTerraUser(userId: string): Promise<void>;
   getTerraData(terraUserId: string, dataType?: string, startDate?: string, endDate?: string): Promise<any[]>;
   createTerraData(data: any): Promise<any>;
+
+  // Notification Preferences
+  getNotificationPreferences(userId: string): Promise<any>;
+  upsertNotificationPreferences(preferences: any): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2513,6 +2517,28 @@ export class DatabaseStorage implements IStorage {
 
   async createTerraData(data: any): Promise<any> {
     const [created] = await db.insert(terraData).values(data).returning();
+    return created;
+  }
+
+  // Notification Preferences
+  async getNotificationPreferences(userId: string): Promise<any> {
+    const [preferences] = await db.select().from(notificationPreferences)
+      .where(eq(notificationPreferences.userId, userId));
+    return preferences;
+  }
+
+  async upsertNotificationPreferences(preferences: any): Promise<any> {
+    const existing = await this.getNotificationPreferences(preferences.userId);
+    
+    if (existing) {
+      const [updated] = await db.update(notificationPreferences)
+        .set({ ...preferences, updatedAt: new Date() })
+        .where(eq(notificationPreferences.userId, preferences.userId))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(notificationPreferences).values(preferences).returning();
     return created;
   }
 }

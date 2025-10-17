@@ -1424,6 +1424,23 @@ export const terraData = pgTable("terra_data", {
   receivedAt: timestamp("received_at").defaultNow(),
 });
 
+export const notificationPreferences = pgTable("notification_preferences", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  workoutReminders: boolean("workout_reminders").default(true),
+  workoutReminderTime: text("workout_reminder_time").default("08:00"),
+  waterReminders: boolean("water_reminders").default(true),
+  waterReminderInterval: integer("water_reminder_interval").default(120),
+  supplementReminders: boolean("supplement_reminders").default(true),
+  moodCheckReminders: boolean("mood_check_reminders").default(true),
+  moodCheckTime: text("mood_check_time").default("20:00"),
+  challengeNotifications: boolean("challenge_notifications").default(true),
+  recoveryAlerts: boolean("recovery_alerts").default(true),
+  trainingLoadAlerts: boolean("training_load_alerts").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const insertStravaTokenSchema = createInsertSchema(stravaTokens).omit({
   id: true,
   createdAt: true,
@@ -1454,6 +1471,12 @@ export const insertTerraDataSchema = createInsertSchema(terraData).omit({
   receivedAt: true,
 });
 
+export const insertNotificationPreferencesSchema = createInsertSchema(notificationPreferences).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export type InsertStravaToken = z.infer<typeof insertStravaTokenSchema>;
 export type StravaToken = typeof stravaTokens.$inferSelect;
 
@@ -1471,3 +1494,6 @@ export type TerraUser = typeof terraUsers.$inferSelect;
 
 export type InsertTerraData = z.infer<typeof insertTerraDataSchema>;
 export type TerraData = typeof terraData.$inferSelect;
+
+export type InsertNotificationPreferences = z.infer<typeof insertNotificationPreferencesSchema>;
+export type NotificationPreferences = typeof notificationPreferences.$inferSelect;

@@ -58,6 +58,8 @@ import WorkoutTracking from "@/pages/WorkoutTracking";
 import Strava from "@/pages/Strava";
 import TrainingLoad from "@/pages/TrainingLoad";
 import NutritionTracker from "@/pages/NutritionTracker";
+import NotificationSettings from "@/pages/NotificationSettings";
+import Analytics from "@/pages/Analytics";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
@@ -220,6 +222,12 @@ function Router() {
       </Route>
       <Route path="/settings">
         <ProtectedRouteWrapper component={Settings} />
+      </Route>
+      <Route path="/notification-settings">
+        <ProtectedRouteWrapper component={NotificationSettings} />
+      </Route>
+      <Route path="/analytics">
+        <ProtectedRouteWrapper component={Analytics} />
       </Route>
     </Switch>
   );

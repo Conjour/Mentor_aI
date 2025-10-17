@@ -76,18 +76,40 @@ Place icons in:
 android/app/src/main/res/mipmap-[density]/ic_launcher.png
 ```
 
-### Step 1.5: Create Notification Icon (IMPORTANT!)
-**Required for push notifications to work:**
+### Step 1.5: Create Notification Icon (CRITICAL!)
+**Required for push notifications to work - app will crash without this:**
 
-1. Create a white monochrome icon (24×24dp) for notifications
-2. Use this tool: https://romannurik.github.io/AndroidAssetStudio/icons-notification.html
-3. Download and extract the generated files
-4. Copy the drawable files to:
+1. **Design the icon**:
+   - Simple, monochrome white silhouette on transparent background
+   - Recognizable at small sizes (24×24dp)
+   - Suggested: MentoraI "M" logo or wellness symbol (heart, dumbbell, etc.)
+
+2. **Generate icons using Android Asset Studio**:
+   - Go to: https://romannurik.github.io/AndroidAssetStudio/icons-notification.html
+   - Upload your design
+   - Set name to: `ic_stat_mentorai_notification`
+   - Download the generated zip file
+
+3. **Install the icons**:
+   - Extract the zip file
+   - Copy all drawable-* folders to: `android/app/src/main/res/`
+   - The file structure should be:
+     ```
+     android/app/src/main/res/
+       drawable-mdpi/ic_stat_mentorai_notification.png (24x24px)
+       drawable-hdpi/ic_stat_mentorai_notification.png (36x36px)
+       drawable-xhdpi/ic_stat_mentorai_notification.png (48x48px)
+       drawable-xxhdpi/ic_stat_mentorai_notification.png (72x72px)
+       drawable-xxxhdpi/ic_stat_mentorai_notification.png (96x96px)
+     ```
+
+4. **Verify installation**:
+   ```bash
+   ls android/app/src/main/res/drawable-*/ic_stat_mentorai_notification.png
    ```
-   android/app/src/main/res/drawable-*/ic_stat_notify.png
-   ```
-   
-⚠️ **Without this step, notifications will crash the app!**
+   You should see 5 files listed.
+
+⚠️ **CRITICAL**: Without this icon, push notifications will cause the app to crash on Android!
 
 ### Step 2: Create a Keystore
 Generate a signing key (required for Play Store):

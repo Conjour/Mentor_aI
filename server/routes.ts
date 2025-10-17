@@ -6761,6 +6761,43 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  // Notification Preferences Routes
+  app.get('/api/users/:userId/notification-preferences', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const preferences = await storage.getNotificationPreferences(userId);
+      
+      if (!preferences) {
+        const defaultPreferences = await storage.upsertNotificationPreferences({ userId });
+        return res.json(defaultPreferences);
+      }
+      
+      res.json(preferences);
+    } catch (error) {
+      console.error("Get notification preferences error:", error);
+      res.status(500).json({ error: "Failed to fetch notification preferences" });
+    }
+  });
+
+  app.put('/api/users/:userId/notification-preferences', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      
+      const { insertNotificationPreferencesSchema } = await import('@shared/schema');
+      const validatedData = insertNotificationPreferencesSchema.partial().parse(req.body);
+      
+      const preferences = await storage.upsertNotificationPreferences({
+        userId,
+        ...validatedData
+      });
+      
+      res.json(preferences);
+    } catch (error) {
+      console.error("Update notification preferences error:", error);
+      res.status(500).json({ error: "Failed to update notification preferences" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
