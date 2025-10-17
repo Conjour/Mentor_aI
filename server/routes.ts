@@ -6392,6 +6392,11 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         storage.getExercisePerformance(userId, '', 42).catch(() => [])
       ]);
 
+      console.log(`Training load calculation - WHOOP cycles count: ${whoopCycles.length}`);
+      if (whoopCycles.length > 0) {
+        console.log('First cycle sample:', JSON.stringify(whoopCycles[0], null, 2));
+      }
+
       // Create a map of daily strain scores
       const dailyStrainMap = new Map<string, { strain: number, recovery?: number }>();
 
@@ -6402,6 +6407,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         if (dateStr) {
           // Get strain from cycle data
           const strain = cycle.strain || 0;
+          console.log(`WHOOP cycle: date=${dateStr}, strain=${strain}`);
           const existing = dailyStrainMap.get(dateStr) || { strain: 0, recovery: undefined };
           dailyStrainMap.set(dateStr, { 
             strain: existing.strain + strain,
@@ -6409,6 +6415,8 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
           });
         }
       });
+
+      console.log(`Daily strain map size: ${dailyStrainMap.size}`);
 
       // Add WHOOP recovery scores
       whoopRecoveryData.forEach((recovery: any) => {
