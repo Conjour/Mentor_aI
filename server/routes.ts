@@ -3785,6 +3785,40 @@ Return the response as a JSON object with this structure:
     }
   });
 
+  app.get("/api/fatsecret/recipes/search", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const query = req.query.q as string;
+      const maxResults = parseInt(req.query.limit as string) || 20;
+      
+      if (!query) {
+        return res.status(400).json({ error: "Search query required" });
+      }
+
+      const { fatSecretClient } = await import("./fatsecret");
+      const results = await fatSecretClient.searchRecipes(query, maxResults);
+      res.json(results);
+    } catch (error) {
+      console.error("FatSecret recipe search error:", error);
+      res.status(500).json({ error: "Failed to search recipes" });
+    }
+  });
+
+  app.get("/api/fatsecret/recipe/:recipeId", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { fatSecretClient } = await import("./fatsecret");
+      const recipe = await fatSecretClient.getRecipeById(req.params.recipeId);
+      
+      if (!recipe) {
+        return res.status(404).json({ error: "Recipe not found" });
+      }
+      
+      res.json(recipe);
+    } catch (error) {
+      console.error("FatSecret get recipe error:", error);
+      res.status(500).json({ error: "Failed to get recipe details" });
+    }
+  });
+
   // Supplement Log routes
   app.get("/api/users/:userId/supplement-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const date = req.query.date as string || new Date().toISOString().split('T')[0];

@@ -46,6 +46,7 @@ import AccountabilityPartners from "@/pages/AccountabilityPartners";
 import Crews from "@/pages/Crews";
 import PersonalExperiments from "@/pages/PersonalExperiments";
 import RecipeBuilder from "@/pages/RecipeBuilder";
+import RecipeLibrary from "@/pages/RecipeLibrary";
 import RunningCircuits from "@/pages/RunningCircuits";
 import TrailDiscovery from "@/pages/TrailDiscovery";
 import FinancialJournal from "@/pages/FinancialJournal";
@@ -192,6 +193,9 @@ function Router() {
       </Route>
       <Route path="/recipe-builder">
         <ProtectedRouteWrapper component={RecipeBuilder} />
+      </Route>
+      <Route path="/recipe-library">
+        <ProtectedRouteWrapper component={RecipeLibrary} />
       </Route>
       <Route path="/running-circuits">
         <ProtectedRouteWrapper component={RunningCircuits} />

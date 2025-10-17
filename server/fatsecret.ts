@@ -49,6 +49,67 @@ interface FoodDetail {
   };
 }
 
+interface RecipeSearchResult {
+  recipe_id: string;
+  recipe_name: string;
+  recipe_description: string;
+  recipe_url?: string;
+  recipe_image?: string;
+  recipe_types?: string[];
+  cooking_time_min?: number;
+  number_of_servings?: number;
+  calories?: string;
+  carbohydrate?: string;
+  protein?: string;
+  fat?: string;
+}
+
+interface RecipeDetail {
+  recipe_id: string;
+  recipe_name: string;
+  recipe_description: string;
+  recipe_url?: string;
+  recipe_images?: {
+    recipe_image?: string;
+  };
+  recipe_types?: {
+    recipe_type?: string[];
+  };
+  cooking_time_min?: string;
+  number_of_servings?: string;
+  ingredients?: {
+    ingredient?: Array<{
+      ingredient_description: string;
+      ingredient_url?: string;
+      number_of_units?: string;
+      measurement_description?: string;
+      food_id?: string;
+    }>;
+  };
+  directions?: {
+    direction?: Array<{
+      direction_number: string;
+      direction_description: string;
+    }>;
+  };
+  serving_sizes?: {
+    serving?: {
+      calories: string;
+      carbohydrate?: string;
+      protein?: string;
+      fat?: string;
+      saturated_fat?: string;
+      polyunsaturated_fat?: string;
+      monounsaturated_fat?: string;
+      cholesterol?: string;
+      sodium?: string;
+      potassium?: string;
+      fiber?: string;
+      sugar?: string;
+    };
+  };
+}
+
 export class FatSecretClient {
   private clientId: string;
   private clientSecret: string;
@@ -157,6 +218,34 @@ export class FatSecretClient {
     }
 
     return this.getFoodById(data.food_id.value);
+  }
+
+  async searchRecipes(query: string, maxResults: number = 20): Promise<RecipeSearchResult[]> {
+    const data = await this.apiRequest({
+      method: 'recipes.search',
+      search_expression: query,
+      max_results: maxResults.toString(),
+    });
+
+    if (!data.recipes || !data.recipes.recipe) {
+      return [];
+    }
+
+    const recipes = Array.isArray(data.recipes.recipe) ? data.recipes.recipe : [data.recipes.recipe];
+    return recipes;
+  }
+
+  async getRecipeById(recipeId: string): Promise<RecipeDetail | null> {
+    const data = await this.apiRequest({
+      method: 'recipe.get.v2',
+      recipe_id: recipeId,
+    });
+
+    if (!data.recipe) {
+      return null;
+    }
+
+    return data.recipe;
   }
 
   parseNutrientValue(value: string | undefined): number | null {
