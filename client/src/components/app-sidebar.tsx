@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode, Sparkles } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
@@ -41,6 +41,7 @@ const preparationTools = [
   { title: "Notes", url: "/notes", icon: StickyNote },
   { title: "Wellness Tips", url: "/tips", icon: Lightbulb },
   { title: "Drug Library", url: "/drug-library", icon: Pill },
+  { title: "Skin Conditions", url: "/skin-conditions", icon: Sparkles },
   { title: "Steroids & PEDs Info", url: "/steroids-info", icon: AlertTriangle },
 ];
 

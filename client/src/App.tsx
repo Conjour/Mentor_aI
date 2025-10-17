@@ -38,6 +38,7 @@ import SteroidsInfo from "@/pages/SteroidsInfo";
 import Settings from "@/pages/Settings";
 import PantryFridge from "@/pages/PantryFridge";
 import DrugLibrary from "@/pages/DrugLibrary";
+import SkinConditions from "@/pages/SkinConditions";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import Leaderboards from "@/pages/Leaderboards";
@@ -171,6 +172,9 @@ function Router() {
       </Route>
       <Route path="/drug-library">
         <ProtectedRouteWrapper component={DrugLibrary} />
+      </Route>
+      <Route path="/skin-conditions">
+        <ProtectedRouteWrapper component={SkinConditions} />
       </Route>
       <Route path="/leaderboards">
         <ProtectedRouteWrapper component={Leaderboards} />

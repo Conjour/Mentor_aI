@@ -945,6 +945,32 @@ Return ONLY the JSON object, no additional text.`
     res.json(drug);
   });
 
+  // Skin Conditions Library routes (read-only educational resource)
+  app.get("/api/skin-conditions", async (req, res) => {
+    const { category, search } = req.query;
+    
+    if (search) {
+      const conditions = await storage.searchSkinConditions(search as string);
+      return res.json(conditions);
+    }
+    
+    if (category) {
+      const conditions = await storage.getSkinConditionsByCategory(category as string);
+      return res.json(conditions);
+    }
+    
+    const conditions = await storage.getAllSkinConditions();
+    res.json(conditions);
+  });
+
+  app.get("/api/skin-conditions/:id", async (req, res) => {
+    const condition = await storage.getSkinConditionById(req.params.id);
+    if (!condition) {
+      return res.status(404).json({ error: "Skin condition not found" });
+    }
+    res.json(condition);
+  });
+
   // Wellness Tips Library routes
   app.get("/api/wellness-tips", async (req, res) => {
     const { category, search, tags } = req.query;

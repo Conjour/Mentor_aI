@@ -927,6 +927,57 @@ export const drugLibrary = pgTable("drug_library", {
 
 export const insertDrugLibrarySchema = createInsertSchema(drugLibrary).omit({ id: true, createdAt: true, updatedAt: true });
 
+// Skin Conditions Library
+export const skinConditions = pgTable("skin_conditions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  category: text("category").notNull(), // inflammatory, autoimmune, infectious, allergic, chronic
+  description: text("description").notNull(),
+  commonNames: text("common_names").array(), // alternative names
+  
+  // Severity information
+  severityLevels: text("severity_levels").array(), // mild, moderate, severe
+  severityIndicators: text("severity_indicators").array(), // how to identify severity
+  
+  // Symptoms and characteristics
+  symptoms: text("symptoms").array(),
+  affectedAreas: text("affected_areas").array(), // body parts commonly affected
+  triggers: text("triggers").array(), // common triggers
+  
+  // Treatment options
+  topicalTreatments: text("topical_treatments").array(), // creams, ointments
+  oralMedications: text("oral_medications").array(), // pills, antibiotics
+  biologicTreatments: text("biologic_treatments").array(), // advanced treatments
+  proceduralTreatments: text("procedural_treatments").array(), // surgery, laser, etc.
+  
+  // Management strategies
+  permanentSolutions: text("permanent_solutions").array(), // if any exist
+  severityControlMeds: text("severity_control_meds").array(), // medications to control severity
+  lifestyleModifications: text("lifestyle_modifications").array(),
+  dietaryRecommendations: text("dietary_recommendations").array(),
+  skinCareRoutine: text("skin_care_routine").array(),
+  
+  // Prevention and prognosis
+  preventionStrategies: text("prevention_strategies").array(),
+  prognosis: text("prognosis"), // long-term outlook
+  curability: text("curability"), // curable, manageable, chronic
+  
+  // Additional information
+  complications: text("complications").array(),
+  whenToSeeDermatologist: text("when_to_see_dermatologist").array(),
+  relatedConditions: text("related_conditions").array(),
+  
+  // Visual info
+  iconColor: text("icon_color"), // hex color for visual identification
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertSkinConditionSchema = createInsertSchema(skinConditions).omit({ id: true, createdAt: true, updatedAt: true });
+export type SkinCondition = typeof skinConditions.$inferSelect;
+export type InsertSkinCondition = z.infer<typeof insertSkinConditionSchema>;
+
 // Wellness Tips Library
 export const wellnessTips = pgTable("wellness_tips", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

@@ -4,7 +4,7 @@ import {
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
   notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
-  userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems, drugLibrary,
+  userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems, drugLibrary, skinConditions,
   wellnessTips, wellnessTipLikes,
   crews, crewMembers, crewChallenges, accountabilityPairs, personalExperiments, experimentLogs,
   recipes, recipeIngredients, recipeInstructions, runningCircuits, runningCircuitLogs, trails, savedTrails,
@@ -41,6 +41,7 @@ import {
   type FridgeItem, type InsertFridgeItem,
   type GroceryListItem, type InsertGroceryListItem,
   type DrugLibrary,
+  type SkinCondition, type InsertSkinCondition,
   type WellnessTip, type InsertWellnessTip, type WellnessTipLike,
   type Crew, type InsertCrew, type CrewMember, type InsertCrewMember,
   type CrewChallenge, type InsertCrewChallenge, type AccountabilityPair, type InsertAccountabilityPair,
@@ -258,6 +259,12 @@ export interface IStorage {
   getAllDrugs(): Promise<DrugLibrary[]>;
   getDrugsByType(drugType: string): Promise<DrugLibrary[]>;
   getDrugById(id: string): Promise<DrugLibrary | undefined>;
+
+  // Skin Conditions Library (read-only educational resource)
+  getAllSkinConditions(): Promise<SkinCondition[]>;
+  getSkinConditionsByCategory(category: string): Promise<SkinCondition[]>;
+  getSkinConditionById(id: string): Promise<SkinCondition | undefined>;
+  searchSkinConditions(query: string): Promise<SkinCondition[]>;
 
   // Wellness Tips Library
   getWellnessTips(filters?: { category?: string; search?: string; tags?: string[] }): Promise<WellnessTip[]>;
@@ -1511,6 +1518,37 @@ export class DatabaseStorage implements IStorage {
   async getDrugById(id: string): Promise<DrugLibrary | undefined> {
     const [drug] = await db.select().from(drugLibrary).where(eq(drugLibrary.id, id));
     return drug;
+  }
+
+  // Skin Conditions Library
+  async getAllSkinConditions(): Promise<SkinCondition[]> {
+    const conditions = await db.select().from(skinConditions).orderBy(skinConditions.name);
+    return conditions;
+  }
+
+  async getSkinConditionsByCategory(category: string): Promise<SkinCondition[]> {
+    const conditions = await db.select().from(skinConditions)
+      .where(eq(skinConditions.category, category))
+      .orderBy(skinConditions.name);
+    return conditions;
+  }
+
+  async getSkinConditionById(id: string): Promise<SkinCondition | undefined> {
+    const [condition] = await db.select().from(skinConditions).where(eq(skinConditions.id, id));
+    return condition;
+  }
+
+  async searchSkinConditions(query: string): Promise<SkinCondition[]> {
+    const searchLower = query.toLowerCase();
+    const conditions = await db.select().from(skinConditions)
+      .where(
+        or(
+          sql`LOWER(${skinConditions.name}) LIKE ${`%${searchLower}%`}`,
+          sql`LOWER(${skinConditions.description}) LIKE ${`%${searchLower}%`}`
+        )
+      )
+      .orderBy(skinConditions.name);
+    return conditions;
   }
 
   // Wellness Tips Library
