@@ -24,8 +24,12 @@ export default function SkinConditionsLibrary() {
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
 
+  const queryUrl = searchQuery 
+    ? `/api/skin-conditions?search=${encodeURIComponent(searchQuery)}`
+    : "/api/skin-conditions";
+
   const { data: allConditions = [], isLoading } = useQuery<SkinCondition[]>({
-    queryKey: ["/api/skin-conditions", { search: searchQuery || undefined }],
+    queryKey: [queryUrl],
   });
 
   const filteredConditions = activeTab === "all" 
