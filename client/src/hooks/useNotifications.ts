@@ -1,12 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { useQuery } from '@tanstack/react-query';
 import type { Reminder, WaterLog, StepsLog, Habit, HabitLog } from '@shared/schema';
 import { apiRequest } from '@/lib/queryClient';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 export function useNotifications() {
   const { user } = useAuth();
   const notifiedReminders = useRef<Set<string>>(new Set());
+  const [permission, setPermission] = useState<'granted' | 'denied' | 'prompt' | 'prompt-with-rationale' | 'default' | 'unsupported'>('default');
   const today = new Date().toISOString().split('T')[0];
 
   const { data: reminders = [] } = useQuery<Reminder[]>({
@@ -35,14 +37,22 @@ export function useNotifications() {
   });
 
   useEffect(() => {
-    if (!('Notification' in window)) {
-      console.log('This browser does not support notifications');
-      return;
-    }
-
-    if (Notification.permission === 'default') {
-      Notification.requestPermission();
-    }
+    const checkPermission = async () => {
+      try {
+        const result = await LocalNotifications.checkPermissions();
+        setPermission(result.display);
+        
+        if (result.display === 'prompt') {
+          const requested = await LocalNotifications.requestPermissions();
+          setPermission(requested.display);
+        }
+      } catch (error) {
+        console.log('Notifications not supported or permission check failed');
+        setPermission('unsupported');
+      }
+    };
+    
+    checkPermission();
   }, []);
 
   // Context evaluation function
@@ -85,7 +95,7 @@ export function useNotifications() {
   };
 
   useEffect(() => {
-    if (!user?.id || !reminders.length || Notification.permission !== 'granted') {
+    if (!user?.id || !reminders.length || permission !== 'granted') {
       return;
     }
 
@@ -128,23 +138,26 @@ export function useNotifications() {
       if (shouldNotify) {
         notifiedReminders.current.add(reminder.id);
         
-        const notification = new Notification('MentoraI Reminder', {
-          body: reminder.message,
-          icon: '/favicon.ico',
-          tag: reminder.id,
-          requireInteraction: false,
-        });
-
-        notification.onclick = () => {
-          window.focus();
-          notification.close();
-        };
-
-        // Mark as triggered on backend
         try {
+          await LocalNotifications.schedule({
+            notifications: [
+              {
+                title: 'MentoraI Reminder',
+                body: reminder.message,
+                id: Math.abs(reminder.id.split('').reduce((a, b) => ((a << 5) - a) + b.charCodeAt(0) | 0, 0)),
+                schedule: { at: new Date(Date.now() + 1000) }, // Trigger in 1 second
+                sound: undefined,
+                attachments: undefined,
+                actionTypeId: '',
+                extra: { reminderId: reminder.id }
+              }
+            ]
+          });
+
+          // Mark as triggered on backend
           await apiRequest('POST', `/api/users/${user.id}/reminders/${reminder.id}/trigger`, {});
         } catch (error) {
-          console.error('Failed to update reminder trigger time:', error);
+          console.error('Failed to send notification:', error);
         }
 
         // Allow notification again after a short cooldown (5 minutes)
@@ -153,23 +166,29 @@ export function useNotifications() {
         }, 5 * 60 * 1000);
       }
     });
-  }, [reminders, user?.id, waterLog, stepsLog, habits]);
+  }, [reminders, user?.id, waterLog, stepsLog, habits, permission]);
 
   const requestPermission = async () => {
-    if (!('Notification' in window)) {
+    try {
+      const result = await LocalNotifications.checkPermissions();
+      
+      if (result.display === 'granted') {
+        setPermission('granted');
+        return 'granted';
+      }
+
+      const requested = await LocalNotifications.requestPermissions();
+      setPermission(requested.display);
+      return requested.display;
+    } catch (error) {
+      console.log('Could not request notification permissions');
+      setPermission('unsupported');
       return 'unsupported';
     }
-
-    if (Notification.permission === 'granted') {
-      return 'granted';
-    }
-
-    const permission = await Notification.requestPermission();
-    return permission;
   };
 
   return {
-    permission: 'Notification' in window ? Notification.permission : 'unsupported',
+    permission,
     requestPermission,
   };
 }
