@@ -3788,33 +3788,33 @@ Return the response as a JSON object with this structure:
   app.get("/api/recipes/search", requireAuth, async (req: AuthRequest, res) => {
     try {
       const query = req.query.q as string;
-      const limit = parseInt(req.query.limit as string) || 20;
       
       if (!query) {
         return res.status(400).json({ error: "Search query required" });
       }
 
-      const { spoonacularClient } = await import("./spoonacular");
-      const results = await spoonacularClient.searchRecipes(query, limit);
+      const { mealDBClient } = await import("./mealdb");
+      const results = await mealDBClient.searchRecipes(query);
+      console.log(`MealDB search for "${query}" returned ${results.length} results`);
       res.json(results);
-    } catch (error) {
-      console.error("Spoonacular recipe search error:", error);
-      res.status(500).json({ error: "Failed to search recipes" });
+    } catch (error: any) {
+      console.error("MealDB recipe search error:", error.message || error);
+      res.status(500).json({ error: "Failed to search recipes", details: error.message });
     }
   });
 
   app.get("/api/recipes/:recipeId", requireAuth, async (req: AuthRequest, res) => {
     try {
-      const { spoonacularClient } = await import("./spoonacular");
-      const recipe = await spoonacularClient.getRecipeById(parseInt(req.params.recipeId));
+      const { mealDBClient } = await import("./mealdb");
+      const recipe = await mealDBClient.getRecipeById(req.params.recipeId);
       
       if (!recipe) {
         return res.status(404).json({ error: "Recipe not found" });
       }
       
       res.json(recipe);
-    } catch (error) {
-      console.error("Spoonacular get recipe error:", error);
+    } catch (error: any) {
+      console.error("MealDB get recipe error:", error.message || error);
       res.status(500).json({ error: "Failed to get recipe details" });
     }
   });

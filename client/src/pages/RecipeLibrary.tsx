@@ -5,54 +5,33 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Search, Clock, Users, ChefHat } from "lucide-react";
+import { Search, Globe, ChefHat } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
-interface SpoonacularRecipe {
-  id: number;
-  title: string;
-  image?: string;
-  imageType?: string;
-  readyInMinutes?: number;
-  servings?: number;
-  sourceUrl?: string;
-  summary?: string;
-}
-
-interface SpoonacularRecipeDetail extends SpoonacularRecipe {
-  extendedIngredients?: Array<{
-    id: number;
-    original: string;
-    name: string;
-    amount: number;
-    unit: string;
-  }>;
-  analyzedInstructions?: Array<{
-    steps: Array<{
-      number: number;
-      step: string;
-    }>;
-  }>;
-  nutrition?: {
-    nutrients: Array<{
-      name: string;
-      amount: number;
-      unit: string;
-    }>;
-  };
+interface MealDBRecipe {
+  idMeal: string;
+  strMeal: string;
+  strCategory?: string;
+  strArea?: string;
+  strInstructions?: string;
+  strMealThumb?: string;
+  strTags?: string;
+  strYoutube?: string;
+  strSource?: string;
+  [key: string]: string | undefined;
 }
 
 export default function RecipeLibrary() {
   const [searchQuery, setSearchQuery] = useState("chicken");
   const [activeSearch, setActiveSearch] = useState("chicken");
-  const [selectedRecipe, setSelectedRecipe] = useState<number | null>(null);
+  const [selectedRecipe, setSelectedRecipe] = useState<string | null>(null);
 
-  const { data: recipes, isLoading: searchLoading } = useQuery<SpoonacularRecipe[]>({
+  const { data: recipes, isLoading: searchLoading } = useQuery<MealDBRecipe[]>({
     queryKey: [`/api/recipes/search?q=${activeSearch}`],
     enabled: !!activeSearch,
   });
 
-  const { data: recipeDetail, isLoading: detailLoading } = useQuery<SpoonacularRecipeDetail>({
+  const { data: recipeDetail, isLoading: detailLoading } = useQuery<MealDBRecipe>({
     queryKey: [`/api/recipes/${selectedRecipe}`],
     enabled: !!selectedRecipe,
   });
@@ -64,8 +43,19 @@ export default function RecipeLibrary() {
     }
   };
 
-  const getNutrient = (name: string) => {
-    return recipeDetail?.nutrition?.nutrients.find(n => n.name === name);
+  const parseIngredients = (recipe: MealDBRecipe) => {
+    const ingredients = [];
+    for (let i = 1; i <= 20; i++) {
+      const ingredient = recipe[`strIngredient${i}`];
+      const measure = recipe[`strMeasure${i}`];
+      if (ingredient && ingredient.trim()) {
+        ingredients.push({
+          ingredient: ingredient.trim(),
+          measure: measure?.trim() || '',
+        });
+      }
+    }
+    return ingredients;
   };
 
   return (
@@ -73,7 +63,7 @@ export default function RecipeLibrary() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2">Recipe Library</h1>
         <p className="text-muted-foreground">
-          Browse thousands of recipes from Spoonacular's comprehensive database
+          Browse thousands of recipes from around the world
         </p>
       </div>
 
@@ -101,12 +91,10 @@ export default function RecipeLibrary() {
           {[...Array(6)].map((_, i) => (
             <Card key={i}>
               <CardHeader>
+                <Skeleton className="h-48 w-full mb-4" />
                 <Skeleton className="h-6 w-3/4 mb-2" />
                 <Skeleton className="h-4 w-full" />
               </CardHeader>
-              <CardContent>
-                <Skeleton className="h-20 w-full" />
-              </CardContent>
             </Card>
           ))}
         </div>
@@ -114,45 +102,34 @@ export default function RecipeLibrary() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {recipes.map((recipe) => (
             <Card
-              key={recipe.id}
-              className="hover-elevate cursor-pointer transition-all"
-              onClick={() => setSelectedRecipe(recipe.id)}
-              data-testid={`card-recipe-${recipe.id}`}
+              key={recipe.idMeal}
+              className="hover-elevate cursor-pointer transition-all overflow-hidden"
+              onClick={() => setSelectedRecipe(recipe.idMeal)}
+              data-testid={`card-recipe-${recipe.idMeal}`}
             >
-              {recipe.image && (
-                <div className="w-full h-48 overflow-hidden rounded-t-md">
+              {recipe.strMealThumb && (
+                <div className="w-full h-48 overflow-hidden">
                   <img
-                    src={recipe.image}
-                    alt={recipe.title}
+                    src={recipe.strMealThumb}
+                    alt={recipe.strMeal}
                     className="w-full h-full object-cover"
                   />
                 </div>
               )}
               <CardHeader>
-                <CardTitle className="text-lg line-clamp-2">{recipe.title}</CardTitle>
-                {recipe.summary && (
-                  <CardDescription 
-                    className="line-clamp-2"
-                    dangerouslySetInnerHTML={{ __html: recipe.summary }}
-                  />
-                )}
+                <CardTitle className="text-lg line-clamp-2">{recipe.strMeal}</CardTitle>
+                <CardDescription className="flex flex-wrap gap-2 mt-2">
+                  {recipe.strCategory && (
+                    <Badge variant="secondary">{recipe.strCategory}</Badge>
+                  )}
+                  {recipe.strArea && (
+                    <Badge variant="outline" className="gap-1">
+                      <Globe className="h-3 w-3" />
+                      {recipe.strArea}
+                    </Badge>
+                  )}
+                </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex flex-wrap gap-2">
-                  {recipe.readyInMinutes && (
-                    <Badge variant="secondary" className="gap-1">
-                      <Clock className="h-3 w-3" />
-                      {recipe.readyInMinutes} min
-                    </Badge>
-                  )}
-                  {recipe.servings && (
-                    <Badge variant="secondary" className="gap-1">
-                      <Users className="h-3 w-3" />
-                      {recipe.servings} servings
-                    </Badge>
-                  )}
-                </div>
-              </CardContent>
             </Card>
           ))}
         </div>
@@ -171,116 +148,94 @@ export default function RecipeLibrary() {
         <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           {detailLoading ? (
             <div className="space-y-4">
+              <Skeleton className="h-64 w-full" />
               <Skeleton className="h-8 w-3/4" />
-              <Skeleton className="h-20 w-full" />
               <Skeleton className="h-40 w-full" />
             </div>
           ) : recipeDetail ? (
             <>
               <DialogHeader>
-                <DialogTitle className="text-2xl">{recipeDetail.title}</DialogTitle>
-                {recipeDetail.summary && (
-                  <DialogDescription dangerouslySetInnerHTML={{ __html: recipeDetail.summary }} />
-                )}
+                <DialogTitle className="text-2xl">{recipeDetail.strMeal}</DialogTitle>
+                <DialogDescription className="flex flex-wrap gap-2 mt-2">
+                  {recipeDetail.strCategory && (
+                    <Badge variant="secondary">{recipeDetail.strCategory}</Badge>
+                  )}
+                  {recipeDetail.strArea && (
+                    <Badge variant="outline" className="gap-1">
+                      <Globe className="h-3 w-3" />
+                      {recipeDetail.strArea}
+                    </Badge>
+                  )}
+                </DialogDescription>
               </DialogHeader>
 
-              {recipeDetail.image && (
+              {recipeDetail.strMealThumb && (
                 <img
-                  src={recipeDetail.image}
-                  alt={recipeDetail.title}
+                  src={recipeDetail.strMealThumb}
+                  alt={recipeDetail.strMeal}
                   className="w-full h-64 object-cover rounded-md"
                 />
               )}
 
               <div className="space-y-6">
-                <div className="flex flex-wrap gap-2">
-                  {recipeDetail.readyInMinutes && (
-                    <Badge variant="secondary" className="gap-1">
-                      <Clock className="h-3 w-3" />
-                      {recipeDetail.readyInMinutes} minutes
-                    </Badge>
-                  )}
-                  {recipeDetail.servings && (
-                    <Badge variant="secondary" className="gap-1">
-                      <Users className="h-3 w-3" />
-                      {recipeDetail.servings} servings
-                    </Badge>
-                  )}
-                </div>
-
-                {recipeDetail.nutrition && (
-                  <div>
-                    <h3 className="font-semibold mb-3">Nutrition Per Serving</h3>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      {getNutrient('Calories') && (
-                        <div className="text-center p-3 rounded-md bg-muted">
-                          <div className="text-2xl font-bold">{Math.round(getNutrient('Calories')!.amount)}</div>
-                          <div className="text-sm text-muted-foreground">Calories</div>
-                        </div>
-                      )}
-                      {getNutrient('Protein') && (
-                        <div className="text-center p-3 rounded-md bg-muted">
-                          <div className="text-2xl font-bold">{Math.round(getNutrient('Protein')!.amount)}g</div>
-                          <div className="text-sm text-muted-foreground">Protein</div>
-                        </div>
-                      )}
-                      {getNutrient('Carbohydrates') && (
-                        <div className="text-center p-3 rounded-md bg-muted">
-                          <div className="text-2xl font-bold">{Math.round(getNutrient('Carbohydrates')!.amount)}g</div>
-                          <div className="text-sm text-muted-foreground">Carbs</div>
-                        </div>
-                      )}
-                      {getNutrient('Fat') && (
-                        <div className="text-center p-3 rounded-md bg-muted">
-                          <div className="text-2xl font-bold">{Math.round(getNutrient('Fat')!.amount)}g</div>
-                          <div className="text-sm text-muted-foreground">Fat</div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {recipeDetail.extendedIngredients && recipeDetail.extendedIngredients.length > 0 && (
+                {parseIngredients(recipeDetail).length > 0 && (
                   <div>
                     <h3 className="font-semibold mb-3">Ingredients</h3>
                     <ul className="space-y-2">
-                      {recipeDetail.extendedIngredients.map((ing) => (
-                        <li key={ing.id} className="flex items-start gap-2">
+                      {parseIngredients(recipeDetail).map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
                           <span className="text-primary mt-1">•</span>
-                          <span>{ing.original}</span>
+                          <span>
+                            {item.measure} {item.ingredient}
+                          </span>
                         </li>
                       ))}
                     </ul>
                   </div>
                 )}
 
-                {recipeDetail.analyzedInstructions && recipeDetail.analyzedInstructions[0]?.steps && (
+                {recipeDetail.strInstructions && (
                   <div>
-                    <h3 className="font-semibold mb-3">Directions</h3>
-                    <ol className="space-y-3">
-                      {recipeDetail.analyzedInstructions[0].steps.map((step) => (
-                        <li key={step.number} className="flex gap-3">
-                          <span className="font-semibold text-primary min-w-[2rem]">
-                            {step.number}.
-                          </span>
-                          <span>{step.step}</span>
-                        </li>
-                      ))}
-                    </ol>
+                    <h3 className="font-semibold mb-3">Instructions</h3>
+                    <div className="whitespace-pre-wrap text-sm">
+                      {recipeDetail.strInstructions}
+                    </div>
                   </div>
                 )}
 
-                {recipeDetail.sourceUrl && (
+                {recipeDetail.strTags && (
                   <div>
+                    <h3 className="font-semibold mb-3">Tags</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {recipeDetail.strTags.split(',').map((tag, idx) => (
+                        <Badge key={idx} variant="outline">
+                          {tag.trim()}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex gap-2">
+                  {recipeDetail.strSource && (
                     <Button
                       variant="outline"
-                      onClick={() => window.open(recipeDetail.sourceUrl, '_blank')}
+                      onClick={() => window.open(recipeDetail.strSource, '_blank')}
                       data-testid="button-view-original"
                     >
                       View Original Recipe
                     </Button>
-                  </div>
-                )}
+                  )}
+                  {recipeDetail.strYoutube && (
+                    <Button
+                      variant="outline"
+                      onClick={() => window.open(recipeDetail.strYoutube, '_blank')}
+                      data-testid="button-view-youtube"
+                    >
+                      Watch Video
+                    </Button>
+                  )}
+                </div>
               </div>
             </>
           ) : null}
