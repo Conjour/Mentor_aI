@@ -75,12 +75,12 @@ export default function RecipeLibrary() {
   const [selectedRecipe, setSelectedRecipe] = useState<string | null>(null);
 
   const { data: recipes, isLoading: searchLoading } = useQuery<FatSecretRecipe[]>({
-    queryKey: ["/api/fatsecret/recipes/search", activeSearch],
+    queryKey: [`/api/fatsecret/recipes/search?q=${activeSearch}`],
     enabled: !!activeSearch,
   });
 
   const { data: recipeDetail, isLoading: detailLoading } = useQuery<FatSecretRecipeDetail>({
-    queryKey: ["/api/fatsecret/recipe", selectedRecipe],
+    queryKey: [`/api/fatsecret/recipe/${selectedRecipe}`],
     enabled: !!selectedRecipe,
   });
 
