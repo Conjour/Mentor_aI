@@ -6695,7 +6695,6 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         "peso corporal": "bodyweight",
         "con torsión": "with twist",
         "alta": "high",
-        "baja": "low",
         "en el suelo": "on floor",
         
       };
