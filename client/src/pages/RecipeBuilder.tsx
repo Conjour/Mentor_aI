@@ -42,10 +42,13 @@ export default function RecipeBuilder() {
     enabled: !!user?.id,
   });
 
-  const { data: communityRecipes = [] } = useQuery<Recipe[]>({
+  const { data: communityRecipes } = useQuery<Recipe[]>({
     queryKey: ["/api/recipes/community"],
     enabled: !!user,
   });
+
+  // Ensure communityRecipes is always an array
+  const safeCommunityRecipes = Array.isArray(communityRecipes) ? communityRecipes : [];
 
   const createRecipeMutation = useMutation({
     mutationFn: async (data: any) =>
@@ -425,7 +428,7 @@ export default function RecipeBuilder() {
         </TabsContent>
 
         <TabsContent value="community" className="space-y-4">
-          {!communityRecipes || communityRecipes.length === 0 ? (
+          {safeCommunityRecipes.length === 0 ? (
             <Card>
               <CardContent className="py-8 text-center text-muted-foreground">
                 <Share2 className="w-12 h-12 mx-auto mb-4 opacity-50" />
@@ -434,7 +437,7 @@ export default function RecipeBuilder() {
             </Card>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {communityRecipes.map((recipe) => (
+              {safeCommunityRecipes.map((recipe) => (
                 <Card key={recipe.id} className="hover-elevate" data-testid={`card-community-recipe-${recipe.id}`}>
                   <CardHeader>
                     <CardTitle className="text-lg">{recipe.title}</CardTitle>
