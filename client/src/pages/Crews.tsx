@@ -43,21 +43,21 @@ export default function Crews() {
     }
   });
 
-  const { data: allCrews, isLoading: crewsLoading } = useQuery({
+  const { data: allCrews = [], isLoading: crewsLoading } = useQuery<any[]>({
     queryKey: ['/api/crews'],
   });
 
-  const { data: crewDetails } = useQuery({
+  const { data: crewDetails } = useQuery<any>({
     queryKey: ['/api/crews', selectedCrew?.id],
     enabled: !!selectedCrew?.id && crewDetailsOpen,
   });
 
-  const { data: crewMembers } = useQuery({
+  const { data: crewMembers = [] } = useQuery<any[]>({
     queryKey: ['/api/crews', selectedCrew?.id, 'members'],
     enabled: !!selectedCrew?.id && crewDetailsOpen,
   });
 
-  const { data: crewChallenges } = useQuery({
+  const { data: crewChallenges = [] } = useQuery<any[]>({
     queryKey: ['/api/crews', selectedCrew?.id, 'challenges'],
     enabled: !!selectedCrew?.id && crewDetailsOpen,
   });

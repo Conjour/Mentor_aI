@@ -18,16 +18,16 @@ export default function AccountabilityPartners() {
   const [selectedPartner, setSelectedPartner] = useState<any>(null);
   const [progressDialogOpen, setProgressDialogOpen] = useState(false);
 
-  const { data: pairs, isLoading: pairsLoading } = useQuery({
+  const { data: pairs = [], isLoading: pairsLoading } = useQuery<any[]>({
     queryKey: ['/api/users', user?.id, 'accountability-pairs'],
     enabled: !!user?.id,
   });
 
-  const { data: allUsers, isLoading: usersLoading } = useQuery({
+  const { data: allUsers = [], isLoading: usersLoading } = useQuery<any[]>({
     queryKey: ['/api/browse-users'],
   });
 
-  const { data: partnerProgress } = useQuery({
+  const { data: partnerProgress } = useQuery<any>({
     queryKey: ['/api/users', user?.id, 'accountability-pairs', selectedPartner?.partner?.id, 'progress'],
     enabled: !!selectedPartner?.partner?.id && progressDialogOpen,
   });
