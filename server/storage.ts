@@ -72,6 +72,8 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   verifyPassword(user: User, password: string): Promise<boolean>;
   deleteUser(id: string): Promise<void>;
+  updateUserStripeInfo(userId: string, stripeCustomerId: string, stripeSubscriptionId: string): Promise<User>;
+  updateUserSubscription(userId: string, tier: string, status: string): Promise<User>;
 
   // WebAuthn
   createWebAuthnCredential(credential: InsertWebAuthnCredential): Promise<WebAuthnCredential>;
@@ -471,6 +473,24 @@ export class DatabaseStorage implements IStorage {
 
   async deleteUser(id: string): Promise<void> {
     await db.delete(users).where(eq(users.id, id));
+  }
+
+  async updateUserStripeInfo(userId: string, stripeCustomerId: string, stripeSubscriptionId: string): Promise<User> {
+    const [updated] = await db
+      .update(users)
+      .set({ stripeCustomerId, stripeSubscriptionId })
+      .where(eq(users.id, userId))
+      .returning();
+    return updated;
+  }
+
+  async updateUserSubscription(userId: string, tier: string, status: string): Promise<User> {
+    const [updated] = await db
+      .update(users)
+      .set({ subscriptionTier: tier, subscriptionStatus: status })
+      .where(eq(users.id, userId))
+      .returning();
+    return updated;
   }
 
   async createWebAuthnCredential(credential: InsertWebAuthnCredential): Promise<WebAuthnCredential> {
@@ -1825,7 +1845,7 @@ export class DatabaseStorage implements IStorage {
 
   async getAllUsers(excludeUserId: string): Promise<User[]> {
     return db
-      .select({ id: users.id, username: users.username, createdAt: users.createdAt, password: users.password })
+      .select()
       .from(users)
       .where(sql`${users.id} != ${excludeUserId}`);
   }

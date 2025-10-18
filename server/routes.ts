@@ -7,6 +7,7 @@ import { eq, and } from "drizzle-orm";
 import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema, insertMoodLogSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
+import Stripe from "stripe";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
 import rateLimit from "express-rate-limit";
 import multer from "multer";
@@ -14,6 +15,11 @@ import multer from "multer";
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
+
+const stripeSecretKey = process.env.TESTING_STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY;
+const stripe = stripeSecretKey ? new Stripe(stripeSecretKey, {
+  apiVersion: "2024-12-18.acacia",
+}) : null;
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -156,6 +162,161 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Password reset error:", error);
       res.status(500).json({ error: "Failed to reset password" });
+    }
+  });
+
+  // Stripe Subscription Routes
+  app.post("/api/subscribe", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!stripe) {
+        return res.status(500).json({ error: "Stripe not configured" });
+      }
+
+      const userId = req.userId!;
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Check if user already has active subscription
+      if (user.stripeSubscriptionId) {
+        const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
+        if (subscription.status === 'active') {
+          return res.json({
+            clientSecret: (subscription.latest_invoice as any)?.payment_intent?.client_secret,
+            subscriptionId: subscription.id,
+            alreadySubscribed: true
+          });
+        }
+      }
+
+      // Create or get Stripe customer
+      let customerId = user.stripeCustomerId;
+      if (!customerId) {
+        const customer = await stripe.customers.create({
+          email: user.email || undefined,
+          metadata: { userId: user.id, username: user.username }
+        });
+        customerId = customer.id;
+      }
+
+      // Create subscription (Premium tier - $9.99/month)
+      const subscription = await stripe.subscriptions.create({
+        customer: customerId,
+        items: [{
+          price_data: {
+            currency: 'usd',
+            product_data: {
+              name: 'MentoraI Premium',
+              description: 'Unlock advanced AI coaching, unlimited analytics, and exclusive features'
+            },
+            recurring: {
+              interval: 'month'
+            },
+            unit_amount: 999, // $9.99
+          }
+        }],
+        payment_behavior: 'default_incomplete',
+        payment_settings: { save_default_payment_method: 'on_subscription' },
+        expand: ['latest_invoice.payment_intent'],
+      });
+
+      // Update user with Stripe IDs
+      await storage.updateUserStripeInfo(userId, customerId, subscription.id);
+
+      res.json({
+        clientSecret: (subscription.latest_invoice as any)?.payment_intent?.client_secret,
+        subscriptionId: subscription.id,
+      });
+    } catch (error: any) {
+      console.error("Stripe subscription error:", error);
+      res.status(500).json({ error: error.message || "Failed to create subscription" });
+    }
+  });
+
+  app.get("/api/subscription", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.userId!;
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      if (!user.stripeSubscriptionId || !stripe) {
+        return res.json({
+          subscribed: false,
+          tier: user.subscriptionTier || 'free',
+          status: null
+        });
+      }
+
+      const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
+
+      return res.json({
+        subscribed: subscription.status === 'active',
+        tier: subscription.status === 'active' ? 'premium' : 'free',
+        status: subscription.status,
+        currentPeriodEnd: subscription.current_period_end,
+        cancelAtPeriodEnd: subscription.cancel_at_period_end
+      });
+    } catch (error: any) {
+      console.error("Stripe subscription fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch subscription" });
+    }
+  });
+
+  app.post("/api/subscription/cancel", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!stripe) {
+        return res.status(500).json({ error: "Stripe not configured" });
+      }
+
+      const userId = req.userId!;
+      const user = await storage.getUser(userId);
+      if (!user || !user.stripeSubscriptionId) {
+        return res.status(404).json({ error: "No active subscription found" });
+      }
+
+      // Cancel at period end (user retains access until current period expires)
+      const subscription = await stripe.subscriptions.update(user.stripeSubscriptionId, {
+        cancel_at_period_end: true
+      });
+
+      await storage.updateUserSubscription(userId, 'free', subscription.status);
+
+      res.json({
+        success: true,
+        message: "Subscription will cancel at period end",
+        currentPeriodEnd: subscription.current_period_end
+      });
+    } catch (error: any) {
+      console.error("Stripe cancel subscription error:", error);
+      res.status(500).json({ error: "Failed to cancel subscription" });
+    }
+  });
+
+  app.post("/api/subscription/portal", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!stripe) {
+        return res.status(500).json({ error: "Stripe not configured" });
+      }
+
+      const userId = req.userId!;
+      const user = await storage.getUser(userId);
+      if (!user || !user.stripeCustomerId) {
+        return res.status(404).json({ error: "No Stripe customer found" });
+      }
+
+      // Create portal session for managing subscription
+      const session = await stripe.billingPortal.sessions.create({
+        customer: user.stripeCustomerId,
+        return_url: `${req.headers.origin || 'http://localhost:5000'}/subscription`,
+      });
+
+      res.json({ url: session.url });
+    } catch (error: any) {
+      console.error("Stripe portal error:", error);
+      res.status(500).json({ error: "Failed to create portal session" });
     }
   });
 
