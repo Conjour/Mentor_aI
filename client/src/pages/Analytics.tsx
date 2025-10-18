@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, PieChart, Pie, Cell } from "recharts";
-import { TrendingUp, TrendingDown, Activity, Heart, Dumbbell, Apple, Brain, Zap, Calendar } from "lucide-react";
+import { TrendingUp, TrendingDown, Activity, Heart, Dumbbell, Apple, Brain, Zap, Calendar, Flame, Droplet, Snowflake } from "lucide-react";
 import { format, subDays, parseISO } from "date-fns";
 
 export default function Analytics() {
@@ -36,6 +36,21 @@ export default function Analytics() {
 
   const { data: workoutSessions } = useQuery({
     queryKey: [`/api/users/${user?.id}/workout-sessions`],
+    enabled: !!user?.id,
+  });
+
+  const { data: fastingSessions } = useQuery({
+    queryKey: [`/api/users/${user?.id}/fasting-sessions`],
+    enabled: !!user?.id,
+  });
+
+  const { data: therapySessions } = useQuery({
+    queryKey: [`/api/users/${user?.id}/therapy-sessions`],
+    enabled: !!user?.id,
+  });
+
+  const { data: biomarkers } = useQuery({
+    queryKey: [`/api/users/${user?.id}/biomarkers`],
     enabled: !!user?.id,
   });
 
@@ -151,6 +166,68 @@ export default function Analytics() {
     { name: 'Fat', value: totalMacros.fat, color: '#f59e0b' },
   ].filter(item => item.value > 0);
 
+  // Biohacking Analytics
+
+  // Fasting Statistics
+  const completedFasts = (fastingSessions || []).filter((s: any) => s.endedAt);
+  const avgFastDuration = completedFasts.length > 0
+    ? Math.round(completedFasts.reduce((sum: number, s: any) => {
+        const start = new Date(s.startedAt);
+        const end = new Date(s.endedAt);
+        return sum + (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+      }, 0) / completedFasts.length)
+    : 0;
+  const longestFast = completedFasts.length > 0
+    ? Math.max(...completedFasts.map((s: any) => {
+        const start = new Date(s.startedAt);
+        const end = new Date(s.endedAt);
+        return (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+      }))
+    : 0;
+
+  // Therapy Statistics
+  const last30Therapies = (therapySessions || []).filter((s: any) => {
+    const sessionDate = new Date(s.date);
+    return sessionDate >= subDays(new Date(), 30);
+  });
+  const avgRecoveryImpact = last30Therapies.length > 0
+    ? Math.round((last30Therapies.reduce((sum: number, s: any) => sum + (s.recoveryImpact || 0), 0) / last30Therapies.length) * 10) / 10
+    : 0;
+
+  // Therapy type breakdown
+  const therapyTypeData = ['ice_bath', 'cold_shower', 'sauna', 'hot_tub', 'contrast'].map(type => {
+    const count = (therapySessions || []).filter((s: any) => s.type === type).length;
+    return {
+      name: type.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()),
+      value: count,
+    };
+  }).filter(item => item.value > 0);
+
+  // Biomarker Trends (last 30 days)
+  const hrvBiomarkers = (biomarkers || [])
+    .filter((b: any) => b.type === 'hrv')
+    .slice(-30)
+    .map((b: any) => ({
+      date: format(parseISO(b.date), 'MMM dd'),
+      value: b.value,
+    }));
+
+  const glucoseBiomarkers = (biomarkers || [])
+    .filter((b: any) => b.type === 'glucose')
+    .slice(-30)
+    .map((b: any) => ({
+      date: format(parseISO(b.date), 'MMM dd'),
+      value: b.value,
+    }));
+
+  const ketonesBiomarkers = (biomarkers || [])
+    .filter((b: any) => b.type === 'ketones')
+    .slice(-30)
+    .map((b: any) => ({
+      date: format(parseISO(b.date), 'MMM dd'),
+      value: b.value,
+    }));
+
   return (
     <div className="p-6">
       <h1 className="text-3xl font-bold mb-6">Analytics & Insights</h1>
@@ -183,6 +260,7 @@ export default function Analytics() {
           <TabsTrigger value="nutrition" data-testid="tab-nutrition">Nutrition</TabsTrigger>
           <TabsTrigger value="mood" data-testid="tab-mood">Mood & Energy</TabsTrigger>
           <TabsTrigger value="habits" data-testid="tab-habits">Habits</TabsTrigger>
+          <TabsTrigger value="biohacking" data-testid="tab-biohacking">Biohacking</TabsTrigger>
         </TabsList>
 
         <TabsContent value="training" className="space-y-4">
@@ -332,6 +410,133 @@ export default function Analytics() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="biohacking" className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Fasts</CardTitle>
+                <Flame className="h-4 w-4 text-orange-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{completedFasts.length}</div>
+                <p className="text-xs text-muted-foreground">Completed sessions</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Avg Fast Duration</CardTitle>
+                <Flame className="h-4 w-4 text-orange-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{avgFastDuration}h</div>
+                <p className="text-xs text-muted-foreground">Longest: {Math.round(longestFast)}h</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Avg Recovery Impact</CardTitle>
+                <Snowflake className="h-4 w-4 text-blue-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{avgRecoveryImpact}/10</div>
+                <p className="text-xs text-muted-foreground">Last 30 therapy sessions</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Therapy Sessions Breakdown</CardTitle>
+                <CardDescription>Distribution of cold/heat therapy types</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {therapyTypeData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={therapyTypeData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="name" />
+                      <YAxis />
+                      <Tooltip />
+                      <Bar dataKey="value" fill="#0ea5e9" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <p className="text-muted-foreground text-center py-8">No therapy data available</p>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>HRV Trend (30 Days)</CardTitle>
+                <CardDescription>Heart Rate Variability biomarker tracking</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {hrvBiomarkers.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={hrvBiomarkers}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis />
+                      <Tooltip />
+                      <Line type="monotone" dataKey="value" stroke="#8b5cf6" strokeWidth={2} name="HRV (ms)" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <p className="text-muted-foreground text-center py-8">No HRV data available</p>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Blood Glucose Trend (30 Days)</CardTitle>
+                <CardDescription>Blood glucose biomarker tracking</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {glucoseBiomarkers.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={glucoseBiomarkers}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis />
+                      <Tooltip />
+                      <Line type="monotone" dataKey="value" stroke="#ef4444" strokeWidth={2} name="Glucose (mg/dL)" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <p className="text-muted-foreground text-center py-8">No glucose data available</p>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Blood Ketones Trend (30 Days)</CardTitle>
+                <CardDescription>Blood ketone biomarker tracking</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {ketonesBiomarkers.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={ketonesBiomarkers}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis />
+                      <Tooltip />
+                      <Line type="monotone" dataKey="value" stroke="#a855f7" strokeWidth={2} name="Ketones (mmol/L)" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <p className="text-muted-foreground text-center py-8">No ketone data available</p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
       </Tabs>
     </div>
