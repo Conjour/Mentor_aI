@@ -5,17 +5,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, PieChart, Pie, Cell } from "recharts";
 import { TrendingUp, TrendingDown, Activity, Heart, Dumbbell, Apple, Brain, Zap, Calendar, Flame, Droplet, Snowflake } from "lucide-react";
 import { format, subDays, parseISO } from "date-fns";
-import { PremiumFeatureGate } from "@/components/PremiumBadge";
 
 export default function Analytics() {
-  return (
-    <PremiumFeatureGate>
-      <AnalyticsContent />
-    </PremiumFeatureGate>
-  );
-}
-
-function AnalyticsContent() {
   const { user } = useAuth();
 
   const { data: trainingLoad } = useQuery({

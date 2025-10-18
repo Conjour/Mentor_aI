@@ -8,7 +8,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Activity, TrendingUp, TrendingDown, Minus, RefreshCw } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { format, subDays } from "date-fns";
-import { PremiumFeatureGate } from "@/components/PremiumBadge";
 
 interface TrainingLoadData {
   id: string;
@@ -24,14 +23,6 @@ interface TrainingLoadData {
 }
 
 export default function TrainingLoad() {
-  return (
-    <PremiumFeatureGate>
-      <TrainingLoadContent />
-    </PremiumFeatureGate>
-  );
-}
-
-function TrainingLoadContent() {
   const { user } = useAuth();
   const endDate = new Date().toISOString().split('T')[0];
   const startDate = subDays(new Date(), 30).toISOString().split('T')[0];

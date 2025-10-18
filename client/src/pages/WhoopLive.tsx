@@ -5,7 +5,6 @@ import { Activity, Heart, Moon, Zap, TrendingUp, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
-import { PremiumFeatureGate } from "@/components/PremiumBadge";
 
 interface WhoopRecovery {
   id: number;
