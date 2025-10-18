@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -319,13 +320,13 @@ export default function FastingTracker() {
 
             <div className="space-y-2">
               <Label htmlFor="energy">Starting Energy: {energy}/10</Label>
-              <Input
+              <Slider
                 id="energy"
-                type="range"
-                min="1"
-                max="10"
-                value={energy}
-                onChange={(e) => setEnergy(parseInt(e.target.value))}
+                min={1}
+                max={10}
+                step={1}
+                value={[energy]}
+                onValueChange={(values) => setEnergy(values[0])}
                 data-testid="input-energy"
               />
             </div>
@@ -342,6 +343,7 @@ export default function FastingTracker() {
             </div>
 
             <Button 
+              type="button"
               className="w-full" 
               onClick={handleStart} 
               disabled={startMutation.isPending}
