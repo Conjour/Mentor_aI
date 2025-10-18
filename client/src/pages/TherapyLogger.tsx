@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -9,9 +9,11 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Snowflake, Flame as FlameIcon, Thermometer, Clock, TrendingUp, Plus } from "lucide-react";
-import { format, parseISO } from "date-fns";
+import { Snowflake, Flame as FlameIcon, Thermometer, Clock, TrendingUp, Plus, BarChart3, Calendar } from "lucide-react";
+import { format, parseISO, startOfWeek, startOfMonth, isWithinInterval, subDays, subWeeks, subMonths } from "date-fns";
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 const THERAPY_TYPES = [
   { value: "ice_bath", label: "Ice Bath", icon: Snowflake, color: "text-blue-500" },
@@ -29,6 +31,7 @@ export default function TherapyLogger() {
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [selectedType, setSelectedType] = useState<string>("");
   const [filterType, setFilterType] = useState<string>("all");
+  const [insightsTab, setInsightsTab] = useState<string>("weekly");
   const [formData, setFormData] = useState({
     type: "ice_bath",
     temperature: "",
@@ -98,6 +101,91 @@ export default function TherapyLogger() {
     };
   };
 
+  const getInsightsData = (period: 'weekly' | 'monthly' | 'all') => {
+    const now = new Date();
+    let filteredSessions = sessions;
+
+    if (period === 'weekly') {
+      const weekStart = subDays(now, 7);
+      filteredSessions = sessions.filter((s: any) => new Date(s.date) >= weekStart);
+    } else if (period === 'monthly') {
+      const monthStart = subDays(now, 30);
+      filteredSessions = sessions.filter((s: any) => new Date(s.date) >= monthStart);
+    }
+
+    const totalSessions = filteredSessions.length;
+    const totalTime = filteredSessions.reduce((sum: number, s: any) => sum + s.duration, 0);
+    const avgRecovery = totalSessions > 0
+      ? (filteredSessions.reduce((sum: number, s: any) => sum + (s.recoveryImpact || 0), 0) / totalSessions).toFixed(1)
+      : 0;
+    const avgDuration = totalSessions > 0 ? (totalTime / totalSessions).toFixed(1) : 0;
+
+    const typeCounts = filteredSessions.reduce((acc: any, s: any) => {
+      acc[s.type] = (acc[s.type] || 0) + 1;
+      return acc;
+    }, {});
+    const sorted = Object.entries(typeCounts).sort((a: any, b: any) => b[1] - a[1]);
+    const mostCommonType = sorted[0]?.[0];
+    const mostCommon = THERAPY_TYPES.find(t => t.value === mostCommonType)?.label || "N/A";
+
+    return {
+      totalSessions,
+      totalTime,
+      avgRecovery,
+      avgDuration,
+      mostCommon,
+      sessions: filteredSessions,
+    };
+  };
+
+  const getTrendChartData = (period: 'weekly' | 'monthly' | 'all') => {
+    const now = new Date();
+    let days = 30;
+    
+    if (period === 'weekly') days = 7;
+    else if (period === 'monthly') days = 30;
+    else days = 90;
+
+    const data = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const date = subDays(now, i);
+      const dateStr = format(date, 'MM/dd');
+      const daySessions = sessions.filter((s: any) => 
+        format(parseISO(s.date), 'MM/dd') === dateStr
+      );
+
+      const avgRecovery = daySessions.length > 0
+        ? daySessions.reduce((sum: number, s: any) => sum + (s.recoveryImpact || 0), 0) / daySessions.length
+        : 0;
+      
+      const totalDuration = daySessions.reduce((sum: number, s: any) => sum + s.duration, 0);
+
+      data.push({
+        date: dateStr,
+        recovery: parseFloat(avgRecovery.toFixed(1)),
+        duration: totalDuration,
+        sessions: daySessions.length,
+      });
+    }
+
+    return data;
+  };
+
+  const getTypeDistribution = (period: 'weekly' | 'monthly' | 'all') => {
+    const insights = getInsightsData(period);
+    const typeCounts = insights.sessions.reduce((acc: any, s: any) => {
+      const therapyType = THERAPY_TYPES.find(t => t.value === s.type);
+      const label = therapyType?.label || s.type;
+      acc[label] = (acc[label] || 0) + 1;
+      return acc;
+    }, {});
+
+    return Object.entries(typeCounts).map(([name, count]) => ({
+      name,
+      count,
+    }));
+  };
+
   const filteredSessions = filterType === "all" ? sessions : sessions.filter((s: any) => s.type === filterType);
 
   if (isLoading) {
@@ -112,6 +200,10 @@ export default function TherapyLogger() {
       </div>
     );
   }
+
+  const weeklyInsights = getInsightsData('weekly');
+  const monthlyInsights = getInsightsData('monthly');
+  const allTimeInsights = getInsightsData('all');
 
   return (
     <div className="p-6 space-y-6">
@@ -288,6 +380,178 @@ export default function TherapyLogger() {
         })}
       </div>
 
+      {/* Insights Dashboard */}
+      {sessions.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BarChart3 className="w-5 h-5" />
+              Insights Dashboard
+            </CardTitle>
+            <CardDescription>Track your therapy sessions over time</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Tabs value={insightsTab} onValueChange={setInsightsTab}>
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="weekly" data-testid="tab-weekly">Last 7 Days</TabsTrigger>
+                <TabsTrigger value="monthly" data-testid="tab-monthly">Last 30 Days</TabsTrigger>
+                <TabsTrigger value="all" data-testid="tab-all">All Time</TabsTrigger>
+              </TabsList>
+
+              {/* Weekly Tab */}
+              <TabsContent value="weekly" className="space-y-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total Sessions</p>
+                    <p className="text-2xl font-bold" data-testid="text-weekly-sessions">{weeklyInsights.totalSessions}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total Time</p>
+                    <p className="text-2xl font-bold" data-testid="text-weekly-time">{weeklyInsights.totalTime} min</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Avg Recovery</p>
+                    <p className="text-2xl font-bold" data-testid="text-weekly-recovery">{weeklyInsights.avgRecovery}/10</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Avg Duration</p>
+                    <p className="text-2xl font-bold" data-testid="text-weekly-duration">{weeklyInsights.avgDuration} min</p>
+                  </div>
+                </div>
+
+                <div className="mt-6">
+                  <h3 className="text-sm font-medium mb-3">Recovery Trend</h3>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <LineChart data={getTrendChartData('weekly')}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis domain={[0, 10]} />
+                      <Tooltip />
+                      <Legend />
+                      <Line type="monotone" dataKey="recovery" stroke="#14b8a6" name="Recovery Impact" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+
+                <div className="mt-6">
+                  <h3 className="text-sm font-medium mb-3">Session Distribution</h3>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <BarChart data={getTypeDistribution('weekly')}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="name" />
+                      <YAxis />
+                      <Tooltip />
+                      <Legend />
+                      <Bar dataKey="count" fill="#8b5cf6" name="Sessions" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </TabsContent>
+
+              {/* Monthly Tab */}
+              <TabsContent value="monthly" className="space-y-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total Sessions</p>
+                    <p className="text-2xl font-bold" data-testid="text-monthly-sessions">{monthlyInsights.totalSessions}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total Time</p>
+                    <p className="text-2xl font-bold" data-testid="text-monthly-time">{monthlyInsights.totalTime} min</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Avg Recovery</p>
+                    <p className="text-2xl font-bold" data-testid="text-monthly-recovery">{monthlyInsights.avgRecovery}/10</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Avg Duration</p>
+                    <p className="text-2xl font-bold" data-testid="text-monthly-duration">{monthlyInsights.avgDuration} min</p>
+                  </div>
+                </div>
+
+                <div className="mt-6">
+                  <h3 className="text-sm font-medium mb-3">Recovery Trend (30 Days)</h3>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <LineChart data={getTrendChartData('monthly')}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis domain={[0, 10]} />
+                      <Tooltip />
+                      <Legend />
+                      <Line type="monotone" dataKey="recovery" stroke="#14b8a6" name="Recovery Impact" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+
+                <div className="mt-6">
+                  <h3 className="text-sm font-medium mb-3">Session Distribution</h3>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <BarChart data={getTypeDistribution('monthly')}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="name" />
+                      <YAxis />
+                      <Tooltip />
+                      <Legend />
+                      <Bar dataKey="count" fill="#8b5cf6" name="Sessions" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </TabsContent>
+
+              {/* All Time Tab */}
+              <TabsContent value="all" className="space-y-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total Sessions</p>
+                    <p className="text-2xl font-bold" data-testid="text-alltime-sessions">{allTimeInsights.totalSessions}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total Time</p>
+                    <p className="text-2xl font-bold" data-testid="text-alltime-time">{allTimeInsights.totalTime} min</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Avg Recovery</p>
+                    <p className="text-2xl font-bold" data-testid="text-alltime-recovery">{allTimeInsights.avgRecovery}/10</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Most Common</p>
+                    <p className="text-lg font-bold" data-testid="text-alltime-common">{allTimeInsights.mostCommon}</p>
+                  </div>
+                </div>
+
+                <div className="mt-6">
+                  <h3 className="text-sm font-medium mb-3">Recovery Trend (90 Days)</h3>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <LineChart data={getTrendChartData('all')}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis domain={[0, 10]} />
+                      <Tooltip />
+                      <Legend />
+                      <Line type="monotone" dataKey="recovery" stroke="#14b8a6" name="Recovery Impact" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+
+                <div className="mt-6">
+                  <h3 className="text-sm font-medium mb-3">Session Distribution (All Time)</h3>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <BarChart data={getTypeDistribution('all')}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="name" />
+                      <YAxis />
+                      <Tooltip />
+                      <Legend />
+                      <Bar dataKey="count" fill="#8b5cf6" name="Sessions" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </TabsContent>
+            </Tabs>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Session History */}
       <Card>
         <CardHeader>
@@ -312,7 +576,7 @@ export default function TherapyLogger() {
             </p>
           ) : (
             <div className="space-y-3">
-              {filteredSessions.map((session: any) => {
+              {filteredSessions.slice(0, 10).map((session: any) => {
                 const therapyType = THERAPY_TYPES.find(t => t.value === session.type);
                 const Icon = therapyType?.icon || Thermometer;
                 return (
@@ -373,52 +637,6 @@ export default function TherapyLogger() {
           )}
         </CardContent>
       </Card>
-
-      {/* Weekly Summary */}
-      {sessions.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="w-5 h-5" />
-              This Week's Summary
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Sessions</p>
-                <p className="text-2xl font-bold">{sessions.length}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Total Time</p>
-                <p className="text-2xl font-bold">
-                  {sessions.reduce((sum: number, s: any) => sum + s.duration, 0)} min
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Avg Recovery</p>
-                <p className="text-2xl font-bold">
-                  {(sessions.reduce((sum: number, s: any) => sum + (s.recoveryImpact || 0), 0) / sessions.length).toFixed(1)}/10
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Most Common</p>
-                <p className="text-2xl font-bold">
-                  {(() => {
-                    const counts = sessions.reduce((acc: any, s: any) => {
-                      acc[s.type] = (acc[s.type] || 0) + 1;
-                      return acc;
-                    }, {});
-                    const sorted = Object.entries(counts).sort((a: any, b: any) => b[1] - a[1]);
-                    const mostCommonType = sorted[0]?.[0];
-                    return THERAPY_TYPES.find(t => t.value === mostCommonType)?.label || "N/A";
-                  })()}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }
