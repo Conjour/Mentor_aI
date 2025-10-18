@@ -61,6 +61,9 @@ import TrainingLoad from "@/pages/TrainingLoad";
 import NutritionTracker from "@/pages/NutritionTracker";
 import NotificationSettings from "@/pages/NotificationSettings";
 import Analytics from "@/pages/Analytics";
+import FastingTracker from "@/pages/FastingTracker";
+import TherapyLogger from "@/pages/TherapyLogger";
+import BiomarkerTracking from "@/pages/BiomarkerTracking";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
@@ -232,6 +235,15 @@ function Router() {
       </Route>
       <Route path="/analytics">
         <ProtectedRouteWrapper component={Analytics} />
+      </Route>
+      <Route path="/fasting">
+        <ProtectedRouteWrapper component={FastingTracker} />
+      </Route>
+      <Route path="/therapy">
+        <ProtectedRouteWrapper component={TherapyLogger} />
+      </Route>
+      <Route path="/biomarkers">
+        <ProtectedRouteWrapper component={BiomarkerTracking} />
       </Route>
     </Switch>
   );

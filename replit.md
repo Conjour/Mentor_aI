@@ -26,7 +26,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Data Storage Solutions
 -   **Database**: PostgreSQL (Neon serverless) with WebSocket support.
--   **ORM & Schema Management**: Drizzle ORM. Schemas cover Users, Preferences, Health metrics, Nutrition, Supplements, Challenges, Reflections, Stats, Water intake, Steps, Notes, AI conversations, Workout plans, Exercise library, Price alerts, Financial Transactions, Drug Library, Calendar Events, Personal Experiments, Accountability, Crews, Recipes, Running Circuits, and Trails.
+-   **ORM & Schema Management**: Drizzle ORM. Schemas cover Users, Preferences, Health metrics, Nutrition, Supplements, Challenges, Reflections, Stats, Water intake, Steps, Notes, AI conversations, Workout plans, Exercise library, Price alerts, Financial Transactions, Drug Library, Calendar Events, Personal Experiments, Accountability, Crews, Recipes, Running Circuits, Trails, and Biohacking (Fasting Sessions, Therapy Sessions, Biomarkers).
 -   **Data Access Layer**: IStorage interface, Repository pattern, cascade deletion, date-based queries.
 
 ### Design System
@@ -40,6 +40,10 @@ Preferred communication style: Simple, everyday language.
 -   **Training Load Analysis**: Exponential Moving Averages (ATL, CTL), Training Stress Balance (TSB), multi-source data integration (WHOOP, Strava, workouts), personalized AI-driven recommendations, 30-day trend visualization.
 -   **Push Notifications System**: Capacitor LocalNotifications for mobile reminders, customizable notification preferences (workout reminders, hydration alerts, mood check reminders, supplement tracking, challenge updates, recovery alerts, training load warnings), scheduled and triggered notifications, notification settings page with permission management. Water reminders schedule 10 notifications in advance at user-specified intervals (workaround for Capacitor limitations). All notifications follow no-emoji platform guidelines. Zod validation on preference updates for data integrity.
 -   **Analytics & Insights Dashboard**: Comprehensive analytics with interactive charts showing 30-day training load trends (ATL/CTL/TSB), 14-day recovery patterns, 7-day nutrition tracking with macro distribution pie chart (protein/carbs/fat), 30-day mood/energy line charts with trend analysis, habit streak visualization, workout completion rates, and key performance metrics overview. Real-time data integration from WHOOP, Strava, nutrition logs, and workout history.
+-   **Biohacking Features**:
+    -   **Fasting Tracker**: Intermittent fasting timer with protocol selection (16:8, 18:6, 20:4, OMAD, 24h, 48h, custom), live countdown timer, autophagy milestone tracking (12h ketosis, 16h fat burning, 18h autophagy, 24h peak), fasting history with mood and energy logging, statistics (total fasts, average duration, longest fast), and session management (start/end/break fast).
+    -   **Cold/Heat Therapy Logger**: Session tracking for ice baths, cold showers, saunas, hot tubs, and contrast therapy. Records duration, temperature, intensity, mood, recovery impact (1-10 scale), and notes. Features type-based filtering, weekly summaries, and therapy type statistics (session count, average duration).
+    -   **Biomarker Tracking**: Multi-biomarker monitoring including blood glucose, ketones, HRV, resting heart rate, testosterone, cortisol, and custom biomarkers. Features 30-day trend charts with Recharts, statistical analysis (average, min, max, trend), context tagging (fasted, post-meal, morning, evening, pre/post-workout), and biomarker type filtering.
 
 ## External Dependencies
 -   **AI Integration**: OpenAI API (GPT-4o-mini).

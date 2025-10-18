@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode, Sparkles, Book } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode, Sparkles, Book, Flame, Snowflake, Droplet } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
@@ -73,6 +73,12 @@ const socialTools = [
   { title: "Crews", url: "/crews", icon: Users2 },
 ];
 
+const biohackingTools = [
+  { title: "Fasting Tracker", url: "/fasting", icon: Flame },
+  { title: "Cold/Heat Therapy", url: "/therapy", icon: Snowflake },
+  { title: "Biomarker Tracking", url: "/biomarkers", icon: Droplet },
+];
+
 export function AppSidebar() {
   const [location] = useLocation();
   const { user } = useAuth();
@@ -122,7 +128,10 @@ export function AppSidebar() {
     'Strava Integration': 'Bike',
     'Training Load Analysis': 'BarChart3',
     'Exercise Library': 'Dumbbell',
-    'Tutorial': 'BookOpen'
+    'Tutorial': 'BookOpen',
+    'Fasting Tracker': 'Flame',
+    'Cold/Heat Therapy': 'Snowflake',
+    'Biomarker Tracking': 'Droplet'
   };
 
   const handleToolClick = (title: string, url: string, category: 'main' | 'tools') => {
@@ -256,6 +265,28 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {socialTools.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild isActive={location === item.url}>
+                    <Link 
+                      href={item.url}
+                      onClick={() => handleToolClick(item.title, item.url, 'tools')}
+                      data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Biohacking</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {biohackingTools.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={location === item.url}>
                     <Link 
