@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Snowflake, Flame as FlameIcon, Thermometer, Clock, TrendingUp, Plus } from "lucide-react";
 import { format, parseISO } from "date-fns";
+import { PremiumFeatureGate } from "@/components/PremiumBadge";
 
 const THERAPY_TYPES = [
   { value: "ice_bath", label: "Ice Bath", icon: Snowflake, color: "text-blue-500" },
@@ -25,6 +26,14 @@ const INTENSITY_OPTIONS = ["light", "moderate", "intense"];
 const MOOD_OPTIONS = ["invigorated", "relaxed", "painful", "energized", "calm", "focused"];
 
 export default function TherapyLogger() {
+  return (
+    <PremiumFeatureGate>
+      <TherapyLoggerContent />
+    </PremiumFeatureGate>
+  );
+}
+
+function TherapyLoggerContent() {
   const { user } = useAuth();
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [selectedType, setSelectedType] = useState<string>("");

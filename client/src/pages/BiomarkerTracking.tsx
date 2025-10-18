@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Activity, TrendingUp, TrendingDown, Minus, Plus, Heart } from "lucide-react";
 import { format, parseISO, subDays } from "date-fns";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { PremiumFeatureGate } from "@/components/PremiumBadge";
 
 const BIOMARKER_TYPES = [
   { value: "glucose", label: "Blood Glucose", unit: "mg/dL", icon: Activity, color: "text-red-500" },
@@ -27,6 +28,14 @@ const BIOMARKER_TYPES = [
 const CONTEXT_OPTIONS = ["fasted", "post-meal", "morning", "evening", "pre-workout", "post-workout"];
 
 export default function BiomarkerTracking() {
+  return (
+    <PremiumFeatureGate>
+      <BiomarkerTrackingContent />
+    </PremiumFeatureGate>
+  );
+}
+
+function BiomarkerTrackingContent() {
   const { user } = useAuth();
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [selectedType, setSelectedType] = useState<string>("glucose");
