@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Progress } from "@/components/ui/progress";
 import { Clock, Flame, TrendingUp, PlayCircle, StopCircle, History, Calendar } from "lucide-react";
 import { formatDistanceToNow, format, differenceInHours, differenceInMinutes, parseISO } from "date-fns";
+import { PremiumFeatureGate } from "@/components/PremiumBadge";
 
 const FASTING_PROTOCOLS = [
   { value: "16:8", label: "16:8 (16h fast, 8h eating)", duration: 16 },
@@ -28,6 +29,14 @@ const FASTING_PROTOCOLS = [
 const MOOD_OPTIONS = ["energized", "focused", "hungry", "weak", "neutral", "calm"];
 
 export default function FastingTracker() {
+  return (
+    <PremiumFeatureGate>
+      <FastingTrackerContent />
+    </PremiumFeatureGate>
+  );
+}
+
+function FastingTrackerContent() {
   const { user } = useAuth();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [selectedProtocol, setSelectedProtocol] = useState("16:8");

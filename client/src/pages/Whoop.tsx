@@ -11,6 +11,7 @@ import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, R
 import { format } from "date-fns";
 import { Link } from "wouter";
 import { useEffect, useRef } from "react";
+import { PremiumFeatureGate } from "@/components/PremiumBadge";
 
 // WHOOP Sport ID to Name Mapping
 const WHOOP_SPORT_NAMES: Record<number, string> = {
@@ -188,6 +189,14 @@ type WhoopData = {
 };
 
 export default function Whoop() {
+  return (
+    <PremiumFeatureGate>
+      <WhoopContent />
+    </PremiumFeatureGate>
+  );
+}
+
+function WhoopContent() {
   const { user } = useAuth();
   const { toast } = useToast();
 

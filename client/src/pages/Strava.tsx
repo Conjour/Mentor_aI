@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Activity, TrendingUp, Award, Clock, MapPin, Heart, Zap, RefreshCw, Link2, Unlink } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
+import { PremiumFeatureGate } from "@/components/PremiumBadge";
 
 const ACTIVITY_ICONS: Record<string, any> = {
   Run: Activity,
@@ -21,6 +22,14 @@ const ACTIVITY_ICONS: Record<string, any> = {
 };
 
 export default function Strava() {
+  return (
+    <PremiumFeatureGate>
+      <StravaContent />
+    </PremiumFeatureGate>
+  );
+}
+
+function StravaContent() {
   const { user } = useAuth();
   const { toast } = useToast();
 
