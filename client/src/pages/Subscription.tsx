@@ -11,7 +11,8 @@ import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY || import.meta.env.TESTING_VITE_STRIPE_PUBLIC_KEY || '');
+const stripePublicKey = import.meta.env.TESTING_VITE_STRIPE_PUBLIC_KEY || import.meta.env.VITE_STRIPE_PUBLIC_KEY || '';
+const stripePromise = stripePublicKey ? loadStripe(stripePublicKey) : null;
 
 interface SubscriptionStatus {
   subscribed: boolean;
@@ -187,6 +188,27 @@ export default function Subscription() {
     : null;
 
   if (showCheckout && clientSecret) {
+    if (!stripePromise) {
+      return (
+        <div className="container max-w-2xl mx-auto p-4 sm:p-6">
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              Stripe is not configured. Please contact support to complete your subscription.
+            </AlertDescription>
+          </Alert>
+          <Button
+            variant="outline"
+            onClick={() => setShowCheckout(false)}
+            className="mt-4"
+            data-testid="button-back"
+          >
+            Go Back
+          </Button>
+        </div>
+      );
+    }
+
     return (
       <div className="container max-w-2xl mx-auto p-4 sm:p-6">
         <Card>
