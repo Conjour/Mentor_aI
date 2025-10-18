@@ -56,7 +56,11 @@ import {
   type WhoopSleep, type InsertWhoopSleep,
   type WhoopWorkout, type InsertWhoopWorkout,
   type WhoopCycle, type InsertWhoopCycle,
-  type WhoopBodyMeasurement, type InsertWhoopBodyMeasurement
+  type WhoopBodyMeasurement, type InsertWhoopBodyMeasurement,
+  type FastingSession, type InsertFastingSession,
+  type TherapySession, type InsertTherapySession,
+  type Biomarker, type InsertBiomarker,
+  fastingSessions, therapySessions, biomarkers
 } from "@shared/schema";
 import { eq, and, desc, sql, gte, lte, or, ilike } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -403,6 +407,28 @@ export interface IStorage {
   // Notification Preferences
   getNotificationPreferences(userId: string): Promise<any>;
   upsertNotificationPreferences(preferences: any): Promise<any>;
+
+  // Biohacking: Fasting Tracker
+  getFastingSessions(userId: string, startDate?: string, endDate?: string): Promise<any[]>;
+  getActiveFastingSession(userId: string): Promise<any>;
+  createFastingSession(session: any): Promise<any>;
+  updateFastingSession(id: string, userId: string, data: any): Promise<any>;
+  endFastingSession(id: string, userId: string, status: string, breakReason?: string): Promise<any>;
+  deleteFastingSession(id: string, userId: string): Promise<void>;
+
+  // Biohacking: Cold/Heat Therapy
+  getTherapySessions(userId: string, startDate?: string, endDate?: string): Promise<any[]>;
+  getTherapySessionsByType(userId: string, type: string, limit?: number): Promise<any[]>;
+  createTherapySession(session: any): Promise<any>;
+  updateTherapySession(id: string, userId: string, data: any): Promise<any>;
+  deleteTherapySession(id: string, userId: string): Promise<void>;
+
+  // Biohacking: Biomarker Tracking
+  getBiomarkers(userId: string, type?: string, startDate?: string, endDate?: string): Promise<any[]>;
+  getBiomarkerTypes(userId: string): Promise<string[]>;
+  createBiomarker(biomarker: any): Promise<any>;
+  updateBiomarker(id: string, userId: string, data: any): Promise<any>;
+  deleteBiomarker(id: string, userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2540,6 +2566,191 @@ export class DatabaseStorage implements IStorage {
     
     const [created] = await db.insert(notificationPreferences).values(preferences).returning();
     return created;
+  }
+
+  // Biohacking: Fasting Tracker
+  async getFastingSessions(userId: string, startDate?: string, endDate?: string): Promise<FastingSession[]> {
+    if (startDate && endDate) {
+      return db.select().from(fastingSessions)
+        .where(and(
+          eq(fastingSessions.userId, userId),
+          gte(fastingSessions.startTime, startDate),
+          lte(fastingSessions.startTime, endDate)
+        ))
+        .orderBy(desc(fastingSessions.startTime));
+    }
+    
+    return db.select().from(fastingSessions)
+      .where(eq(fastingSessions.userId, userId))
+      .orderBy(desc(fastingSessions.startTime));
+  }
+
+  async getActiveFastingSession(userId: string): Promise<FastingSession | undefined> {
+    const [session] = await db.select().from(fastingSessions)
+      .where(and(
+        eq(fastingSessions.userId, userId),
+        eq(fastingSessions.status, 'active')
+      ))
+      .orderBy(desc(fastingSessions.startTime));
+    return session;
+  }
+
+  async createFastingSession(session: InsertFastingSession): Promise<FastingSession> {
+    const [created] = await db.insert(fastingSessions).values(session).returning();
+    return created;
+  }
+
+  async updateFastingSession(id: string, userId: string, data: Partial<InsertFastingSession>): Promise<FastingSession> {
+    const [updated] = await db.update(fastingSessions)
+      .set(data)
+      .where(and(
+        eq(fastingSessions.id, id),
+        eq(fastingSessions.userId, userId)
+      ))
+      .returning();
+    return updated;
+  }
+
+  async endFastingSession(id: string, userId: string, status: string, breakReason?: string): Promise<FastingSession> {
+    const session = await db.select().from(fastingSessions)
+      .where(and(
+        eq(fastingSessions.id, id),
+        eq(fastingSessions.userId, userId)
+      ));
+
+    if (session.length === 0) {
+      throw new Error('Fasting session not found');
+    }
+
+    const endTime = new Date();
+    const startTime = new Date(session[0].startTime);
+    const actualDuration = Math.floor((endTime.getTime() - startTime.getTime()) / (1000 * 60 * 60));
+
+    const [updated] = await db.update(fastingSessions)
+      .set({
+        endTime,
+        actualDuration,
+        status,
+        breakReason
+      })
+      .where(and(
+        eq(fastingSessions.id, id),
+        eq(fastingSessions.userId, userId)
+      ))
+      .returning();
+    return updated;
+  }
+
+  async deleteFastingSession(id: string, userId: string): Promise<void> {
+    await db.delete(fastingSessions)
+      .where(and(
+        eq(fastingSessions.id, id),
+        eq(fastingSessions.userId, userId)
+      ));
+  }
+
+  // Biohacking: Cold/Heat Therapy
+  async getTherapySessions(userId: string, startDate?: string, endDate?: string): Promise<TherapySession[]> {
+    if (startDate && endDate) {
+      return db.select().from(therapySessions)
+        .where(and(
+          eq(therapySessions.userId, userId),
+          gte(therapySessions.date, startDate),
+          lte(therapySessions.date, endDate)
+        ))
+        .orderBy(desc(therapySessions.date));
+    }
+    
+    return db.select().from(therapySessions)
+      .where(eq(therapySessions.userId, userId))
+      .orderBy(desc(therapySessions.date));
+  }
+
+  async getTherapySessionsByType(userId: string, type: string, limit?: number): Promise<TherapySession[]> {
+    const query = db.select().from(therapySessions)
+      .where(and(
+        eq(therapySessions.userId, userId),
+        eq(therapySessions.type, type)
+      ))
+      .orderBy(desc(therapySessions.date));
+    
+    if (limit) {
+      return query.limit(limit);
+    }
+    return query;
+  }
+
+  async createTherapySession(session: InsertTherapySession): Promise<TherapySession> {
+    const [created] = await db.insert(therapySessions).values(session).returning();
+    return created;
+  }
+
+  async updateTherapySession(id: string, userId: string, data: Partial<InsertTherapySession>): Promise<TherapySession> {
+    const [updated] = await db.update(therapySessions)
+      .set(data)
+      .where(and(
+        eq(therapySessions.id, id),
+        eq(therapySessions.userId, userId)
+      ))
+      .returning();
+    return updated;
+  }
+
+  async deleteTherapySession(id: string, userId: string): Promise<void> {
+    await db.delete(therapySessions)
+      .where(and(
+        eq(therapySessions.id, id),
+        eq(therapySessions.userId, userId)
+      ));
+  }
+
+  // Biohacking: Biomarker Tracking
+  async getBiomarkers(userId: string, type?: string, startDate?: string, endDate?: string): Promise<Biomarker[]> {
+    let conditions = [eq(biomarkers.userId, userId)];
+    
+    if (type) {
+      conditions.push(eq(biomarkers.type, type));
+    }
+    
+    if (startDate && endDate) {
+      conditions.push(gte(biomarkers.date, startDate));
+      conditions.push(lte(biomarkers.date, endDate));
+    }
+    
+    return db.select().from(biomarkers)
+      .where(and(...conditions))
+      .orderBy(desc(biomarkers.date), desc(biomarkers.measurementTime));
+  }
+
+  async getBiomarkerTypes(userId: string): Promise<string[]> {
+    const results = await db.selectDistinct({ type: biomarkers.type })
+      .from(biomarkers)
+      .where(eq(biomarkers.userId, userId));
+    return results.map(r => r.type);
+  }
+
+  async createBiomarker(biomarker: InsertBiomarker): Promise<Biomarker> {
+    const [created] = await db.insert(biomarkers).values(biomarker).returning();
+    return created;
+  }
+
+  async updateBiomarker(id: string, userId: string, data: Partial<InsertBiomarker>): Promise<Biomarker> {
+    const [updated] = await db.update(biomarkers)
+      .set(data)
+      .where(and(
+        eq(biomarkers.id, id),
+        eq(biomarkers.userId, userId)
+      ))
+      .returning();
+    return updated;
+  }
+
+  async deleteBiomarker(id: string, userId: string): Promise<void> {
+    await db.delete(biomarkers)
+      .where(and(
+        eq(biomarkers.id, id),
+        eq(biomarkers.userId, userId)
+      ));
   }
 }
 
