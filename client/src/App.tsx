@@ -64,6 +64,7 @@ import Analytics from "@/pages/Analytics";
 import FastingTracker from "@/pages/FastingTracker";
 import TherapyLogger from "@/pages/TherapyLogger";
 import BiomarkerTracking from "@/pages/BiomarkerTracking";
+import Subscription from "@/pages/Subscription";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
@@ -229,6 +230,9 @@ function Router() {
       </Route>
       <Route path="/settings">
         <ProtectedRouteWrapper component={Settings} />
+      </Route>
+      <Route path="/subscription">
+        <ProtectedRouteWrapper component={Subscription} />
       </Route>
       <Route path="/notification-settings">
         <ProtectedRouteWrapper component={NotificationSettings} />
