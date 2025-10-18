@@ -11,7 +11,9 @@ import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
-const stripePublicKey = import.meta.env.TESTING_VITE_STRIPE_PUBLIC_KEY || import.meta.env.VITE_STRIPE_PUBLIC_KEY || '';
+// Vite only exposes variables that START with VITE_
+// In testing mode, we expect VITE_STRIPE_PUBLIC_KEY to contain the test key
+const stripePublicKey = import.meta.env.VITE_STRIPE_PUBLIC_KEY || '';
 const stripePromise = stripePublicKey ? loadStripe(stripePublicKey) : null;
 
 interface SubscriptionStatus {
