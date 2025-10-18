@@ -6854,6 +6854,196 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  // Biohacking: Fasting Tracker Routes
+  app.get('/api/users/:userId/fasting-sessions', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { startDate, endDate } = req.query;
+      const sessions = await storage.getFastingSessions(userId, startDate as string, endDate as string);
+      res.json(sessions);
+    } catch (error) {
+      console.error("Get fasting sessions error:", error);
+      res.status(500).json({ error: "Failed to fetch fasting sessions" });
+    }
+  });
+
+  app.get('/api/users/:userId/fasting-sessions/active', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const session = await storage.getActiveFastingSession(userId);
+      res.json(session || null);
+    } catch (error) {
+      console.error("Get active fasting session error:", error);
+      res.status(500).json({ error: "Failed to fetch active fasting session" });
+    }
+  });
+
+  app.post('/api/users/:userId/fasting-sessions', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { insertFastingSessionSchema } = await import('@shared/schema');
+      const validatedData = insertFastingSessionSchema.parse({ ...req.body, userId });
+      const session = await storage.createFastingSession(validatedData);
+      res.json(session);
+    } catch (error) {
+      console.error("Create fasting session error:", error);
+      res.status(500).json({ error: "Failed to create fasting session" });
+    }
+  });
+
+  app.put('/api/users/:userId/fasting-sessions/:id', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId, id } = req.params;
+      const { insertFastingSessionSchema } = await import('@shared/schema');
+      const validatedData = insertFastingSessionSchema.partial().parse(req.body);
+      const session = await storage.updateFastingSession(id, userId, validatedData);
+      res.json(session);
+    } catch (error) {
+      console.error("Update fasting session error:", error);
+      res.status(500).json({ error: "Failed to update fasting session" });
+    }
+  });
+
+  app.post('/api/users/:userId/fasting-sessions/:id/end', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId, id } = req.params;
+      const { status, breakReason } = req.body;
+      const session = await storage.endFastingSession(id, userId, status, breakReason);
+      res.json(session);
+    } catch (error) {
+      console.error("End fasting session error:", error);
+      res.status(500).json({ error: "Failed to end fasting session" });
+    }
+  });
+
+  app.delete('/api/users/:userId/fasting-sessions/:id', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId, id } = req.params;
+      await storage.deleteFastingSession(id, userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete fasting session error:", error);
+      res.status(500).json({ error: "Failed to delete fasting session" });
+    }
+  });
+
+  // Biohacking: Cold/Heat Therapy Routes
+  app.get('/api/users/:userId/therapy-sessions', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { startDate, endDate, type } = req.query;
+      
+      if (type) {
+        const sessions = await storage.getTherapySessionsByType(userId, type as string);
+        return res.json(sessions);
+      }
+      
+      const sessions = await storage.getTherapySessions(userId, startDate as string, endDate as string);
+      res.json(sessions);
+    } catch (error) {
+      console.error("Get therapy sessions error:", error);
+      res.status(500).json({ error: "Failed to fetch therapy sessions" });
+    }
+  });
+
+  app.post('/api/users/:userId/therapy-sessions', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { insertTherapySessionSchema } = await import('@shared/schema');
+      const validatedData = insertTherapySessionSchema.parse({ ...req.body, userId });
+      const session = await storage.createTherapySession(validatedData);
+      res.json(session);
+    } catch (error) {
+      console.error("Create therapy session error:", error);
+      res.status(500).json({ error: "Failed to create therapy session" });
+    }
+  });
+
+  app.put('/api/users/:userId/therapy-sessions/:id', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId, id } = req.params;
+      const { insertTherapySessionSchema } = await import('@shared/schema');
+      const validatedData = insertTherapySessionSchema.partial().parse(req.body);
+      const session = await storage.updateTherapySession(id, userId, validatedData);
+      res.json(session);
+    } catch (error) {
+      console.error("Update therapy session error:", error);
+      res.status(500).json({ error: "Failed to update therapy session" });
+    }
+  });
+
+  app.delete('/api/users/:userId/therapy-sessions/:id', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId, id } = req.params;
+      await storage.deleteTherapySession(id, userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete therapy session error:", error);
+      res.status(500).json({ error: "Failed to delete therapy session" });
+    }
+  });
+
+  // Biohacking: Biomarker Tracking Routes
+  app.get('/api/users/:userId/biomarkers', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { type, startDate, endDate } = req.query;
+      const biomarkers = await storage.getBiomarkers(userId, type as string, startDate as string, endDate as string);
+      res.json(biomarkers);
+    } catch (error) {
+      console.error("Get biomarkers error:", error);
+      res.status(500).json({ error: "Failed to fetch biomarkers" });
+    }
+  });
+
+  app.get('/api/users/:userId/biomarker-types', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const types = await storage.getBiomarkerTypes(userId);
+      res.json(types);
+    } catch (error) {
+      console.error("Get biomarker types error:", error);
+      res.status(500).json({ error: "Failed to fetch biomarker types" });
+    }
+  });
+
+  app.post('/api/users/:userId/biomarkers', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { insertBiomarkerSchema } = await import('@shared/schema');
+      const validatedData = insertBiomarkerSchema.parse({ ...req.body, userId });
+      const biomarker = await storage.createBiomarker(validatedData);
+      res.json(biomarker);
+    } catch (error) {
+      console.error("Create biomarker error:", error);
+      res.status(500).json({ error: "Failed to create biomarker" });
+    }
+  });
+
+  app.put('/api/users/:userId/biomarkers/:id', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId, id } = req.params;
+      const { insertBiomarkerSchema } = await import('@shared/schema');
+      const validatedData = insertBiomarkerSchema.partial().parse(req.body);
+      const biomarker = await storage.updateBiomarker(id, userId, validatedData);
+      res.json(biomarker);
+    } catch (error) {
+      console.error("Update biomarker error:", error);
+      res.status(500).json({ error: "Failed to update biomarker" });
+    }
+  });
+
+  app.delete('/api/users/:userId/biomarkers/:id', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId, id } = req.params;
+      await storage.deleteBiomarker(id, userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete biomarker error:", error);
+      res.status(500).json({ error: "Failed to delete biomarker" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

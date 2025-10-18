@@ -2574,8 +2574,8 @@ export class DatabaseStorage implements IStorage {
       return db.select().from(fastingSessions)
         .where(and(
           eq(fastingSessions.userId, userId),
-          gte(fastingSessions.startTime, startDate),
-          lte(fastingSessions.startTime, endDate)
+          sql`DATE(${fastingSessions.startTime}) >= ${startDate}`,
+          sql`DATE(${fastingSessions.startTime}) <= ${endDate}`
         ))
         .orderBy(desc(fastingSessions.startTime));
     }
