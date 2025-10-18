@@ -153,6 +153,7 @@ export interface IStorage {
   deleteConversation(id: string, userId: string): Promise<void>;
   getMessages(conversationId: string, limit?: number): Promise<NutritionistMessage[]>;
   createMessage(message: InsertNutritionistMessage): Promise<NutritionistMessage>;
+  getUserMessageCountSinceDate(userId: string, date: Date): Promise<number>;
   
   // Workout Plans
   getWorkoutPlans(userId: string, limit?: number): Promise<WorkoutPlan[]>;
@@ -874,6 +875,19 @@ export class DatabaseStorage implements IStorage {
       .where(eq(nutritionistConversations.id, message.conversationId));
     
     return created;
+  }
+
+  async getUserMessageCountSinceDate(userId: string, date: Date): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(nutritionistMessages)
+      .where(and(
+        eq(nutritionistMessages.userId, userId),
+        eq(nutritionistMessages.role, "user"),
+        sql`${nutritionistMessages.createdAt} >= ${date}`
+      ));
+    
+    return Number(result[0]?.count || 0);
   }
 
   async getWorkoutPlans(userId: string, limit = 5): Promise<WorkoutPlan[]> {

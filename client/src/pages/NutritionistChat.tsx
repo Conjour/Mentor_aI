@@ -8,14 +8,21 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Send, Trash2, MessageSquare } from "lucide-react";
+import { Plus, Send, Trash2, MessageSquare, Crown, AlertCircle } from "lucide-react";
 import type { NutritionistConversation, NutritionistMessage } from "@shared/schema";
 import { SpeakButton } from "@/components/SpeakButton";
 import { VoiceInput } from "@/components/VoiceInput";
+import { useSubscription } from "@/hooks/useSubscription";
+import { PremiumBadge } from "@/components/PremiumBadge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Link } from "wouter";
+
+const FREE_TIER_DAILY_LIMIT = 10;
 
 export default function NutritionistChat() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { isPremium } = useSubscription();
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [messageInput, setMessageInput] = useState("");
 
@@ -31,6 +38,15 @@ export default function NutritionistChat() {
     queryKey: [`/api/users/${user?.id}/nutritionist/conversations`, selectedConversationId],
     enabled: !!user && !!selectedConversationId,
   });
+
+  const { data: usageData } = useQuery<{ count: number }>({
+    queryKey: [`/api/users/${user?.id}/nutritionist/usage`],
+    enabled: !!user && !isPremium,
+  });
+
+  const dailyMessageCount = usageData?.count || 0;
+  const remainingMessages = FREE_TIER_DAILY_LIMIT - dailyMessageCount;
+  const isAtLimit = !isPremium && dailyMessageCount >= FREE_TIER_DAILY_LIMIT;
 
   const createConversationMutation = useMutation({
     mutationFn: async () => {
@@ -89,15 +105,28 @@ export default function NutritionistChat() {
 
   const handleSendMessage = () => {
     if (!messageInput.trim() || !selectedConversationId) return;
+    
+    if (isAtLimit) {
+      toast({
+        title: "Daily limit reached",
+        description: "Upgrade to Premium for unlimited AI conversations.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     sendMessageMutation.mutate(messageInput);
   };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-serif font-bold">AI Nutritionist</h1>
-          <p className="text-muted-foreground mt-1">Get personalized nutrition advice</p>
+        <div className="flex items-center gap-3">
+          <div>
+            <h1 className="text-3xl font-serif font-bold">AI Nutritionist</h1>
+            <p className="text-muted-foreground mt-1">Get personalized nutrition advice</p>
+          </div>
+          {isPremium && <PremiumBadge />}
         </div>
         <Button
           onClick={() => createConversationMutation.mutate()}
@@ -108,6 +137,27 @@ export default function NutritionistChat() {
           New Chat
         </Button>
       </div>
+
+      {!isPremium && (
+        <Alert className={isAtLimit ? "border-destructive" : remainingMessages <= 3 ? "border-yellow-500" : ""}>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription className="flex items-center justify-between">
+            <span>
+              {isAtLimit ? (
+                <>Daily message limit reached. </>
+              ) : (
+                <>{remainingMessages} of {FREE_TIER_DAILY_LIMIT} free messages remaining today. </>
+              )}
+            </span>
+            <Link href="/subscription">
+              <Button variant="outline" size="sm" className="ml-4" data-testid="button-upgrade-premium">
+                <Crown className="h-4 w-4 mr-2" />
+                Upgrade for Unlimited
+              </Button>
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="md:col-span-1">

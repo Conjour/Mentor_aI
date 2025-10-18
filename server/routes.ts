@@ -4459,6 +4459,17 @@ Return the response as a JSON object with this structure:
   });
 
   // Nutritionist Chat routes
+  app.get("/api/users/:userId/nutritionist/usage", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const count = await storage.getUserMessageCountSinceDate(req.params.userId, today);
+      res.json({ count });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch usage data" });
+    }
+  });
+
   app.get("/api/users/:userId/nutritionist/conversations", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const conversations = await storage.getConversations(req.params.userId);
     res.json(conversations);
