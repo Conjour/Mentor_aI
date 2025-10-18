@@ -573,12 +573,20 @@ export default function WorkoutPlans() {
     }, 100);
   };
 
-  const handleDragEnd = () => {
-    // Keep calendar open until user drops or closes
+  const handleDragEnd = (e: React.DragEvent) => {
+    // If no drop occurred (drag was cancelled), close the calendar
+    if (e.dataTransfer.dropEffect === 'none') {
+      setTimeout(() => {
+        setCalendarDropZoneOpen(false);
+        setDraggedWorkout(null);
+      }, 100);
+    }
   };
 
   const handleCalendarDrop = (date: string) => {
     if (draggedWorkout) {
+      // Capture title before state clears
+      const workoutTitle = draggedWorkout.title;
       scheduleSingleWorkoutMutation.mutate({
         workoutPlanId: draggedWorkout.id,
         date
