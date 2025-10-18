@@ -64,6 +64,7 @@ import Analytics from "@/pages/Analytics";
 import FastingTracker from "@/pages/FastingTracker";
 import TherapyLogger from "@/pages/TherapyLogger";
 import BiomarkerTracking from "@/pages/BiomarkerTracking";
+import BiohackingInsights from "@/pages/BiohackingInsights";
 import Subscription from "@/pages/Subscription";
 
 
@@ -248,6 +249,9 @@ function Router() {
       </Route>
       <Route path="/biomarkers">
         <ProtectedRouteWrapper component={BiomarkerTracking} />
+      </Route>
+      <Route path="/biohacking-insights">
+        <ProtectedRouteWrapper component={BiohackingInsights} />
       </Route>
     </Switch>
   );

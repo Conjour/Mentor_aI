@@ -77,6 +77,7 @@ const biohackingTools = [
   { title: "Fasting Tracker", url: "/fasting", icon: Flame },
   { title: "Cold/Heat Therapy", url: "/therapy", icon: Snowflake },
   { title: "Biomarker Tracking", url: "/biomarkers", icon: Droplet },
+  { title: "Biohacking Insights", url: "/biohacking-insights", icon: TrendingUp },
 ];
 
 export function AppSidebar() {
@@ -131,7 +132,8 @@ export function AppSidebar() {
     'Tutorial': 'BookOpen',
     'Fasting Tracker': 'Flame',
     'Cold/Heat Therapy': 'Snowflake',
-    'Biomarker Tracking': 'Droplet'
+    'Biomarker Tracking': 'Droplet',
+    'Biohacking Insights': 'TrendingUp'
   };
 
   const handleToolClick = (title: string, url: string, category: 'main' | 'tools') => {
