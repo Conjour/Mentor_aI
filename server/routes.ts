@@ -7086,6 +7086,17 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  app.get('/api/users/:userId/fasting-sessions/streak', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const streakData = await storage.getFastingStreakData(userId);
+      res.json(streakData);
+    } catch (error) {
+      console.error("Get fasting streak data error:", error);
+      res.status(500).json({ error: "Failed to fetch fasting streak data" });
+    }
+  });
+
   app.post('/api/users/:userId/fasting-sessions', requireAuth, validateUserAccess, async (req, res) => {
     try {
       const { userId } = req.params;

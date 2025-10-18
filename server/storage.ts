@@ -420,6 +420,7 @@ export interface IStorage {
   // Biohacking: Fasting Tracker
   getFastingSessions(userId: string, startDate?: string, endDate?: string): Promise<any[]>;
   getActiveFastingSession(userId: string): Promise<any>;
+  getFastingStreakData(userId: string): Promise<{ currentStreak: number; longestStreak: number; totalCompleted: number; lastFastDate: string | null }>;
   createFastingSession(session: any): Promise<any>;
   updateFastingSession(id: string, userId: string, data: any): Promise<any>;
   endFastingSession(id: string, userId: string, status: string, breakReason?: string): Promise<any>;
@@ -2664,6 +2665,78 @@ export class DatabaseStorage implements IStorage {
       ))
       .orderBy(desc(fastingSessions.startTime));
     return session;
+  }
+
+  async getFastingStreakData(userId: string): Promise<{ currentStreak: number; longestStreak: number; totalCompleted: number; lastFastDate: string | null }> {
+    const completedSessions = await db.select().from(fastingSessions)
+      .where(and(
+        eq(fastingSessions.userId, userId),
+        eq(fastingSessions.status, 'completed')
+      ))
+      .orderBy(desc(fastingSessions.startTime));
+
+    const totalCompleted = completedSessions.length;
+
+    if (totalCompleted === 0) {
+      return { currentStreak: 0, longestStreak: 0, totalCompleted: 0, lastFastDate: null };
+    }
+
+    const sessionsByDate = new Map<string, boolean>();
+    completedSessions.forEach(session => {
+      const dateStr = new Date(session.startTime).toISOString().split('T')[0];
+      sessionsByDate.set(dateStr, true);
+    });
+
+    const sortedDates = Array.from(sessionsByDate.keys()).sort((a, b) => 
+      new Date(b).getTime() - new Date(a).getTime()
+    );
+
+    let currentStreak = 0;
+    let longestStreak = 0;
+    let tempStreak = 0;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    for (let i = 0; i < sortedDates.length; i++) {
+      const currentDate = new Date(sortedDates[i]);
+      currentDate.setHours(0, 0, 0, 0);
+
+      if (i === 0) {
+        const daysDiff = Math.floor((today.getTime() - currentDate.getTime()) / (1000 * 60 * 60 * 24));
+        if (daysDiff <= 1) {
+          currentStreak = 1;
+          tempStreak = 1;
+        }
+      } else {
+        const prevDate = new Date(sortedDates[i - 1]);
+        prevDate.setHours(0, 0, 0, 0);
+        const daysDiff = Math.floor((prevDate.getTime() - currentDate.getTime()) / (1000 * 60 * 60 * 24));
+
+        if (daysDiff === 1) {
+          tempStreak++;
+          if (currentStreak > 0) {
+            currentStreak++;
+          }
+        } else {
+          if (tempStreak > longestStreak) {
+            longestStreak = tempStreak;
+          }
+          tempStreak = 1;
+        }
+      }
+
+      if (tempStreak > longestStreak) {
+        longestStreak = tempStreak;
+      }
+    }
+
+    if (currentStreak > longestStreak) {
+      longestStreak = currentStreak;
+    }
+
+    const lastFastDate = sortedDates[0] || null;
+
+    return { currentStreak, longestStreak, totalCompleted, lastFastDate };
   }
 
   async createFastingSession(session: InsertFastingSession): Promise<FastingSession> {

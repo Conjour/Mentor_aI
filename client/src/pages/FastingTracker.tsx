@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
-import { Clock, Flame, TrendingUp, PlayCircle, StopCircle, History, Calendar } from "lucide-react";
+import { Clock, Flame, TrendingUp, PlayCircle, StopCircle, History, Calendar, Trophy, Award, Target } from "lucide-react";
 import { formatDistanceToNow, format, differenceInHours, differenceInMinutes, parseISO } from "date-fns";
 
 const FASTING_PROTOCOLS = [
@@ -27,6 +27,18 @@ const FASTING_PROTOCOLS = [
 
 const MOOD_OPTIONS = ["energized", "focused", "hungry", "weak", "neutral", "calm"];
 
+const ACHIEVEMENTS = [
+  { id: "first", name: "First Fast", description: "Complete your first fast", requirement: 1, icon: Trophy },
+  { id: "streak-3", name: "3-Day Streak", description: "Fast 3 consecutive days", requirement: 3, icon: Flame },
+  { id: "streak-7", name: "Week Warrior", description: "Fast 7 consecutive days", requirement: 7, icon: Flame },
+  { id: "streak-14", name: "Fortnight Fighter", description: "Fast 14 consecutive days", requirement: 14, icon: Flame },
+  { id: "streak-30", name: "Monthly Master", description: "Fast 30 consecutive days", requirement: 30, icon: Trophy },
+  { id: "total-10", name: "Dedicated", description: "Complete 10 total fasts", requirement: 10, icon: Award },
+  { id: "total-25", name: "Committed", description: "Complete 25 total fasts", requirement: 25, icon: Award },
+  { id: "total-50", name: "Lifestyle", description: "Complete 50 total fasts", requirement: 50, icon: Award },
+  { id: "total-100", name: "Century Club", description: "Complete 100 total fasts", requirement: 100, icon: Trophy },
+];
+
 export default function FastingTracker() {
   const { user } = useAuth();
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -38,7 +50,6 @@ export default function FastingTracker() {
   const [breakReason, setBreakReason] = useState("");
   const [showEndDialog, setShowEndDialog] = useState(false);
 
-  // Update current time every second for live timer
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentTime(new Date());
@@ -53,6 +64,11 @@ export default function FastingTracker() {
 
   const { data: sessions = [], isLoading: loadingSessions } = useQuery({
     queryKey: ["/api/users", user?.id, "fasting-sessions"],
+    enabled: !!user?.id,
+  });
+
+  const { data: streakData } = useQuery({
+    queryKey: ["/api/users", user?.id, "fasting-sessions", "streak"],
     enabled: !!user?.id,
   });
 
@@ -91,7 +107,7 @@ export default function FastingTracker() {
 
     startMutation.mutate({
       protocol: selectedProtocol,
-      startTime: new Date().toISOString(),
+      startTime: new Date(),
       targetDuration: duration,
       status: "active",
       mood,
@@ -121,12 +137,31 @@ export default function FastingTracker() {
   const getProgress = () => {
     if (!activeSession) return 0;
     const start = parseISO(activeSession.startTime);
-    const elapsed = differenceInMinutes(currentTime, start) / 60; // in hours
+    const elapsed = differenceInMinutes(currentTime, start) / 60;
     return Math.min((elapsed / activeSession.targetDuration) * 100, 100);
+  };
+
+  const getUnlockedAchievements = () => {
+    if (!streakData) return [];
+    const currentStreak = streakData.currentStreak || 0;
+    const longestStreak = streakData.longestStreak || 0;
+    const totalCompleted = streakData.totalCompleted || 0;
+
+    return ACHIEVEMENTS.filter(achievement => {
+      if (achievement.id.startsWith("streak-")) {
+        return longestStreak >= achievement.requirement;
+      } else if (achievement.id.startsWith("total-")) {
+        return totalCompleted >= achievement.requirement;
+      } else if (achievement.id === "first") {
+        return totalCompleted >= 1;
+      }
+      return false;
+    });
   };
 
   const { hours, minutes, seconds } = getElapsedTime();
   const progress = getProgress();
+  const unlockedAchievements = getUnlockedAchievements();
 
   if (loadingActive || loadingSessions) {
     return (
@@ -149,12 +184,22 @@ export default function FastingTracker() {
 
   return (
     <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold mb-2">Fasting Tracker</h1>
-        <p className="text-muted-foreground">Track your intermittent fasting and monitor autophagy</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold mb-2">Fasting Tracker</h1>
+          <p className="text-muted-foreground">Track your intermittent fasting and monitor autophagy</p>
+        </div>
+        {streakData && streakData.currentStreak > 0 && (
+          <div className="text-right">
+            <div className="flex items-center gap-2">
+              <Flame className="w-6 h-6 text-primary" />
+              <span className="text-3xl font-bold text-primary">{streakData.currentStreak}</span>
+            </div>
+            <p className="text-sm text-muted-foreground">day streak</p>
+          </div>
+        )}
       </div>
 
-      {/* Active Fasting Session */}
       {activeSession ? (
         <Card>
           <CardHeader>
@@ -167,7 +212,6 @@ export default function FastingTracker() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Live Timer */}
             <div className="text-center space-y-2">
               <div className="text-6xl font-bold font-mono" data-testid="text-fasting-timer">
                 {String(hours).padStart(2, "0")}:{String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
@@ -177,7 +221,6 @@ export default function FastingTracker() {
               </p>
             </div>
 
-            {/* Progress Bar */}
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span>Progress</span>
@@ -191,7 +234,6 @@ export default function FastingTracker() {
               )}
             </div>
 
-            {/* Autophagy Milestones */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <div className={`p-3 rounded-md border ${hours >= 12 ? 'bg-primary/10 border-primary' : 'bg-muted'}`}>
                 <p className="text-xs text-muted-foreground">12h - Ketosis Begins</p>
@@ -211,7 +253,6 @@ export default function FastingTracker() {
               </div>
             </div>
 
-            {/* Action Buttons */}
             <div className="flex gap-3">
               <Button 
                 variant="default" 
@@ -255,19 +296,18 @@ export default function FastingTracker() {
                   id="custom-duration"
                   type="number"
                   min="1"
-                  max="168"
                   value={customDuration}
-                  onChange={(e) => setCustomDuration(parseInt(e.target.value) || 16)}
+                  onChange={(e) => setCustomDuration(parseInt(e.target.value))}
                   data-testid="input-custom-duration"
                 />
               </div>
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="mood">Starting Mood (optional)</Label>
+              <Label htmlFor="mood">Mood (optional)</Label>
               <Select value={mood} onValueChange={setMood}>
                 <SelectTrigger id="mood" data-testid="select-mood">
-                  <SelectValue placeholder="Select mood" />
+                  <SelectValue placeholder="How are you feeling?" />
                 </SelectTrigger>
                 <SelectContent>
                   {MOOD_OPTIONS.map(m => (
@@ -314,35 +354,139 @@ export default function FastingTracker() {
         </Card>
       )}
 
-      {/* Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* Streak Statistics */}
+      {streakData && (
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                <Flame className="w-4 h-4" />
+                Current Streak
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold text-primary" data-testid="text-current-streak">
+                {streakData.currentStreak} {streakData.currentStreak === 1 ? 'day' : 'days'}
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                <Trophy className="w-4 h-4" />
+                Longest Streak
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold" data-testid="text-longest-streak">
+                {streakData.longestStreak} {streakData.longestStreak === 1 ? 'day' : 'days'}
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                <Target className="w-4 h-4" />
+                Total Completed
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold" data-testid="text-total-fasts">{streakData.totalCompleted}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Average Duration</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold" data-testid="text-avg-duration">{avgDuration}h</p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Achievements */}
+      {unlockedAchievements.length > 0 && (
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Fasts Completed</CardTitle>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Trophy className="w-5 h-5 text-primary" />
+              Achievements Unlocked
+            </CardTitle>
+            <CardDescription>You've earned {unlockedAchievements.length} achievement{unlockedAchievements.length !== 1 ? 's' : ''}</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold" data-testid="text-total-fasts">{totalFasts}</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {unlockedAchievements.map((achievement) => {
+                const Icon = achievement.icon;
+                return (
+                  <div 
+                    key={achievement.id} 
+                    className="p-4 rounded-md border bg-primary/5 border-primary/20"
+                    data-testid={`achievement-${achievement.id}`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <Icon className="w-5 h-5 text-primary mt-0.5" />
+                      <div>
+                        <h3 className="font-semibold">{achievement.name}</h3>
+                        <p className="text-sm text-muted-foreground">{achievement.description}</p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* Next Milestone */}
+      {streakData && (
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Average Duration</CardTitle>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Target className="w-5 h-5" />
+              Next Milestone
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold" data-testid="text-avg-duration">{avgDuration}h</p>
+            <div className="space-y-4">
+              {ACHIEVEMENTS
+                .filter(a => !unlockedAchievements.find(u => u.id === a.id))
+                .slice(0, 3)
+                .map((achievement) => {
+                  const Icon = achievement.icon;
+                  let progress = 0;
+                  let current = 0;
+                  
+                  if (achievement.id.startsWith("streak-")) {
+                    current = streakData.longestStreak || 0;
+                    progress = Math.min((current / achievement.requirement) * 100, 100);
+                  } else if (achievement.id.startsWith("total-")) {
+                    current = streakData.totalCompleted || 0;
+                    progress = Math.min((current / achievement.requirement) * 100, 100);
+                  }
+
+                  return (
+                    <div key={achievement.id} className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Icon className="w-4 h-4 text-muted-foreground" />
+                          <span className="font-medium">{achievement.name}</span>
+                        </div>
+                        <span className="text-sm text-muted-foreground">
+                          {current}/{achievement.requirement}
+                        </span>
+                      </div>
+                      <Progress value={progress} className="h-2" />
+                      <p className="text-xs text-muted-foreground">{achievement.description}</p>
+                    </div>
+                  );
+                })}
+            </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Longest Fast</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold" data-testid="text-longest-fast">
-              {totalFasts > 0 ? Math.max(...completedSessions.map((s: any) => s.actualDuration || 0)) : 0}h
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      )}
 
       {/* Fasting History */}
       <Card>
