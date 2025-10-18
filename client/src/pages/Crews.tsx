@@ -11,11 +11,25 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Users2, Plus, UserPlus, Trophy, Calendar, Target } from "lucide-react";
+import { Users2, Plus, UserPlus, Trophy, Calendar, Target, Activity } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
+import { formatDistanceToNow } from "date-fns";
+
+const getActivityMessage = (activity: any) => {
+  switch (activity.activityType) {
+    case 'member_joined':
+      return `${activity.username} joined the crew`;
+    case 'member_left':
+      return `${activity.username} left the crew`;
+    case 'challenge_created':
+      return `${activity.username} created a challenge: ${activity.activityData?.challengeTitle}`;
+    default:
+      return `${activity.username} performed an action`;
+  }
+};
 
 export default function Crews() {
   const { user } = useAuth();
@@ -61,6 +75,11 @@ export default function Crews() {
     queryKey: ['/api/crews', selectedCrew?.id, 'challenges'],
     enabled: !!selectedCrew?.id && crewDetailsOpen,
   });
+  
+  const { data: crewActivities = [] } = useQuery<any[]>({
+    queryKey: ['/api/crews', selectedCrew?.id, 'activities'],
+    enabled: !!selectedCrew?.id && crewDetailsOpen,
+  });
 
   const createCrewMutation = useMutation({
     mutationFn: (data: any) =>
@@ -79,6 +98,7 @@ export default function Crews() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/crews'] });
       queryClient.invalidateQueries({ queryKey: ['/api/crews', selectedCrew?.id, 'members'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/crews', selectedCrew?.id, 'activities'] });
       toast({ title: "Joined crew!", description: "You've successfully joined the crew." });
     },
   });
@@ -89,6 +109,7 @@ export default function Crews() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/crews'] });
       queryClient.invalidateQueries({ queryKey: ['/api/crews', selectedCrew?.id, 'members'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/crews', selectedCrew?.id, 'activities'] });
       setCrewDetailsOpen(false);
       toast({ title: "Left crew", description: "You've left the crew." });
     },
@@ -99,6 +120,7 @@ export default function Crews() {
       apiRequest('POST', `/api/crews/${selectedCrew?.id}/challenges`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/crews', selectedCrew?.id, 'challenges'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/crews', selectedCrew?.id, 'activities'] });
       setCreateChallengeOpen(false);
       challengeForm.reset();
       toast({ title: "Challenge created!", description: "Crew challenge has been created." });
@@ -291,6 +313,30 @@ export default function Crews() {
                     {member.role === 'admin' && <Badge variant="secondary">Admin</Badge>}
                   </div>
                 ))}
+              </div>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-3 flex items-center gap-2">
+                <Activity className="h-4 w-4" />
+                Recent Activity
+              </h3>
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {crewActivities && crewActivities.length > 0 ? (
+                  crewActivities.map((activity: any) => (
+                    <div key={activity.id} className="flex items-start gap-3 p-2 rounded-lg border text-sm" data-testid={`activity-${activity.id}`}>
+                      <Activity className="h-4 w-4 text-muted-foreground mt-0.5" />
+                      <div className="flex-1">
+                        <p className="text-sm">{getActivityMessage(activity)}</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}
+                        </p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center py-4">No activity yet</p>
+                )}
               </div>
             </div>
 

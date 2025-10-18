@@ -6,7 +6,7 @@ import {
   notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
   userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems, drugLibrary, skinConditions,
   wellnessTips, wellnessTipLikes,
-  crews, crewMembers, crewChallenges, accountabilityPairs, personalExperiments, experimentLogs,
+  crews, crewMembers, crewChallenges, crewActivities, accountabilityPairs, personalExperiments, experimentLogs,
   recipes, recipeIngredients, recipeInstructions, runningCircuits, runningCircuitLogs, trails, savedTrails,
   financialTransactions, exerciseCompletions, exercisePerformance, workoutSessions,
   nonNegotiables, nonNegotiableCompletions,
@@ -44,7 +44,8 @@ import {
   type SkinCondition, type InsertSkinCondition,
   type WellnessTip, type InsertWellnessTip, type WellnessTipLike,
   type Crew, type InsertCrew, type CrewMember, type InsertCrewMember,
-  type CrewChallenge, type InsertCrewChallenge, type AccountabilityPair, type InsertAccountabilityPair,
+  type CrewChallenge, type InsertCrewChallenge, type CrewActivity, type InsertCrewActivity,
+  type AccountabilityPair, type InsertAccountabilityPair,
   type PersonalExperiment, type InsertPersonalExperiment, type ExperimentLog, type InsertExperimentLog,
   type Recipe, type InsertRecipe, type RecipeIngredient, type InsertRecipeIngredient,
   type RecipeInstruction, type InsertRecipeInstruction,
@@ -306,6 +307,10 @@ export interface IStorage {
   createCrewChallenge(data: any): Promise<any>;
   getCrewChallenges(crewId: string): Promise<any[]>;
   updateCrewChallengeProgress(challengeId: string, progress: any): Promise<any>;
+  
+  // Crew Activities
+  createCrewActivity(data: InsertCrewActivity): Promise<CrewActivity>;
+  getCrewActivities(crewId: string, limit?: number): Promise<any[]>;
 
   // Personal Experiments (N-of-1)
   getExperiments(userId: string): Promise<PersonalExperiment[]>;
@@ -1964,6 +1969,30 @@ export class DatabaseStorage implements IStorage {
       .where(eq(crewChallenges.id, challengeId))
       .returning();
     return updated;
+  }
+  
+  // Crew Activities
+  async createCrewActivity(data: InsertCrewActivity): Promise<CrewActivity> {
+    const [activity] = await db.insert(crewActivities).values(data).returning();
+    return activity;
+  }
+  
+  async getCrewActivities(crewId: string, limit = 50): Promise<any[]> {
+    const activities = await db
+      .select({
+        id: crewActivities.id,
+        activityType: crewActivities.activityType,
+        activityData: crewActivities.activityData,
+        createdAt: crewActivities.createdAt,
+        username: users.username,
+        userId: users.id,
+      })
+      .from(crewActivities)
+      .leftJoin(users, eq(crewActivities.userId, users.id))
+      .where(eq(crewActivities.crewId, crewId))
+      .orderBy(desc(crewActivities.createdAt))
+      .limit(limit);
+    return activities;
   }
 
   // Personal Experiments (N-of-1)

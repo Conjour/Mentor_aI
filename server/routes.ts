@@ -5179,6 +5179,14 @@ Provide helpful, specific advice based on the user's profile and current food in
     try {
       const userId = req.userId!;
       const member = await storage.joinCrew(req.params.crewId, userId);
+      
+      await storage.createCrewActivity({
+        crewId: req.params.crewId,
+        userId,
+        activityType: 'member_joined',
+        activityData: {}
+      });
+      
       res.json(member);
     } catch (error) {
       console.error("Join crew error:", error);
@@ -5189,6 +5197,14 @@ Provide helpful, specific advice based on the user's profile and current food in
   app.delete("/api/crews/:crewId/leave", requireAuth, async (req: AuthRequest, res) => {
     try {
       const userId = req.userId!;
+      
+      await storage.createCrewActivity({
+        crewId: req.params.crewId,
+        userId,
+        activityType: 'member_left',
+        activityData: {}
+      });
+      
       await storage.leaveCrew(req.params.crewId, userId);
       res.json({ success: true });
     } catch (error) {
@@ -5219,6 +5235,7 @@ Provide helpful, specific advice based on the user's profile and current food in
 
   app.post("/api/crews/:crewId/challenges", requireAuth, async (req: AuthRequest, res) => {
     try {
+      const userId = req.userId!;
       const { title, description, goal, startDate, endDate } = req.body;
       const challenge = await storage.createCrewChallenge({
         crewId: req.params.crewId,
@@ -5228,10 +5245,29 @@ Provide helpful, specific advice based on the user's profile and current food in
         startDate,
         endDate
       });
+      
+      await storage.createCrewActivity({
+        crewId: req.params.crewId,
+        userId,
+        activityType: 'challenge_created',
+        activityData: { challengeTitle: title, challengeId: challenge.id }
+      });
+      
       res.json(challenge);
     } catch (error) {
       console.error("Create crew challenge error:", error);
       res.status(500).json({ error: "Failed to create crew challenge" });
+    }
+  });
+  
+  app.get("/api/crews/:crewId/activities", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+      const activities = await storage.getCrewActivities(req.params.crewId, limit);
+      res.json(activities);
+    } catch (error) {
+      console.error("Get crew activities error:", error);
+      res.status(500).json({ error: "Failed to fetch crew activities" });
     }
   });
 

@@ -245,6 +245,15 @@ export const crewChallenges = pgTable("crew_challenges", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const crewActivities = pgTable("crew_activities", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  crewId: varchar("crew_id").notNull().references(() => crews.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  activityType: text("activity_type").notNull(),
+  activityData: jsonb("activity_data"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const accountabilityPairs = pgTable("accountability_pairs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   user1Id: varchar("user1_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -751,6 +760,11 @@ export const insertCrewChallengeSchema = createInsertSchema(crewChallenges).omit
   createdAt: true,
 });
 
+export const insertCrewActivitySchema = createInsertSchema(crewActivities).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertAccountabilityPairSchema = createInsertSchema(accountabilityPairs).omit({
   id: true,
   createdAt: true,
@@ -1151,6 +1165,9 @@ export type CrewMember = typeof crewMembers.$inferSelect;
 
 export type InsertCrewChallenge = z.infer<typeof insertCrewChallengeSchema>;
 export type CrewChallenge = typeof crewChallenges.$inferSelect;
+
+export type InsertCrewActivity = z.infer<typeof insertCrewActivitySchema>;
+export type CrewActivity = typeof crewActivities.$inferSelect;
 
 export type InsertAccountabilityPair = z.infer<typeof insertAccountabilityPairSchema>;
 export type AccountabilityPair = typeof accountabilityPairs.$inferSelect;
