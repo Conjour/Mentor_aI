@@ -1496,12 +1496,27 @@ export const therapySessions = pgTable("therapy_sessions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Biohacking: Custom Biomarker Types
+export const biomarkerTypes = pgTable("biomarker_types", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(), // e.g., "Vitamin D", "Blood Pressure Systolic"
+  unit: text("unit").notNull(), // e.g., "ng/mL", "mmHg"
+  category: text("category"), // e.g., "Vitamins", "Hormones", "Vital Signs"
+  minGoal: real("min_goal"), // minimum healthy range
+  maxGoal: real("max_goal"), // maximum healthy range
+  targetGoal: real("target_goal"), // optimal target
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Biohacking: Biomarker Tracking
 export const biomarkers = pgTable("biomarkers", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   type: text("type").notNull(), // glucose, ketones, hrv, rhr, testosterone, cortisol, custom
-  customName: text("custom_name"), // for custom biomarkers
+  customName: text("custom_name"), // for custom biomarkers (deprecated - use biomarkerTypeId)
+  biomarkerTypeId: varchar("biomarker_type_id").references(() => biomarkerTypes.id, { onDelete: "set null" }), // reference to custom type
   value: real("value").notNull(),
   unit: text("unit").notNull(), // mg/dL, mmol/L, bpm, ng/dL, etc.
   date: date("date").notNull(),
@@ -1578,10 +1593,18 @@ export const insertTherapySessionSchema = createInsertSchema(therapySessions).om
   createdAt: true,
 });
 
+export const insertBiomarkerTypeSchema = createInsertSchema(biomarkerTypes).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertBiomarkerSchema = createInsertSchema(biomarkers).omit({
   id: true,
   createdAt: true,
 });
+
+export type InsertBiomarkerType = z.infer<typeof insertBiomarkerTypeSchema>;
+export type BiomarkerType = typeof biomarkerTypes.$inferSelect;
 
 export type InsertFastingSession = z.infer<typeof insertFastingSessionSchema>;
 export type FastingSession = typeof fastingSessions.$inferSelect;

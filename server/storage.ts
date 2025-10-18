@@ -60,8 +60,9 @@ import {
   type WhoopBodyMeasurement, type InsertWhoopBodyMeasurement,
   type FastingSession, type InsertFastingSession,
   type TherapySession, type InsertTherapySession,
+  type BiomarkerType, type InsertBiomarkerType,
   type Biomarker, type InsertBiomarker,
-  fastingSessions, therapySessions, biomarkers
+  fastingSessions, therapySessions, biomarkerTypes, biomarkers
 } from "@shared/schema";
 import { eq, and, desc, sql, gte, lte, or, ilike } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -431,6 +432,13 @@ export interface IStorage {
   updateTherapySession(id: string, userId: string, data: any): Promise<any>;
   deleteTherapySession(id: string, userId: string): Promise<void>;
 
+  // Biohacking: Custom Biomarker Types
+  getCustomBiomarkerTypes(userId: string): Promise<any[]>;
+  getCustomBiomarkerType(id: string, userId: string): Promise<any | undefined>;
+  createCustomBiomarkerType(type: any): Promise<any>;
+  updateCustomBiomarkerType(id: string, userId: string, data: any): Promise<any>;
+  deleteCustomBiomarkerType(id: string, userId: string): Promise<void>;
+  
   // Biohacking: Biomarker Tracking
   getBiomarkers(userId: string, type?: string, startDate?: string, endDate?: string): Promise<any[]>;
   getBiomarkerTypes(userId: string): Promise<string[]>;
@@ -2764,6 +2772,47 @@ export class DatabaseStorage implements IStorage {
       .where(and(
         eq(therapySessions.id, id),
         eq(therapySessions.userId, userId)
+      ));
+  }
+
+  // Biohacking: Custom Biomarker Types
+  async getCustomBiomarkerTypes(userId: string): Promise<BiomarkerType[]> {
+    return db.select().from(biomarkerTypes)
+      .where(eq(biomarkerTypes.userId, userId))
+      .orderBy(biomarkerTypes.category, biomarkerTypes.name);
+  }
+
+  async getCustomBiomarkerType(id: string, userId: string): Promise<BiomarkerType | undefined> {
+    const [result] = await db.select().from(biomarkerTypes)
+      .where(and(
+        eq(biomarkerTypes.id, id),
+        eq(biomarkerTypes.userId, userId)
+      ))
+      .limit(1);
+    return result;
+  }
+
+  async createCustomBiomarkerType(type: InsertBiomarkerType): Promise<BiomarkerType> {
+    const [created] = await db.insert(biomarkerTypes).values(type).returning();
+    return created;
+  }
+
+  async updateCustomBiomarkerType(id: string, userId: string, data: Partial<InsertBiomarkerType>): Promise<BiomarkerType> {
+    const [updated] = await db.update(biomarkerTypes)
+      .set(data)
+      .where(and(
+        eq(biomarkerTypes.id, id),
+        eq(biomarkerTypes.userId, userId)
+      ))
+      .returning();
+    return updated;
+  }
+
+  async deleteCustomBiomarkerType(id: string, userId: string): Promise<void> {
+    await db.delete(biomarkerTypes)
+      .where(and(
+        eq(biomarkerTypes.id, id),
+        eq(biomarkerTypes.userId, userId)
       ));
   }
 

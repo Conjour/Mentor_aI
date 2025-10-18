@@ -7191,6 +7191,55 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  // Biohacking: Custom Biomarker Types Routes
+  app.get('/api/users/:userId/custom-biomarker-types', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const types = await storage.getCustomBiomarkerTypes(userId);
+      res.json(types);
+    } catch (error) {
+      console.error("Get custom biomarker types error:", error);
+      res.status(500).json({ error: "Failed to fetch custom biomarker types" });
+    }
+  });
+
+  app.post('/api/users/:userId/custom-biomarker-types', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { insertBiomarkerTypeSchema } = await import('@shared/schema');
+      const validatedData = insertBiomarkerTypeSchema.parse({ ...req.body, userId });
+      const type = await storage.createCustomBiomarkerType(validatedData);
+      res.json(type);
+    } catch (error) {
+      console.error("Create custom biomarker type error:", error);
+      res.status(500).json({ error: "Failed to create custom biomarker type" });
+    }
+  });
+
+  app.put('/api/users/:userId/custom-biomarker-types/:id', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId, id } = req.params;
+      const { insertBiomarkerTypeSchema } = await import('@shared/schema');
+      const validatedData = insertBiomarkerTypeSchema.partial().parse(req.body);
+      const type = await storage.updateCustomBiomarkerType(id, userId, validatedData);
+      res.json(type);
+    } catch (error) {
+      console.error("Update custom biomarker type error:", error);
+      res.status(500).json({ error: "Failed to update custom biomarker type" });
+    }
+  });
+
+  app.delete('/api/users/:userId/custom-biomarker-types/:id', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId, id } = req.params;
+      await storage.deleteCustomBiomarkerType(id, userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete custom biomarker type error:", error);
+      res.status(500).json({ error: "Failed to delete custom biomarker type" });
+    }
+  });
+
   // Biohacking: Biomarker Tracking Routes
   app.get('/api/users/:userId/biomarkers', requireAuth, validateUserAccess, async (req, res) => {
     try {
