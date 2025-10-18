@@ -1441,6 +1441,54 @@ export const notificationPreferences = pgTable("notification_preferences", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Biohacking: Fasting Tracker
+export const fastingSessions = pgTable("fasting_sessions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  protocol: text("protocol").notNull(), // 16:8, 18:6, 20:4, OMAD, 24h, 48h, custom
+  startTime: timestamp("start_time").notNull(),
+  endTime: timestamp("end_time"),
+  targetDuration: integer("target_duration").notNull(), // in hours
+  actualDuration: integer("actual_duration"), // in hours
+  status: text("status").notNull().default('active'), // active, completed, broken
+  breakReason: text("break_reason"),
+  mood: text("mood"), // energized, focused, hungry, weak, etc.
+  energy: integer("energy"), // 1-10 scale
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Biohacking: Cold/Heat Therapy
+export const therapySessions = pgTable("therapy_sessions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  type: text("type").notNull(), // ice_bath, cold_shower, sauna, hot_tub, contrast
+  temperature: real("temperature"), // in Celsius
+  duration: integer("duration").notNull(), // in minutes
+  date: date("date").notNull(),
+  sessionTime: text("session_time"), // HH:MM format
+  intensity: text("intensity"), // light, moderate, intense
+  mood: text("mood"), // invigorated, relaxed, painful, energized
+  recoveryImpact: integer("recovery_impact"), // 1-10 scale
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Biohacking: Biomarker Tracking
+export const biomarkers = pgTable("biomarkers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  type: text("type").notNull(), // glucose, ketones, hrv, rhr, testosterone, cortisol, custom
+  customName: text("custom_name"), // for custom biomarkers
+  value: real("value").notNull(),
+  unit: text("unit").notNull(), // mg/dL, mmol/L, bpm, ng/dL, etc.
+  date: date("date").notNull(),
+  measurementTime: text("measurement_time"), // HH:MM format
+  context: text("context"), // fasted, post-meal, morning, evening, pre-workout, post-workout
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertStravaTokenSchema = createInsertSchema(stravaTokens).omit({
   id: true,
   createdAt: true,
@@ -1497,3 +1545,27 @@ export type TerraData = typeof terraData.$inferSelect;
 
 export type InsertNotificationPreferences = z.infer<typeof insertNotificationPreferencesSchema>;
 export type NotificationPreferences = typeof notificationPreferences.$inferSelect;
+
+export const insertFastingSessionSchema = createInsertSchema(fastingSessions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTherapySessionSchema = createInsertSchema(therapySessions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertBiomarkerSchema = createInsertSchema(biomarkers).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertFastingSession = z.infer<typeof insertFastingSessionSchema>;
+export type FastingSession = typeof fastingSessions.$inferSelect;
+
+export type InsertTherapySession = z.infer<typeof insertTherapySessionSchema>;
+export type TherapySession = typeof therapySessions.$inferSelect;
+
+export type InsertBiomarker = z.infer<typeof insertBiomarkerSchema>;
+export type Biomarker = typeof biomarkers.$inferSelect;
