@@ -14,7 +14,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 // Vite only exposes variables that START with VITE_
 // In testing mode, we expect VITE_STRIPE_PUBLIC_KEY to contain the test key
 const stripePublicKey = import.meta.env.VITE_STRIPE_PUBLIC_KEY || '';
-const stripePromise = stripePublicKey ? loadStripe(stripePublicKey) : null;
+console.log('Stripe Public Key configured:', stripePublicKey ? 'Yes (key present)' : 'No (missing)');
+
+// Load Stripe with error handling
+const stripePromise = stripePublicKey ? loadStripe(stripePublicKey).catch(err => {
+  console.error('Failed to load Stripe.js:', err);
+  return null;
+}) : Promise.resolve(null);
 
 interface SubscriptionStatus {
   subscribed: boolean;
@@ -114,6 +120,10 @@ export default function Subscription() {
 
   const subscribeMutation = useMutation({
     mutationFn: async () => {
+      // Check if Stripe is available
+      if (!stripePublicKey) {
+        throw new Error("Stripe is not configured. Subscription payments are temporarily unavailable.");
+      }
       const response = await apiRequest("POST", "/api/subscribe", {});
       return await response.json();
     },
@@ -131,8 +141,8 @@ export default function Subscription() {
     },
     onError: (error: any) => {
       toast({
-        title: "Subscription failed",
-        description: error.message || "Failed to create subscription",
+        title: "Subscription temporarily unavailable",
+        description: error.message || "Failed to create subscription. Please try again later.",
         variant: "destructive",
       });
     },
@@ -263,6 +273,15 @@ export default function Subscription() {
           Unlock your full potential with MentoraI Premium
         </p>
       </div>
+
+      {!stripePublicKey && (
+        <Alert data-testid="alert-stripe-config">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            <strong>Note:</strong> Payment processing is currently being configured. The subscription system is ready, but online payments are temporarily unavailable. Please check back soon or contact support for alternative payment methods.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {isSubscribed && (
         <Alert data-testid="alert-active-subscription">
