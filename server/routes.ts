@@ -7101,7 +7101,15 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     try {
       const { userId } = req.params;
       const { insertFastingSessionSchema } = await import('@shared/schema');
-      const validatedData = insertFastingSessionSchema.parse({ ...req.body, userId });
+      
+      // Convert startTime string to Date if needed
+      const dataToValidate = { 
+        ...req.body, 
+        userId,
+        startTime: req.body.startTime ? new Date(req.body.startTime) : new Date()
+      };
+      
+      const validatedData = insertFastingSessionSchema.parse(dataToValidate);
       const session = await storage.createFastingSession(validatedData);
       res.json(session);
     } catch (error) {
@@ -7309,6 +7317,28 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     } catch (error) {
       console.error("Delete biomarker error:", error);
       res.status(500).json({ error: "Failed to delete biomarker" });
+    }
+  });
+
+  // Seed data endpoint (development only)
+  app.post("/api/seed-data", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const { seedAllData } = await import("./seed-data");
+      const result = await seedAllData(req.user.id);
+      
+      res.json({ 
+        success: true,
+        message: "Data seeded successfully",
+        trails: result.trails.length,
+        recipes: result.recipes.length
+      });
+    } catch (error: any) {
+      console.error("Seed error:", error);
+      res.status(500).json({ error: error.message || "Failed to seed data" });
     }
   });
 
