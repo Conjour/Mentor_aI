@@ -14,6 +14,7 @@ import { SpeakButton } from "@/components/SpeakButton";
 import { PerformanceLogDialog } from "@/components/PerformanceLogDialog";
 import { PerformanceHistoryDialog } from "@/components/PerformanceHistoryDialog";
 import { WorkoutSession } from "@/components/WorkoutSession";
+import { CalendarDropZone } from "@/components/CalendarDropZone";
 import {
   Dialog,
   DialogContent,
@@ -88,6 +89,8 @@ export default function WorkoutPlans() {
   const [performanceHistoryOpen, setPerformanceHistoryOpen] = useState(false);
   const [selectedExerciseForHistory, setSelectedExerciseForHistory] = useState<{ name: string; reps?: number } | null>(null);
   const [workoutSessionOpen, setWorkoutSessionOpen] = useState(false);
+  const [calendarDropZoneOpen, setCalendarDropZoneOpen] = useState(false);
+  const [draggedWorkout, setDraggedWorkout] = useState<{ id: string; title: string } | null>(null);
   const currentDate = new Date().toISOString().split('T')[0];
 
   // Fetch user preferences to get language setting
@@ -522,6 +525,66 @@ export default function WorkoutPlans() {
       });
     },
   });
+
+  // Schedule single workout to specific date (for drag and drop)
+  const scheduleSingleWorkoutMutation = useMutation({
+    mutationFn: async ({ workoutPlanId, date }: { workoutPlanId: string; date: string }) => {
+      return await apiRequest('POST', `/api/users/${user?.id}/calendar-events`, {
+        title: draggedWorkout?.title || 'Workout',
+        date,
+        eventType: 'workout',
+        workoutPlanId,
+        color: '#3B82F6'
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ 
+        predicate: (query) => 
+          query.queryKey[0] === '/api/users' && 
+          query.queryKey[1] === user?.id && 
+          query.queryKey[2] === 'calendar-events'
+      });
+      toast({ 
+        title: "Scheduled", 
+        description: `${draggedWorkout?.title || 'Workout'} added to your calendar` 
+      });
+      setCalendarDropZoneOpen(false);
+      setDraggedWorkout(null);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to schedule workout",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Drag handlers
+  const handleDragStart = (workoutId: string, workoutTitle: string, e: React.DragEvent) => {
+    e.stopPropagation();
+    setDraggedWorkout({ id: workoutId, title: workoutTitle });
+    e.dataTransfer.effectAllowed = 'copy';
+    e.dataTransfer.setData('text/html', e.currentTarget.innerHTML);
+    
+    // Open calendar drop zone after a short delay
+    setTimeout(() => {
+      setCalendarDropZoneOpen(true);
+    }, 100);
+  };
+
+  const handleDragEnd = () => {
+    // Keep calendar open until user drops or closes
+  };
+
+  const handleCalendarDrop = (date: string) => {
+    if (draggedWorkout) {
+      scheduleSingleWorkoutMutation.mutate({
+        workoutPlanId: draggedWorkout.id,
+        date
+      });
+    }
+  };
 
   // Check if an exercise is completed
   const isExerciseCompleted = (exerciseName: string) => {
@@ -1148,8 +1211,11 @@ export default function WorkoutPlans() {
                     <TabsTrigger 
                       key={plan.id} 
                       value={plan.id} 
-                      className="flex-1 min-w-[120px]"
+                      className="flex-1 min-w-[120px] cursor-grab active:cursor-grabbing"
                       data-testid={`tab-day-${dayNumber || plan.id}`}
+                      draggable
+                      onDragStart={(e) => handleDragStart(plan.id, title, e)}
+                      onDragEnd={handleDragEnd}
                     >
                       {dayNumber ? `Day ${dayNumber}` : dayTitle}
                       {dayTitle && dayNumber && (
@@ -1570,6 +1636,17 @@ export default function WorkoutPlans() {
           onClose={() => setWorkoutSessionOpen(false)}
         />
       )}
+
+      {/* Calendar Drop Zone */}
+      <CalendarDropZone
+        open={calendarDropZoneOpen}
+        onClose={() => {
+          setCalendarDropZoneOpen(false);
+          setDraggedWorkout(null);
+        }}
+        onDrop={handleCalendarDrop}
+        workoutTitle={draggedWorkout?.title || 'Workout'}
+      />
     </div>
   );
 }
