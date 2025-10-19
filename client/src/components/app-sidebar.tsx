@@ -20,64 +20,73 @@ import { useRecentTools } from "@/hooks/useRecentTools";
 
 const mainItems = [
   { title: "Dashboard", url: "/", icon: Home },
+  { title: "Challenges", url: "/challenges", icon: Zap },
+];
+
+const healthTools = [
+  { title: "Track", url: "/track", icon: Activity },
+  { title: "Women's Health", url: "/cycle-tracking", icon: Heart },
+  { title: "WHOOP Integration", url: "/whoop", icon: Watch },
+  { title: "WHOOP Live Data", url: "/whoop-live", icon: Radio },
+  { title: "Strava Integration", url: "/strava", icon: Bike },
+  { title: "Training Load Analysis", url: "/training-load", icon: BarChart3 },
+  { title: "Cardiovascular Health", url: "/cardiovascular-health", icon: Heart },
+  { title: "Respiratory Health", url: "/respiratory-health", icon: Wind },
+  { title: "Sleep Science", url: "/sleep-science", icon: Moon },
+  { title: "Hydration Science", url: "/hydration-science", icon: Droplet },
+  { title: "Recovery Science", url: "/recovery-science", icon: Heart },
+  { title: "Injury Prevention", url: "/injury-prevention", icon: ShieldAlert },
+  { title: "Hormone Optimization", url: "/hormone-optimization", icon: Zap },
+  { title: "Drug Library", url: "/drug-library", icon: Pill },
+  { title: "Skin Conditions", url: "/skin-conditions", icon: Sparkles },
+  { title: "Steroids & PEDs Info", url: "/steroids-info", icon: AlertTriangle },
+];
+
+const mentalTools = [
+  { title: "Mood Tracker", url: "/mood-tracker", icon: SmilePlus },
+  { title: "Mood Insights", url: "/mood-insights", icon: SmilePlus },
+  { title: "Mental Performance", url: "/mental-performance", icon: Brain },
+  { title: "Weekly Reflection", url: "/reflection", icon: Calendar },
+  { title: "Wellness Tips", url: "/tips", icon: Lightbulb },
+];
+
+const nutritionTools = [
   { title: "Nutrition", url: "/nutrition", icon: UtensilsCrossed },
   { title: "Nutrition Tracker", url: "/nutrition-tracker", icon: ScanBarcode },
   { title: "AI Nutritionist", url: "/nutritionist", icon: MessageSquare },
+  { title: "Nutrition Fundamentals", url: "/nutrition-fundamentals", icon: UtensilsCrossed },
+  { title: "Supplementation Guide", url: "/supplementation-guide", icon: Pill },
+  { title: "Pantry & Fridge", url: "/pantry-fridge", icon: ChefHat },
+  { title: "Recipe Library", url: "/recipe-library", icon: Book },
+  { title: "Recipe Builder", url: "/recipe-builder", icon: ChefHat },
+];
+
+const fitnessTools = [
   { title: "Workout Plans", url: "/workout", icon: Dumbbell },
-  { title: "Women's Health", url: "/cycle-tracking", icon: Heart },
-  { title: "Track", url: "/track", icon: Activity },
-  { title: "Challenges", url: "/challenges", icon: Zap },
+  { title: "Exercise Library", url: "/exercise-library", icon: Dumbbell },
+  { title: "Training Principles", url: "/training-principles", icon: TrendingUp },
+  { title: "Mobility & Flexibility", url: "/mobility-flexibility", icon: Move },
+  { title: "Running Circuits", url: "/running-circuits", icon: Activity },
+  { title: "Trail Discovery", url: "/trails", icon: Mountain },
 ];
 
 const planningTools = [
   { title: "Daily Planner", url: "/planner", icon: ListTodo },
   { title: "Monthly Calendar", url: "/calendar", icon: CalendarDays },
-  { title: "Weekly Reflection", url: "/reflection", icon: Calendar },
   { title: "Smart Reminders", url: "/reminders", icon: Bell },
-];
-
-const preparationTools = [
-  { title: "Pantry & Fridge", url: "/pantry-fridge", icon: ChefHat },
   { title: "Notes", url: "/notes", icon: StickyNote },
-  { title: "Wellness Tips", url: "/tips", icon: Lightbulb },
-  { title: "Drug Library", url: "/drug-library", icon: Pill },
-  { title: "Skin Conditions", url: "/skin-conditions", icon: Sparkles },
-  { title: "Respiratory Health", url: "/respiratory-health", icon: Wind },
-  { title: "Sleep Science", url: "/sleep-science", icon: Moon },
-  { title: "Hydration Science", url: "/hydration-science", icon: Droplet },
-  { title: "Nutrition Fundamentals", url: "/nutrition-fundamentals", icon: UtensilsCrossed },
-  { title: "Supplementation Guide", url: "/supplementation-guide", icon: Pill },
-  { title: "Recovery Science", url: "/recovery-science", icon: Heart },
-  { title: "Training Principles", url: "/training-principles", icon: TrendingUp },
-  { title: "Injury Prevention", url: "/injury-prevention", icon: ShieldAlert },
-  { title: "Cardiovascular Health", url: "/cardiovascular-health", icon: Heart },
-  { title: "Mobility & Flexibility", url: "/mobility-flexibility", icon: Move },
-  { title: "Mental Performance", url: "/mental-performance", icon: Brain },
-  { title: "Hormone Optimization", url: "/hormone-optimization", icon: Zap },
-  { title: "Steroids & PEDs Info", url: "/steroids-info", icon: AlertTriangle },
 ];
 
-const executionTools = [
+const trackingTools = [
   { title: "Habit Tracker", url: "/habits", icon: Repeat },
   { title: "Step Counter", url: "/steps", icon: Footprints },
-  { title: "Mood Tracker", url: "/mood-tracker", icon: SmilePlus },
-  { title: "Mood Insights", url: "/mood-insights", icon: SmilePlus },
   { title: "N-of-1 Experiments", url: "/experiments", icon: Beaker },
-  { title: "Crypto Markets", url: "/markets", icon: TrendingUp },
-  { title: "WHOOP Integration", url: "/whoop", icon: Watch },
-  { title: "WHOOP Live Data", url: "/whoop-live", icon: Radio },
-  { title: "Strava Integration", url: "/strava", icon: Bike },
-  { title: "Training Load Analysis", url: "/training-load", icon: BarChart3 },
-  { title: "Exercise Library", url: "/exercise-library", icon: Dumbbell },
 ];
 
 const activitiesTools = [
-  { title: "Recipe Library", url: "/recipe-library", icon: Book },
-  { title: "Recipe Builder", url: "/recipe-builder", icon: ChefHat },
-  { title: "Running Circuits", url: "/running-circuits", icon: Activity },
-  { title: "Trail Discovery", url: "/trails", icon: Mountain },
   { title: "Financial Journal", url: "/financial-journal", icon: Wallet },
   { title: "End of Life Credits", url: "/lifetime-credits", icon: Trophy },
+  { title: "Crypto Markets", url: "/markets", icon: TrendingUp },
 ];
 
 const socialTools = [
@@ -187,6 +196,94 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Health</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {healthTools.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild isActive={location === item.url}>
+                    <Link 
+                      href={item.url}
+                      onClick={() => handleToolClick(item.title, item.url, 'tools')}
+                      data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Mental</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {mentalTools.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild isActive={location === item.url}>
+                    <Link 
+                      href={item.url}
+                      onClick={() => handleToolClick(item.title, item.url, 'tools')}
+                      data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Nutrition</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {nutritionTools.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild isActive={location === item.url}>
+                    <Link 
+                      href={item.url}
+                      onClick={() => handleToolClick(item.title, item.url, 'tools')}
+                      data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Fitness</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {fitnessTools.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild isActive={location === item.url}>
+                    <Link 
+                      href={item.url}
+                      onClick={() => handleToolClick(item.title, item.url, 'tools')}
+                      data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
         
         <SidebarGroup>
           <SidebarGroupLabel>Planning</SidebarGroupLabel>
@@ -211,32 +308,10 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel>Preparation</SidebarGroupLabel>
+          <SidebarGroupLabel>Tracking</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {preparationTools.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild isActive={location === item.url}>
-                    <Link 
-                      href={item.url}
-                      onClick={() => handleToolClick(item.title, item.url, 'tools')}
-                      data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
-                    >
-                      <item.icon />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel>Execution</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {executionTools.map((item) => (
+              {trackingTools.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={location === item.url}>
                     <Link 
