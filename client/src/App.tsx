@@ -46,6 +46,11 @@ import NutritionFundamentals from "@/pages/NutritionFundamentals";
 import SupplementationGuide from "@/pages/SupplementationGuide";
 import RecoveryScience from "@/pages/RecoveryScience";
 import TrainingPrinciples from "@/pages/TrainingPrinciples";
+import InjuryPrevention from "@/pages/InjuryPrevention";
+import CardiovascularHealth from "@/pages/CardiovascularHealth";
+import MobilityFlexibility from "@/pages/MobilityFlexibility";
+import MentalPerformance from "@/pages/MentalPerformance";
+import HormoneOptimization from "@/pages/HormoneOptimization";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import Leaderboards from "@/pages/Leaderboards";
@@ -212,6 +217,21 @@ function Router() {
       </Route>
       <Route path="/training-principles">
         <ProtectedRouteWrapper component={TrainingPrinciples} />
+      </Route>
+      <Route path="/injury-prevention">
+        <ProtectedRouteWrapper component={InjuryPrevention} />
+      </Route>
+      <Route path="/cardiovascular-health">
+        <ProtectedRouteWrapper component={CardiovascularHealth} />
+      </Route>
+      <Route path="/mobility-flexibility">
+        <ProtectedRouteWrapper component={MobilityFlexibility} />
+      </Route>
+      <Route path="/mental-performance">
+        <ProtectedRouteWrapper component={MentalPerformance} />
+      </Route>
+      <Route path="/hormone-optimization">
+        <ProtectedRouteWrapper component={HormoneOptimization} />
       </Route>
       <Route path="/leaderboards">
         <ProtectedRouteWrapper component={Leaderboards} />

@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode, Sparkles, Book, Flame, Snowflake, Droplet, Crown, Trophy, Wind, Moon } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode, Sparkles, Book, Flame, Snowflake, Droplet, Crown, Trophy, Wind, Moon, ShieldAlert, Brain, Move } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
@@ -49,6 +49,11 @@ const preparationTools = [
   { title: "Supplementation Guide", url: "/supplementation-guide", icon: Pill },
   { title: "Recovery Science", url: "/recovery-science", icon: Heart },
   { title: "Training Principles", url: "/training-principles", icon: TrendingUp },
+  { title: "Injury Prevention", url: "/injury-prevention", icon: ShieldAlert },
+  { title: "Cardiovascular Health", url: "/cardiovascular-health", icon: Heart },
+  { title: "Mobility & Flexibility", url: "/mobility-flexibility", icon: Move },
+  { title: "Mental Performance", url: "/mental-performance", icon: Brain },
+  { title: "Hormone Optimization", url: "/hormone-optimization", icon: Zap },
   { title: "Steroids & PEDs Info", url: "/steroids-info", icon: AlertTriangle },
 ];
 
