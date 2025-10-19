@@ -7,9 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { StickyNote, Plus, Trash2, Edit, Check, X } from "lucide-react";
+import { StickyNote, Plus, Trash2, Edit, Check, X, Trophy } from "lucide-react";
 import { VoiceInput } from "@/components/VoiceInput";
 import type { Note } from "@shared/schema";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 export default function Notes() {
   const { user } = useAuth();
@@ -20,6 +21,21 @@ export default function Notes() {
   const [newContent, setNewContent] = useState("");
   const [editTitle, setEditTitle] = useState("");
   const [editContent, setEditContent] = useState("");
+  const [showLifeStats, setShowLifeStats] = useState(false);
+  
+  // Life statistics optional fields
+  const [stepsCount, setStepsCount] = useState<string>("");
+  const [distanceKm, setDistanceKm] = useState<string>("");
+  const [beersCount, setBeersCount] = useState<string>("");
+  const [spiritsCount, setSpiritsCount] = useState<string>("");
+  const [cidersCount, setCidersCount] = useState<string>("");
+  const [wineGlasses, setWineGlasses] = useState<string>("");
+  const [alcoholSpent, setAlcoholSpent] = useState<string>("");
+  const [gamblingLoss, setGamblingLoss] = useState<string>("");
+  const [gamblingWin, setGamblingWin] = useState<string>("");
+  const [skillsLearned, setSkillsLearned] = useState<string>("");
+  const [weaknessesIdentified, setWeaknessesIdentified] = useState<string>("");
+  const [practiceAreas, setPracticeAreas] = useState<string>("");
 
   const { data: notes = [], isLoading } = useQuery<Note[]>({
     queryKey: [`/api/users/${user?.id}/notes`],
@@ -27,7 +43,7 @@ export default function Notes() {
   });
 
   const createNoteMutation = useMutation({
-    mutationFn: async (data: { title: string; content: string }) => {
+    mutationFn: async (data: any) => {
       return apiRequest('POST', `/api/users/${user?.id}/notes`, data);
     },
     onSuccess: () => {
@@ -35,6 +51,19 @@ export default function Notes() {
       setIsCreating(false);
       setNewTitle("");
       setNewContent("");
+      setShowLifeStats(false);
+      setStepsCount("");
+      setDistanceKm("");
+      setBeersCount("");
+      setSpiritsCount("");
+      setCidersCount("");
+      setWineGlasses("");
+      setAlcoholSpent("");
+      setGamblingLoss("");
+      setGamblingWin("");
+      setSkillsLearned("");
+      setWeaknessesIdentified("");
+      setPracticeAreas("");
       toast({
         title: "Note Created",
         description: "Your note has been saved successfully!",
@@ -92,7 +121,26 @@ export default function Notes() {
 
   const handleCreateNote = () => {
     if (newTitle.trim() && newContent.trim()) {
-      createNoteMutation.mutate({ title: newTitle, content: newContent });
+      const data: any = { 
+        title: newTitle, 
+        content: newContent,
+      };
+      
+      // Add optional life statistics if provided
+      if (stepsCount) data.stepsCount = parseInt(stepsCount);
+      if (distanceKm) data.distanceKm = parseFloat(distanceKm);
+      if (beersCount) data.beersCount = parseInt(beersCount);
+      if (spiritsCount) data.spiritsCount = parseInt(spiritsCount);
+      if (cidersCount) data.cidersCount = parseInt(cidersCount);
+      if (wineGlasses) data.wineGlasses = parseInt(wineGlasses);
+      if (alcoholSpent) data.alcoholSpent = Math.round(parseFloat(alcoholSpent) * 100); // Convert to cents
+      if (gamblingLoss) data.gamblingLoss = Math.round(parseFloat(gamblingLoss) * 100); // Convert to cents
+      if (gamblingWin) data.gamblingWin = Math.round(parseFloat(gamblingWin) * 100); // Convert to cents
+      if (skillsLearned) data.skillsLearned = skillsLearned.split(',').map(s => s.trim()).filter(Boolean);
+      if (weaknessesIdentified) data.weaknessesIdentified = weaknessesIdentified.split(',').map(s => s.trim()).filter(Boolean);
+      if (practiceAreas) data.practiceAreas = practiceAreas.split(',').map(s => s.trim()).filter(Boolean);
+      
+      createNoteMutation.mutate(data);
     }
   };
 
@@ -192,6 +240,137 @@ export default function Notes() {
                 />
               </div>
             </div>
+            
+            {/* Optional Life Statistics for End of Life Credits */}
+            <Collapsible open={showLifeStats} onOpenChange={setShowLifeStats}>
+              <CollapsibleTrigger asChild>
+                <Button variant="outline" className="w-full" type="button">
+                  <Trophy className="w-4 h-4 mr-2" />
+                  {showLifeStats ? "Hide" : "Add"} Life Statistics (Optional)
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="space-y-4 mt-4">
+                <p className="text-sm text-muted-foreground">
+                  Track your daily metrics to build your lifetime statistics dashboard
+                </p>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium mb-1 block">Steps</label>
+                    <Input
+                      type="number"
+                      placeholder="0"
+                      value={stepsCount}
+                      onChange={(e) => setStepsCount(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1 block">Distance (km)</label>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      placeholder="0.0"
+                      value={distanceKm}
+                      onChange={(e) => setDistanceKm(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1 block">Beers</label>
+                    <Input
+                      type="number"
+                      placeholder="0"
+                      value={beersCount}
+                      onChange={(e) => setBeersCount(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1 block">Spirits/Shots</label>
+                    <Input
+                      type="number"
+                      placeholder="0"
+                      value={spiritsCount}
+                      onChange={(e) => setSpiritsCount(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1 block">Ciders</label>
+                    <Input
+                      type="number"
+                      placeholder="0"
+                      value={cidersCount}
+                      onChange={(e) => setCidersCount(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1 block">Wine (glasses)</label>
+                    <Input
+                      type="number"
+                      placeholder="0"
+                      value={wineGlasses}
+                      onChange={(e) => setWineGlasses(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1 block">Alcohol Spent ($)</label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="0.00"
+                      value={alcoholSpent}
+                      onChange={(e) => setAlcoholSpent(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1 block">Gambling Loss ($)</label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="0.00"
+                      value={gamblingLoss}
+                      onChange={(e) => setGamblingLoss(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1 block">Gambling Win ($)</label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="0.00"
+                      value={gamblingWin}
+                      onChange={(e) => setGamblingWin(e.target.value)}
+                    />
+                  </div>
+                </div>
+                
+                <div>
+                  <label className="text-sm font-medium mb-1 block">Skills Learned (comma-separated)</label>
+                  <Input
+                    placeholder="e.g., Piano, Cooking, Spanish"
+                    value={skillsLearned}
+                    onChange={(e) => setSkillsLearned(e.target.value)}
+                  />
+                </div>
+                
+                <div>
+                  <label className="text-sm font-medium mb-1 block">Weaknesses Identified (comma-separated)</label>
+                  <Input
+                    placeholder="e.g., Public Speaking, Time Management"
+                    value={weaknessesIdentified}
+                    onChange={(e) => setWeaknessesIdentified(e.target.value)}
+                  />
+                </div>
+                
+                <div>
+                  <label className="text-sm font-medium mb-1 block">Practice Areas (comma-separated)</label>
+                  <Input
+                    placeholder="e.g., Meditation, Coding, Writing"
+                    value={practiceAreas}
+                    onChange={(e) => setPracticeAreas(e.target.value)}
+                  />
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
+            
             <div className="flex gap-2">
               <Button
                 onClick={handleCreateNote}

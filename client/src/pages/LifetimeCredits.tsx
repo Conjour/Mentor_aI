@@ -43,20 +43,18 @@ export default function LifetimeCredits() {
   const [aiRecommendations, setAiRecommendations] = useState<AIRecommendation[]>([]);
 
   const { data: stats, isLoading } = useQuery<LifetimeStatistics>({
-    queryKey: ['/api/users', user?.id, 'lifetime-statistics'],
+    queryKey: [`/api/users/${user?.id}/lifetime-statistics`],
     enabled: !!user?.id,
   });
 
   const generateRecommendationsMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest(`/api/users/${user?.id}/ai-weakness-recommendations`, {
-        method: "POST",
-        body: JSON.stringify({ weaknesses: stats?.allWeaknesses || [] }),
+      return apiRequest('POST', `/api/users/${user?.id}/ai-weakness-recommendations`, {
+        weaknesses: stats?.allWeaknesses || []
       });
-      return response.json();
     },
-    onSuccess: (data) => {
-      setAiRecommendations(data.recommendations);
+    onSuccess: (data: any) => {
+      setAiRecommendations(data.recommendations || []);
     },
   });
 
