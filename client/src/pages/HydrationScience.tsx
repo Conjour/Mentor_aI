@@ -64,13 +64,13 @@ const hydrationFactors: HydrationFactor[] = [
     id: 'exercise',
     name: 'Physical Activity & Exercise',
     description: 'Activity level dramatically increases fluid needs',
-    baselineAdjustment: 'Add 12-16 oz per 30 minutes of exercise',
+    baselineAdjustment: 'Add 350-500 ml per 30 minutes of exercise',
     examples: [
-      'Light activity (walking): +8-12 oz per hour',
-      'Moderate exercise (jogging, cycling): +16-24 oz per hour',
-      'Intense training (running, HIIT): +24-32 oz per hour',
-      'Endurance events (marathon): +32-48 oz per hour',
-      'Hot weather exercise: Additional +8-16 oz per hour',
+      'Light activity (walking): +250-350 ml per hour',
+      'Moderate exercise (jogging, cycling): +500-700 ml per hour',
+      'Intense training (running, HIIT): +700 ml-1L per hour',
+      'Endurance events (marathon): +1-1.5L per hour',
+      'Hot weather exercise: Additional +250-500 ml per hour',
       'Replace 150% of weight lost during exercise'
     ],
     category: 'activity',
@@ -80,14 +80,14 @@ const hydrationFactors: HydrationFactor[] = [
     id: 'climate',
     name: 'Climate & Temperature',
     description: 'Heat and humidity increase sweat loss',
-    baselineAdjustment: 'Add 16-32 oz in hot or humid conditions',
+    baselineAdjustment: 'Add 500 ml-1L in hot or humid conditions',
     examples: [
-      'Hot weather (85°F+): +24-48 oz daily',
-      'High humidity (70%+): +16-32 oz daily',
-      'Cold, dry air: +8-16 oz daily (often overlooked)',
-      'High altitude (8000+ ft): +32-48 oz daily',
+      'Hot weather (85°F+): +700-1500 ml daily',
+      'High humidity (70%+): +500 ml-1L daily',
+      'Cold, dry air: +250-500 ml daily (often overlooked)',
+      'High altitude (8000+ ft): +1-1.5L daily',
       'Air-conditioned environments: Baseline needs',
-      'Heated indoor spaces in winter: +8-16 oz daily'
+      'Heated indoor spaces in winter: +250-500 ml daily'
     ],
     category: 'environment',
     icon: Sun
@@ -98,10 +98,10 @@ const hydrationFactors: HydrationFactor[] = [
     description: 'Medical conditions affect hydration needs',
     baselineAdjustment: 'Varies by condition - consult healthcare provider',
     examples: [
-      'Fever: +16-24 oz per degree above 98.6°F',
-      'Diarrhea/vomiting: +8-16 oz per episode',
-      'Pregnancy: +24-32 oz daily',
-      'Breastfeeding: +24-32 oz daily',
+      'Fever: +500-700 ml per degree above 98.6°F',
+      'Diarrhea/vomiting: +250-500 ml per episode',
+      'Pregnancy: +700 ml-1L daily',
+      'Breastfeeding: +700 ml-1L daily',
       'Kidney stones history: Increase to produce 2.5L urine',
       'Diabetes (uncontrolled): May need significant increase',
       'Heart/kidney disease: May need restriction - consult doctor'
@@ -115,13 +115,13 @@ const hydrationFactors: HydrationFactor[] = [
     description: 'What you eat affects hydration',
     baselineAdjustment: 'Varies by dietary choices',
     examples: [
-      'High protein diet (2g/kg+): +16-32 oz daily',
-      'High sodium intake: +8-16 oz per 1000mg excess sodium',
-      'Caffeine (300mg+): Mild diuretic, +4-8 oz per cup',
-      'Alcohol: +8-12 oz per alcoholic drink',
-      'High fiber diet: +16-24 oz daily',
-      'Fruits/vegetables rich diet: Can reduce needs by 16-24 oz',
-      'Ketogenic diet: +24-32 oz daily (increased water loss)'
+      'High protein diet (2g/kg+): +500 ml-1L daily',
+      'High sodium intake: +250-500 ml per 1000mg excess sodium',
+      'Caffeine (300mg+): Mild diuretic, +120-250 ml per cup',
+      'Alcohol: +250-350 ml per alcoholic drink',
+      'High fiber diet: +500-700 ml daily',
+      'Fruits/vegetables rich diet: Can reduce needs by 500-700 ml',
+      'Ketogenic diet: +700 ml-1L daily (increased water loss)'
     ],
     category: 'diet',
     icon: Apple
@@ -276,7 +276,7 @@ const hydrationSigns: HydrationSign[] = [
       'Reduced urine output'
     ],
     urineColor: 'Dark yellow (like lemonade)',
-    actionRequired: 'Increase fluid intake immediately; drink 16-24 oz over next hour',
+    actionRequired: 'Increase fluid intake immediately; drink 500-700 ml over next hour',
     physicalSymptoms: [
       'Increased thirst',
       'Dry mouth and throat',
@@ -304,7 +304,7 @@ const hydrationSigns: HydrationSign[] = [
       'Slightly decreased urine frequency'
     ],
     urineColor: 'Pale yellow to yellow (like pale lemonade)',
-    actionRequired: 'Increase water intake; drink 8-16 oz',
+    actionRequired: 'Increase water intake; drink 250-500 ml',
     physicalSymptoms: [
       'Thirst',
       'Slightly dry mouth',
@@ -374,10 +374,10 @@ const hydrationSigns: HydrationSign[] = [
 const hydrationMyths: HydrationMyth[] = [
   {
     id: 'eight-glasses',
-    myth: 'Everyone needs exactly 8 glasses (64 oz) of water daily',
+    myth: 'Everyone needs exactly 8 glasses (2L) of water daily',
     truth: 'Hydration needs vary greatly by individual, activity, and environment',
-    explanation: 'The 8x8 rule is oversimplified. Actual needs range from 91-125 oz daily for adults, varying by body weight (0.5-1 oz per pound), activity level, climate, and diet. A 200-lb active person in hot weather may need 150+ oz, while a 120-lb sedentary person in cool climate may need 60 oz.',
-    evidence: 'National Academies recommends 125 oz for men, 91 oz for women from ALL sources (including food). About 20% comes from food.',
+    explanation: 'The 8x8 rule is oversimplified. Actual needs range from 2.7-3.7L daily for adults, varying by body weight (30-35 ml per kg), activity level, climate, and diet. A 90kg active person in hot weather may need 4.5L+, while a 55kg sedentary person in cool climate may need 1.8L.',
+    evidence: 'National Academies recommends 3.7L for men, 2.7L for women from ALL sources (including food). About 20% comes from food.',
     icon: Droplets
   },
   {
@@ -488,13 +488,13 @@ export default function HydrationScience() {
               <div className="flex items-start gap-2">
                 <CheckCircle className="h-4 w-4 text-blue-500 mt-0.5" />
                 <div>
-                  <strong>Simple Method:</strong> Body weight (lbs) × 0.5-1.0 oz = daily ounces
+                  <strong>Simple Method:</strong> Body weight (kg) × 30-35 ml = daily milliliters
                 </div>
               </div>
               <div className="flex items-start gap-2">
                 <CheckCircle className="h-4 w-4 text-blue-500 mt-0.5" />
                 <div>
-                  <strong>Example:</strong> 150 lb person = 75-150 oz daily (baseline)
+                  <strong>Example:</strong> 70 kg person = 2.1-2.5L daily (baseline)
                 </div>
               </div>
               <div className="flex items-start gap-2">
@@ -632,22 +632,6 @@ export default function HydrationScience() {
         </TabsContent>
 
         <TabsContent value="timing" className="space-y-4">
-          <Card className="p-4 bg-primary/5 border-primary">
-            <h3 className="font-semibold mb-3 text-primary flex items-center gap-2">
-              <Droplets className="h-5 w-5" />
-              Hydration Science Explained
-            </h3>
-            <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
-              <iframe
-                className="absolute top-0 left-0 w-full h-full rounded-md"
-                src="https://www.youtube.com/embed/9iMGFqMmUFs"
-                title="How to Stay Hydrated - Proper Hydration Techniques"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
-          </Card>
-
           <div className="grid grid-cols-1 gap-4">
             <Card className="p-6">
               <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
@@ -660,7 +644,7 @@ export default function HydrationScience() {
                   <ul className="space-y-1 text-sm">
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
-                      <span>Drink 16-24 oz water immediately (rehydrate from sleep)</span>
+                      <span>Drink 500-700 ml water immediately (rehydrate from sleep)</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
@@ -668,7 +652,7 @@ export default function HydrationScience() {
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
-                      <span>You lose 16-32 oz overnight through breathing and metabolism</span>
+                      <span>You lose 500 ml-1L overnight through breathing and metabolism</span>
                     </li>
                   </ul>
                 </div>
@@ -678,7 +662,7 @@ export default function HydrationScience() {
                   <ul className="space-y-1 text-sm">
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
-                      <span>Drink 32-48 oz spread throughout morning</span>
+                      <span>Drink 1-1.5L spread throughout morning</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
@@ -686,7 +670,7 @@ export default function HydrationScience() {
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
-                      <span>Coffee and tea count, but add extra 8 oz per caffeinated beverage</span>
+                      <span>Coffee and tea count, but add extra 250 ml per caffeinated beverage</span>
                     </li>
                   </ul>
                 </div>
@@ -696,11 +680,11 @@ export default function HydrationScience() {
                   <ul className="space-y-1 text-sm">
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
-                      <span>2-3 hours before: 16-20 oz</span>
+                      <span>2-3 hours before: 500-600 ml</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
-                      <span>15-30 min before: 8-12 oz</span>
+                      <span>15-30 min before: 250-350 ml</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
@@ -714,15 +698,15 @@ export default function HydrationScience() {
                   <ul className="space-y-1 text-sm">
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
-                      <span>Short workouts (30-60 min): 8-16 oz as needed</span>
+                      <span>Short workouts (30-60 min): 250-500 ml as needed</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
-                      <span>Long workouts (60-90+ min): 16-32 oz per hour with electrolytes</span>
+                      <span>Long workouts (60-90+ min): 500 ml-1L per hour with electrolytes</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
-                      <span>Hot weather: Add 8-16 oz per hour</span>
+                      <span>Hot weather: Add 250-500 ml per hour</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
@@ -736,11 +720,11 @@ export default function HydrationScience() {
                   <ul className="space-y-1 text-sm">
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
-                      <span>Weigh yourself before and after (1 lb lost = 16 oz water)</span>
+                      <span>Weigh yourself before and after (0.5 kg lost = 500 ml water)</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
-                      <span>Replace 150% of weight lost (lost 2 lbs = drink 48 oz)</span>
+                      <span>Replace 150% of weight lost (lost 1 kg = drink 1.5L)</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
@@ -758,7 +742,7 @@ export default function HydrationScience() {
                   <ul className="space-y-1 text-sm">
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
-                      <span>Continue steady intake: 32-48 oz</span>
+                      <span>Continue steady intake: 1-1.5L</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
@@ -766,7 +750,7 @@ export default function HydrationScience() {
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle className="h-4 w-4 text-green-500 mt-0.5" />
-                      <span>If thirsty at night, small sips only (4-8 oz max)</span>
+                      <span>If thirsty at night, small sips only (120-250 ml max)</span>
                     </li>
                   </ul>
                 </div>
