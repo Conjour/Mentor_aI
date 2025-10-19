@@ -189,11 +189,7 @@ type WhoopData = {
 };
 
 export default function Whoop() {
-  return (
-    <PremiumFeatureGate>
-      <WhoopContent />
-    </PremiumFeatureGate>
-  );
+  return <WhoopContent />;
 }
 
 function WhoopContent() {
