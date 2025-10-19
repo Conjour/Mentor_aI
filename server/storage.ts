@@ -196,6 +196,22 @@ export interface IStorage {
   createNote(note: InsertNote): Promise<Note>;
   updateNote(id: string, userId: string, data: Partial<InsertNote>): Promise<Note>;
   deleteNote(id: string, userId: string): Promise<void>;
+  getLifetimeStatistics(userId: string): Promise<{
+    totalSteps: number;
+    totalDistanceKm: number;
+    totalBeers: number;
+    totalSpirits: number;
+    totalCiders: number;
+    totalWineGlasses: number;
+    totalAlcoholSpent: number;
+    totalGamblingLoss: number;
+    totalGamblingWin: number;
+    netGambling: number;
+    allSkills: string[];
+    allWeaknesses: string[];
+    allPracticeAreas: string[];
+    journalEntryCount: number;
+  }>;
   
   // Habits
   getHabits(userId: string): Promise<Habit[]>;
@@ -1132,6 +1148,76 @@ export class DatabaseStorage implements IStorage {
   async deleteNote(id: string, userId: string): Promise<void> {
     await db.delete(notes)
       .where(and(eq(notes.id, id), eq(notes.userId, userId)));
+  }
+
+  async getLifetimeStatistics(userId: string): Promise<{
+    totalSteps: number;
+    totalDistanceKm: number;
+    totalBeers: number;
+    totalSpirits: number;
+    totalCiders: number;
+    totalWineGlasses: number;
+    totalAlcoholSpent: number;
+    totalGamblingLoss: number;
+    totalGamblingWin: number;
+    netGambling: number;
+    allSkills: string[];
+    allWeaknesses: string[];
+    allPracticeAreas: string[];
+    journalEntryCount: number;
+  }> {
+    const userNotes = await db.select().from(notes)
+      .where(eq(notes.userId, userId));
+
+    const stats = {
+      totalSteps: 0,
+      totalDistanceKm: 0,
+      totalBeers: 0,
+      totalSpirits: 0,
+      totalCiders: 0,
+      totalWineGlasses: 0,
+      totalAlcoholSpent: 0,
+      totalGamblingLoss: 0,
+      totalGamblingWin: 0,
+      netGambling: 0,
+      allSkills: [] as string[],
+      allWeaknesses: [] as string[],
+      allPracticeAreas: [] as string[],
+      journalEntryCount: userNotes.length,
+    };
+
+    const skillsSet = new Set<string>();
+    const weaknessesSet = new Set<string>();
+    const practiceAreasSet = new Set<string>();
+
+    for (const note of userNotes) {
+      stats.totalSteps += note.stepsCount || 0;
+      stats.totalDistanceKm += note.distanceKm || 0;
+      stats.totalBeers += note.beersCount || 0;
+      stats.totalSpirits += note.spiritsCount || 0;
+      stats.totalCiders += note.cidersCount || 0;
+      stats.totalWineGlasses += note.wineGlasses || 0;
+      stats.totalAlcoholSpent += note.alcoholSpent || 0;
+      stats.totalGamblingLoss += note.gamblingLoss || 0;
+      stats.totalGamblingWin += note.gamblingWin || 0;
+
+      if (note.skillsLearned) {
+        note.skillsLearned.forEach(skill => skillsSet.add(skill));
+      }
+      if (note.weaknessesIdentified) {
+        note.weaknessesIdentified.forEach(weakness => weaknessesSet.add(weakness));
+      }
+      if (note.practiceAreas) {
+        note.practiceAreas.forEach(area => practiceAreasSet.add(area));
+      }
+    }
+
+    stats.netGambling = stats.totalGamblingWin - stats.totalGamblingLoss;
+    stats.allSkills = Array.from(skillsSet);
+    stats.allWeaknesses = Array.from(weaknessesSet);
+    stats.allPracticeAreas = Array.from(practiceAreasSet);
+
+    return stats;
   }
 
   async getHabits(userId: string): Promise<Habit[]> {

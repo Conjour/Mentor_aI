@@ -491,6 +491,27 @@ export const notes = pgTable("notes", {
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
   content: text("content").notNull(),
+  
+  // Life Statistics Tracking (optional fields for "End of Life Credits")
+  stepsCount: integer("steps_count"), // Daily steps taken
+  distanceKm: real("distance_km"), // Distance traveled in kilometers
+  
+  // Alcohol Consumption
+  beersCount: integer("beers_count"), // Number of beers
+  spiritsCount: integer("spirits_count"), // Number of spirits/shots
+  cidersCount: integer("ciders_count"), // Number of ciders
+  wineGlasses: integer("wine_glasses"), // Number of wine glasses
+  alcoholSpent: integer("alcohol_spent"), // Money spent on alcohol (cents)
+  
+  // Gambling & Vices
+  gamblingLoss: integer("gambling_loss"), // Money lost gambling (cents)
+  gamblingWin: integer("gambling_win"), // Money won gambling (cents)
+  
+  // Skills & Personal Development
+  skillsLearned: text("skills_learned").array(), // New skills/talents acquired
+  weaknessesIdentified: text("weaknesses_identified").array(), // Weaknesses to work on
+  practiceAreas: text("practice_areas").array(), // Areas currently practicing
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

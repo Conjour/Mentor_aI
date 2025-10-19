@@ -4646,6 +4646,67 @@ Provide helpful, specific advice based on the user's profile and current food in
     res.json({ success: true });
   });
 
+  // Lifetime Statistics (End of Life Credits)
+  app.get("/api/users/:userId/lifetime-statistics", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const stats = await storage.getLifetimeStatistics(req.params.userId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Get lifetime statistics error:", error);
+      res.status(500).json({ error: "Failed to fetch lifetime statistics" });
+    }
+  });
+
+  // AI Weakness Recommendations
+  app.post("/api/users/:userId/ai-weakness-recommendations", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { weaknesses } = req.body;
+      
+      if (!weaknesses || weaknesses.length === 0) {
+        return res.json({ recommendations: [] });
+      }
+
+      const openai = new OpenAI({
+        apiKey: process.env.OPENAI_API_KEY,
+      });
+
+      const prompt = `You are a personal development coach. Analyze the following weaknesses and provide actionable training recommendations to help strengthen each area.
+
+Weaknesses:
+${weaknesses.map((w: string, i: number) => `${i + 1}. ${w}`).join('\n')}
+
+For each weakness, provide:
+1. A specific, actionable recommendation
+2. 3-4 practical practice ideas
+3. An estimated time to see improvement (e.g., "2-3 months with daily practice")
+
+Respond in JSON format as an array of objects with this structure:
+{
+  "recommendations": [
+    {
+      "weakness": "the weakness",
+      "recommendation": "specific actionable advice",
+      "practiceIdeas": ["idea 1", "idea 2", "idea 3"],
+      "estimatedTimeToImprove": "timeframe"
+    }
+  ]
+}`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" },
+        temperature: 0.7,
+      });
+
+      const response = JSON.parse(completion.choices[0].message.content || "{}");
+      res.json(response);
+    } catch (error) {
+      console.error("AI recommendations error:", error);
+      res.status(500).json({ error: "Failed to generate AI recommendations" });
+    }
+  });
+
   // Habits routes
   app.get("/api/users/:userId/habits", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const habits = await storage.getHabits(req.params.userId);

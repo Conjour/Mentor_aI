@@ -66,6 +66,7 @@ import TherapyLogger from "@/pages/TherapyLogger";
 import BiomarkerTracking from "@/pages/BiomarkerTracking";
 import BiohackingInsights from "@/pages/BiohackingInsights";
 import Subscription from "@/pages/Subscription";
+import LifetimeCredits from "@/pages/LifetimeCredits";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
@@ -252,6 +253,9 @@ function Router() {
       </Route>
       <Route path="/biohacking-insights">
         <ProtectedRouteWrapper component={BiohackingInsights} />
+      </Route>
+      <Route path="/lifetime-credits">
+        <ProtectedRouteWrapper component={LifetimeCredits} />
       </Route>
     </Switch>
   );
