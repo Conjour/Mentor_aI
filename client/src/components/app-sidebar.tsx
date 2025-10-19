@@ -44,6 +44,7 @@ const preparationTools = [
   { title: "Skin Conditions", url: "/skin-conditions", icon: Sparkles },
   { title: "Respiratory Health", url: "/respiratory-health", icon: Wind },
   { title: "Sleep Science", url: "/sleep-science", icon: Moon },
+  { title: "Hydration Science", url: "/hydration-science", icon: Droplet },
   { title: "Steroids & PEDs Info", url: "/steroids-info", icon: AlertTriangle },
 ];
 

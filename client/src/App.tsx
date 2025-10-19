@@ -41,6 +41,7 @@ import DrugLibrary from "@/pages/DrugLibrary";
 import SkinConditions from "@/pages/SkinConditions";
 import RespiratoryHealth from "@/pages/RespiratoryHealth";
 import SleepScience from "@/pages/SleepScience";
+import HydrationScience from "@/pages/HydrationScience";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import Leaderboards from "@/pages/Leaderboards";
@@ -192,6 +193,9 @@ function Router() {
       </Route>
       <Route path="/sleep-science">
         <ProtectedRouteWrapper component={SleepScience} />
+      </Route>
+      <Route path="/hydration-science">
+        <ProtectedRouteWrapper component={HydrationScience} />
       </Route>
       <Route path="/leaderboards">
         <ProtectedRouteWrapper component={Leaderboards} />
