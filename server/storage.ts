@@ -130,7 +130,7 @@ export interface IStorage {
   
   // Water Logs
   getWaterLog(userId: string, date: string): Promise<WaterLog | undefined>;
-  updateWaterLog(userId: string, date: string, cups: number): Promise<WaterLog>;
+  updateWaterLog(userId: string, date: string, milliliters: number): Promise<WaterLog>;
   
   // Steps Logs
   getStepsLog(userId: string, date: string): Promise<StepsLog | undefined>;
@@ -782,19 +782,19 @@ export class DatabaseStorage implements IStorage {
     return log;
   }
 
-  async updateWaterLog(userId: string, date: string, cups: number): Promise<WaterLog> {
+  async updateWaterLog(userId: string, date: string, milliliters: number): Promise<WaterLog> {
     const existing = await this.getWaterLog(userId, date);
     
     if (existing) {
       const [updated] = await db
         .update(waterLogs)
-        .set({ cups })
+        .set({ milliliters })
         .where(and(eq(waterLogs.userId, userId), eq(waterLogs.date, date)))
         .returning();
       return updated;
     }
     
-    const [created] = await db.insert(waterLogs).values({ userId, date, cups }).returning();
+    const [created] = await db.insert(waterLogs).values({ userId, date, milliliters }).returning();
     return created;
   }
 

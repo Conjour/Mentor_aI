@@ -632,6 +632,22 @@ export default function HydrationScience() {
         </TabsContent>
 
         <TabsContent value="timing" className="space-y-4">
+          <Card className="p-4 bg-primary/5 border-primary">
+            <h3 className="font-semibold mb-3 text-primary flex items-center gap-2">
+              <Droplets className="h-5 w-5" />
+              Hydration Science Explained
+            </h3>
+            <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
+              <iframe
+                className="absolute top-0 left-0 w-full h-full rounded-md"
+                src="https://www.youtube.com/embed/9iMGFqMmUFs"
+                title="How to Stay Hydrated - Proper Hydration Techniques"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          </Card>
+
           <div className="grid grid-cols-1 gap-4">
             <Card className="p-6">
               <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">

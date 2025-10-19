@@ -4220,19 +4220,19 @@ Return the response as a JSON object with this structure:
   app.get("/api/users/:userId/water-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const date = req.query.date as string || new Date().toISOString().split('T')[0];
     const log = await storage.getWaterLog(req.params.userId, date);
-    res.json(log || { cups: 0 });
+    res.json(log || { milliliters: 0 });
   });
 
   app.post("/api/users/:userId/water-logs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
-      const { cups, date } = z.object({ 
-        cups: z.number(), 
+      const { milliliters, date } = z.object({ 
+        milliliters: z.number(), 
         date: z.string() 
       }).parse(req.body);
       
-      const log = await storage.updateWaterLog(req.params.userId, date, cups);
+      const log = await storage.updateWaterLog(req.params.userId, date, milliliters);
       
-      if (cups >= 8) {
+      if (milliliters >= 2000) {
         const stats = await storage.getUserStats(req.params.userId);
         await storage.updateUserStats(req.params.userId, { 
           currency: (stats.currency ?? 0) + 10 
@@ -4301,7 +4301,7 @@ Return the response as a JSON object with this structure:
 
     res.json({
       calories: { current: totalCalories, goal: calorieGoal },
-      water: { current: waterLog?.cups || 0, goal: 8 },
+      water: { current: waterLog?.milliliters || 0, goal: 2000 },
       streak: stats.currentStreak,
       weeklyProgress: Math.round((completedTasks + completedChallenges * 2) / 10 * 100),
       todayChallenge: challenges.find(c => !c.completed) || null,

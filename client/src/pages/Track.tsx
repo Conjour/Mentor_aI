@@ -155,10 +155,10 @@ export default function Track() {
   });
 
   const logWaterMutation = useMutation({
-    mutationFn: async (cups: number) => {
+    mutationFn: async (milliliters: number) => {
       return apiRequest('POST', `/api/users/${user?.id}/water-logs`, { 
         date: today, 
-        cups 
+        milliliters 
       });
     },
     onSuccess: () => {
@@ -184,7 +184,7 @@ export default function Track() {
   const calorieGoal = healthMetrics?.dailyCalorieGoal || 2000;
   const caloriePercentage = Math.round((totalCaloriesToday / calorieGoal) * 100);
 
-  const totalWaterToday = waterLog?.cups || 0;
+  const totalWaterToday = waterLog?.milliliters || 0;
   const waterGoal = 2000;
   const waterPercentage = Math.round((totalWaterToday / waterGoal) * 100);
 

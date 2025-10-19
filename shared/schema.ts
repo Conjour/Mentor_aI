@@ -341,7 +341,7 @@ export const achievements = pgTable("achievements", {
 export const waterLogs = pgTable("water_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  cups: integer("cups").notNull(),
+  milliliters: integer("milliliters").notNull(),
   date: date("date").notNull(),
   loggedAt: timestamp("logged_at").defaultNow(),
 }, (table) => ({

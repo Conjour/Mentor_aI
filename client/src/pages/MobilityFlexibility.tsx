@@ -28,6 +28,7 @@ interface MobilityExercise {
   cues: string[];
   commonMistakes: string[];
   progressions: string[];
+  videoUrl?: string;
   icon: any;
   color: string;
 }
@@ -105,6 +106,7 @@ const mobilityExercises: MobilityExercise[] = [
       'Add active reach forward',
       'Incorporate rotational movements'
     ],
+    videoUrl: 'https://www.youtube.com/embed/5C8P0QGUZLI',
     icon: Activity,
     color: 'text-blue-400'
   },
@@ -144,6 +146,7 @@ const mobilityExercises: MobilityExercise[] = [
       'Thoracic rotations on hands and knees',
       'Weighted overhead cat-cow'
     ],
+    videoUrl: 'https://www.youtube.com/embed/kqnua4rHVVA',
     icon: TrendingUp,
     color: 'text-purple-400'
   },
@@ -183,6 +186,7 @@ const mobilityExercises: MobilityExercise[] = [
       'Increase lunge depth',
       'Add hamstring stretch at end'
     ],
+    videoUrl: 'https://www.youtube.com/embed/2SmVo17g40Q',
     icon: Zap,
     color: 'text-red-400'
   },
@@ -222,6 +226,7 @@ const mobilityExercises: MobilityExercise[] = [
       'Add weight (dumbbell)',
       'Elevate front of foot on small plate'
     ],
+    videoUrl: 'https://www.youtube.com/embed/uwLF2JJJwvM',
     icon: Activity,
     color: 'text-green-400'
   },
@@ -261,6 +266,7 @@ const mobilityExercises: MobilityExercise[] = [
       'Add pause at back',
       'Single arm variations'
     ],
+    videoUrl: 'https://www.youtube.com/embed/02HdChcpyBs',
     icon: Target,
     color: 'text-orange-400'
   },
@@ -911,6 +917,24 @@ export default function MobilityFlexibility() {
           {selectedExercise && (
             <ScrollArea className="max-h-[70vh]">
               <div className="space-y-6 pr-4">
+                {selectedExercise.videoUrl && (
+                  <Card className="p-4 bg-primary/5 border-primary">
+                    <h3 className="font-semibold mb-3 text-primary flex items-center gap-2">
+                      <Activity className="h-5 w-5" />
+                      Video Demonstration
+                    </h3>
+                    <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
+                      <iframe
+                        className="absolute top-0 left-0 w-full h-full rounded-md"
+                        src={selectedExercise.videoUrl}
+                        title={`${selectedExercise.name} demonstration`}
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    </div>
+                  </Card>
+                )}
+                
                 <div className="flex items-center gap-4">
                   <Badge className={getDifficultyColor(selectedExercise.difficulty)}>
                     {selectedExercise.difficulty}
