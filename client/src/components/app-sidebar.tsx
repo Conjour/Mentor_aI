@@ -65,6 +65,7 @@ const activitiesTools = [
   { title: "Running Circuits", url: "/running-circuits", icon: Activity },
   { title: "Trail Discovery", url: "/trails", icon: Mountain },
   { title: "Financial Journal", url: "/financial-journal", icon: Wallet },
+  { title: "End of Life Credits", url: "/lifetime-credits", icon: Trophy },
 ];
 
 const socialTools = [
@@ -124,6 +125,7 @@ export function AppSidebar() {
     'Running Circuits': 'Activity',
     'Trail Discovery': 'Mountain',
     'Financial Journal': 'Wallet',
+    'End of Life Credits': 'Trophy',
     'WHOOP Integration': 'Watch',
     'WHOOP Live Data': 'Radio',
     'Strava Integration': 'Bike',
