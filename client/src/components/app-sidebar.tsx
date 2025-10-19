@@ -26,9 +26,6 @@ const mainItems = [
 const healthTools = [
   { title: "Track", url: "/track", icon: Activity },
   { title: "Women's Health", url: "/cycle-tracking", icon: Heart },
-  { title: "WHOOP Integration", url: "/whoop", icon: Watch },
-  { title: "WHOOP Live Data", url: "/whoop-live", icon: Radio },
-  { title: "Strava Integration", url: "/strava", icon: Bike },
   { title: "Training Load Analysis", url: "/training-load", icon: BarChart3 },
   { title: "Cardiovascular Health", url: "/cardiovascular-health", icon: Heart },
   { title: "Respiratory Health", url: "/respiratory-health", icon: Wind },
@@ -40,6 +37,12 @@ const healthTools = [
   { title: "Drug Library", url: "/drug-library", icon: Pill },
   { title: "Skin Conditions", url: "/skin-conditions", icon: Sparkles },
   { title: "Steroids & PEDs Info", url: "/steroids-info", icon: AlertTriangle },
+];
+
+const integrationsTools = [
+  { title: "WHOOP Integration", url: "/whoop", icon: Watch },
+  { title: "WHOOP Live Data", url: "/whoop-live", icon: Radio },
+  { title: "Strava Integration", url: "/strava", icon: Bike },
 ];
 
 const mentalTools = [
@@ -378,6 +381,28 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {biohackingTools.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild isActive={location === item.url}>
+                    <Link 
+                      href={item.url}
+                      onClick={() => handleToolClick(item.title, item.url, 'tools')}
+                      data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Integrations</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {integrationsTools.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={location === item.url}>
                     <Link 
