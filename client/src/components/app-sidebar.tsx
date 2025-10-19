@@ -47,6 +47,7 @@ const preparationTools = [
   { title: "Hydration Science", url: "/hydration-science", icon: Droplet },
   { title: "Nutrition Fundamentals", url: "/nutrition-fundamentals", icon: UtensilsCrossed },
   { title: "Supplementation Guide", url: "/supplementation-guide", icon: Pill },
+  { title: "Recovery Science", url: "/recovery-science", icon: Heart },
   { title: "Steroids & PEDs Info", url: "/steroids-info", icon: AlertTriangle },
 ];
 
