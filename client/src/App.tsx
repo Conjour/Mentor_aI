@@ -43,6 +43,7 @@ import RespiratoryHealth from "@/pages/RespiratoryHealth";
 import SleepScience from "@/pages/SleepScience";
 import HydrationScience from "@/pages/HydrationScience";
 import NutritionFundamentals from "@/pages/NutritionFundamentals";
+import SupplementationGuide from "@/pages/SupplementationGuide";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import Leaderboards from "@/pages/Leaderboards";
@@ -200,6 +201,9 @@ function Router() {
       </Route>
       <Route path="/nutrition-fundamentals">
         <ProtectedRouteWrapper component={NutritionFundamentals} />
+      </Route>
+      <Route path="/supplementation-guide">
+        <ProtectedRouteWrapper component={SupplementationGuide} />
       </Route>
       <Route path="/leaderboards">
         <ProtectedRouteWrapper component={Leaderboards} />
