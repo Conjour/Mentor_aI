@@ -45,7 +45,7 @@ export default function TherapyLogger() {
   });
 
   const { data: sessions = [], isLoading } = useQuery({
-    queryKey: ["/api/users", user?.id, "therapy-sessions", { type: filterType !== "all" ? filterType : undefined }],
+    queryKey: [`/api/users/${user?.id}/therapy-sessions`],
     enabled: !!user?.id,
   });
 
@@ -53,7 +53,7 @@ export default function TherapyLogger() {
     mutationFn: async (data: any) =>
       apiRequest("POST", `/api/users/${user?.id}/therapy-sessions`, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "therapy-sessions"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/therapy-sessions`] });
       setShowAddDialog(false);
       resetForm();
     },
@@ -63,7 +63,7 @@ export default function TherapyLogger() {
     mutationFn: async (id: string) =>
       apiRequest("DELETE", `/api/users/${user?.id}/therapy-sessions/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "therapy-sessions"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/therapy-sessions`] });
     },
   });
 
