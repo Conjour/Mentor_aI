@@ -18,7 +18,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertHealthMetricsSchema, type HealthMetrics, type UserStats, type Achievement } from "@shared/schema";
 import { z } from "zod";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 const healthMetricsFormSchema = insertHealthMetricsSchema.extend({
@@ -77,6 +77,28 @@ export default function Profile() {
       educationLevel: healthMetrics?.educationLevel ?? 'college',
     },
   });
+
+  useEffect(() => {
+    if (healthMetrics) {
+      form.reset({
+        userId: user?.id || '',
+        age: healthMetrics.age ?? 25,
+        weight: healthMetrics.weight ?? 150,
+        height: healthMetrics.height ?? 68,
+        goalWeight: healthMetrics.goalWeight ?? 145,
+        dailyCalorieGoal: healthMetrics.dailyCalorieGoal ?? 2000,
+        proteinTarget: healthMetrics.proteinTarget ?? 150,
+        goal: healthMetrics.goal ?? 'general wellness',
+        dietaryRestrictions: healthMetrics.dietaryRestrictions ?? [],
+        allergens: healthMetrics.allergens ?? [],
+        dietaryPreferences: healthMetrics.dietaryPreferences ?? [],
+        healthConditions: healthMetrics.healthConditions ?? [],
+        budget: healthMetrics.budget ?? 50,
+        location: healthMetrics.location ?? 'United States',
+        educationLevel: healthMetrics.educationLevel ?? 'college',
+      });
+    }
+  }, [healthMetrics, user?.id, form]);
 
   const updateMetricsMutation = useMutation({
     mutationFn: async (data: HealthMetricsForm) => {
