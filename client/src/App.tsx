@@ -42,6 +42,7 @@ import SkinConditions from "@/pages/SkinConditions";
 import RespiratoryHealth from "@/pages/RespiratoryHealth";
 import SleepScience from "@/pages/SleepScience";
 import HydrationScience from "@/pages/HydrationScience";
+import NutritionFundamentals from "@/pages/NutritionFundamentals";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import Leaderboards from "@/pages/Leaderboards";
@@ -196,6 +197,9 @@ function Router() {
       </Route>
       <Route path="/hydration-science">
         <ProtectedRouteWrapper component={HydrationScience} />
+      </Route>
+      <Route path="/nutrition-fundamentals">
+        <ProtectedRouteWrapper component={NutritionFundamentals} />
       </Route>
       <Route path="/leaderboards">
         <ProtectedRouteWrapper component={Leaderboards} />

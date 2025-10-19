@@ -45,6 +45,7 @@ const preparationTools = [
   { title: "Respiratory Health", url: "/respiratory-health", icon: Wind },
   { title: "Sleep Science", url: "/sleep-science", icon: Moon },
   { title: "Hydration Science", url: "/hydration-science", icon: Droplet },
+  { title: "Nutrition Fundamentals", url: "/nutrition-fundamentals", icon: UtensilsCrossed },
   { title: "Steroids & PEDs Info", url: "/steroids-info", icon: AlertTriangle },
 ];
 

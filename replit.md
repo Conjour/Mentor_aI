@@ -7,6 +7,7 @@ MentoraI is a comprehensive Holistic Wellness Intelligence Platform designed to 
 Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
+- Added comprehensive **Nutrition Fundamentals** page with 3 macronutrients (protein, carbs, fats) including functions, daily needs, sources, and timing; 6 key micronutrients (vitamins and minerals); complete nutrition label reading guide; 4 meal timing strategies for different goals (muscle gain, fat loss, endurance, general health); and 6 common nutrition myths debunked with scientific evidence
 - Added comprehensive **Hydration Science & Optimization** page with baseline calculation formulas, 4 hydration factors (exercise, climate, health, diet), 4 key electrolytes (sodium, potassium, magnesium, calcium), 5 hydration status indicators (severe/moderate/mild dehydration, optimal, overhydration), daily hydration timing protocol, and 6 common myths debunked with scientific evidence
 - Added comprehensive **Sleep Science & Optimization** page with detailed education on 4 sleep stages (Light N1, Light N2, Deep N3/SWS, REM), 8 sleep hygiene best practices, 9 common sleep disruptors with scientific explanations, and daily optimization protocol
 - Created comprehensive **Respiratory Health** page with asthma management, exercise-induced asthma (EIA), safety information, environmental triggers, and 6 breathing exercises for lung capacity training (diaphragmatic, pursed-lip, box breathing, power breathing, alternate nostril, rib stretch)
