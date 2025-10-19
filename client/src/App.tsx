@@ -45,6 +45,7 @@ import HydrationScience from "@/pages/HydrationScience";
 import NutritionFundamentals from "@/pages/NutritionFundamentals";
 import SupplementationGuide from "@/pages/SupplementationGuide";
 import RecoveryScience from "@/pages/RecoveryScience";
+import TrainingPrinciples from "@/pages/TrainingPrinciples";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import Leaderboards from "@/pages/Leaderboards";
@@ -208,6 +209,9 @@ function Router() {
       </Route>
       <Route path="/recovery-science">
         <ProtectedRouteWrapper component={RecoveryScience} />
+      </Route>
+      <Route path="/training-principles">
+        <ProtectedRouteWrapper component={TrainingPrinciples} />
       </Route>
       <Route path="/leaderboards">
         <ProtectedRouteWrapper component={Leaderboards} />
