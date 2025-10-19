@@ -40,6 +40,7 @@ import PantryFridge from "@/pages/PantryFridge";
 import DrugLibrary from "@/pages/DrugLibrary";
 import SkinConditions from "@/pages/SkinConditions";
 import RespiratoryHealth from "@/pages/RespiratoryHealth";
+import SleepScience from "@/pages/SleepScience";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import Leaderboards from "@/pages/Leaderboards";
@@ -188,6 +189,9 @@ function Router() {
       </Route>
       <Route path="/respiratory-health">
         <ProtectedRouteWrapper component={RespiratoryHealth} />
+      </Route>
+      <Route path="/sleep-science">
+        <ProtectedRouteWrapper component={SleepScience} />
       </Route>
       <Route path="/leaderboards">
         <ProtectedRouteWrapper component={Leaderboards} />
