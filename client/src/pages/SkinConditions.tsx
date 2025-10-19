@@ -136,14 +136,24 @@ export default function SkinConditionsLibrary() {
         </p>
       </div>
 
-      <Alert className="mb-6" data-testid="alert-medical-disclaimer">
-        <Info className="h-4 w-4" />
-        <AlertDescription>
-          <strong>Medical Information:</strong> This information is for educational purposes only. 
-          Always consult a licensed dermatologist or healthcare professional for diagnosis and treatment. 
-          Treatment plans should be personalized to your specific condition.
-        </AlertDescription>
-      </Alert>
+      <div className="space-y-4 mb-6">
+        <Alert data-testid="alert-medical-disclaimer">
+          <Info className="h-4 w-4" />
+          <AlertDescription>
+            <strong>Medical Information:</strong> This information is for educational purposes only. 
+            Always consult a licensed dermatologist or healthcare professional for diagnosis and treatment. 
+            Treatment plans should be personalized to your specific condition.
+          </AlertDescription>
+        </Alert>
+
+        <Alert className="border-orange-500 bg-orange-500/5">
+          <Shield className="h-4 w-4" />
+          <AlertDescription>
+            <strong>Prevention & Safety:</strong> Many skin conditions can be triggered or worsened by environmental factors, allergens, stress, certain foods, or harsh products. 
+            Identify your personal triggers by keeping a symptom diary. Always patch test new products and avoid known irritants to prevent flare-ups.
+          </AlertDescription>
+        </Alert>
+      </div>
 
       <div className="mb-6">
         <div className="relative">
