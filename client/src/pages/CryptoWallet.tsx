@@ -2,10 +2,13 @@ import { useAuth } from "@/lib/auth-context";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Coins, TrendingUp, TrendingDown, Info, Award, Trophy } from "lucide-react";
+import { Coins, TrendingUp, TrendingDown, Info, Award, Trophy, Wallet, ExternalLink, CheckCircle2, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import { formatDistanceToNow } from "date-fns";
+import { useSolanaWallet } from "@/hooks/useSolanaWallet";
+import { useToast } from "@/hooks/use-toast";
 
 interface TokenBalance {
   balance: number;
@@ -47,6 +50,8 @@ interface RewardConfig {
 
 export default function CryptoWallet() {
   const { user } = useAuth();
+  const { toast } = useToast();
+  const { wallet, walletType, connecting, error, connect, disconnect, getInstalledWallets } = useSolanaWallet();
 
   const { data: tokenInfo } = useQuery<TokenInfo>({
     queryKey: ['/api/crypto/info'],
@@ -70,6 +75,26 @@ export default function CryptoWallet() {
   const { data: rewards } = useQuery<RewardConfig[]>({
     queryKey: ['/api/crypto/rewards'],
   });
+
+  const installedWallets = getInstalledWallets();
+
+  const handleConnect = async (type: 'phantom' | 'solflare' | 'backpack') => {
+    await connect(type);
+    if (!error) {
+      toast({
+        title: "Wallet Connected",
+        description: `Successfully connected to ${type}`,
+      });
+    }
+  };
+
+  const handleDisconnect = async () => {
+    await disconnect();
+    toast({
+      title: "Wallet Disconnected",
+      description: "Your external wallet has been disconnected",
+    });
+  };
 
   return (
     <div className="container mx-auto p-4 md:p-6 space-y-6">
@@ -118,6 +143,151 @@ export default function CryptoWallet() {
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Info className="h-3 w-3" />
                   <span>Mint: {tokenInfo.mintAddress.slice(0, 8)}...{tokenInfo.mintAddress.slice(-8)}</span>
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* External Wallet Connection */}
+      <Card data-testid="card-external-wallet">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Wallet className="h-5 w-5" />
+                Connect External Wallet
+              </CardTitle>
+              <CardDescription>Link your Phantom, Solflare, or Backpack wallet</CardDescription>
+            </div>
+            {wallet.isConnected && (
+              <Badge variant="outline" className="gap-1" data-testid="badge-wallet-connected">
+                <CheckCircle2 className="h-3 w-3 text-green-500" />
+                Connected
+              </Badge>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {error && (
+            <div className="flex items-center gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg" data-testid="alert-wallet-error">
+              <AlertCircle className="h-4 w-4 text-destructive" />
+              <p className="text-sm text-destructive">{error}</p>
+            </div>
+          )}
+
+          {wallet.isConnected ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-4 border rounded-lg">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Wallet className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm capitalize">{walletType} Wallet</p>
+                    <p className="text-xs text-muted-foreground font-mono" data-testid="text-wallet-address">
+                      {wallet.publicKey?.toString().slice(0, 8)}...{wallet.publicKey?.toString().slice(-8)}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => window.open(`https://explorer.solana.com/address/${wallet.publicKey?.toString()}?cluster=devnet`, '_blank')}
+                  data-testid="button-view-explorer"
+                >
+                  <ExternalLink className="h-4 w-4 mr-1" />
+                  Explorer
+                </Button>
+              </div>
+
+              <Separator />
+
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={handleDisconnect}
+                  data-testid="button-disconnect-wallet"
+                  className="flex-1"
+                >
+                  Disconnect Wallet
+                </Button>
+              </div>
+
+              <div className="p-3 bg-muted/50 rounded-lg">
+                <p className="text-xs text-muted-foreground">
+                  <strong>Coming Soon:</strong> Transfer tokens between your MentoraI account and external wallet, stake for rewards, and more!
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Connect your Solana wallet to transfer N+ICE tokens to and from your external wallet.
+              </p>
+
+              {installedWallets.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {installedWallets.includes('phantom') && (
+                    <Button
+                      onClick={() => handleConnect('phantom')}
+                      disabled={connecting}
+                      data-testid="button-connect-phantom"
+                      className="flex items-center gap-2"
+                    >
+                      <Wallet className="h-4 w-4" />
+                      {connecting ? 'Connecting...' : 'Phantom'}
+                    </Button>
+                  )}
+                  {installedWallets.includes('solflare') && (
+                    <Button
+                      onClick={() => handleConnect('solflare')}
+                      disabled={connecting}
+                      data-testid="button-connect-solflare"
+                      className="flex items-center gap-2"
+                    >
+                      <Wallet className="h-4 w-4" />
+                      {connecting ? 'Connecting...' : 'Solflare'}
+                    </Button>
+                  )}
+                  {installedWallets.includes('backpack') && (
+                    <Button
+                      onClick={() => handleConnect('backpack')}
+                      disabled={connecting}
+                      data-testid="button-connect-backpack"
+                      className="flex items-center gap-2"
+                    >
+                      <Wallet className="h-4 w-4" />
+                      {connecting ? 'Connecting...' : 'Backpack'}
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <div className="p-4 border border-dashed rounded-lg text-center space-y-3">
+                  <p className="text-sm text-muted-foreground">
+                    No Solana wallet detected. Install one of these browser extensions:
+                  </p>
+                  <div className="flex flex-col gap-2 items-center">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => window.open('https://phantom.app/', '_blank')}
+                      data-testid="button-install-phantom"
+                    >
+                      <ExternalLink className="h-3 w-3 mr-1" />
+                      Install Phantom
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => window.open('https://solflare.com/', '_blank')}
+                      data-testid="button-install-solflare"
+                    >
+                      <ExternalLink className="h-3 w-3 mr-1" />
+                      Install Solflare
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>
