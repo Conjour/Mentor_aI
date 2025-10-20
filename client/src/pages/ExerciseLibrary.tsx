@@ -49,46 +49,33 @@ export default function ExerciseLibrary() {
   const [selectedBodyPart, setSelectedBodyPart] = useState<string>("all");
   const [selectedEquipment, setSelectedEquipment] = useState<string>("all");
 
-  // Fetch user preferences to get language setting
-  const { data: preferences, isLoading: preferencesLoading } = useQuery<UserPreferences | null>({
-    queryKey: ['/api/users', user?.id, 'preferences'],
-    enabled: !!user?.id,
-  });
-
-  const userLanguage = preferences?.language || 'en';
-
-  // Fetch all exercises (API max limit is 100 per request) and translate from Spanish to English if needed
+  // Fetch all exercises (API max limit is 100 per request) and translate from Spanish to English
   const { data: exercises, isLoading } = useQuery<Exercise[]>({
-    queryKey: ['exercisedb-exercises', userLanguage],
+    queryKey: ['exercisedb-exercises-english'],
     queryFn: async () => {
-      // Fetch exercises from ExerciseDB
+      // Fetch exercises from ExerciseDB (originally in Spanish)
       const response = await fetch(`${EXERCISE_API_BASE}/exercises?limit=100`);
       if (!response.ok) throw new Error("Failed to fetch exercises");
       const json = await response.json();
       const spanishExercises = json.data || [];
 
-      // Only translate to English if user preference is 'en'
-      if (userLanguage === 'en') {
-        const translationResponse = await fetch('/api/exercises/translate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ exercises: spanishExercises }),
-          credentials: 'include',
-        });
+      // Always translate to English
+      const translationResponse = await fetch('/api/exercises/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ exercises: spanishExercises }),
+        credentials: 'include',
+      });
 
-        if (!translationResponse.ok) {
-          console.error("Translation failed, using Spanish exercises");
-          return spanishExercises;
-        }
-
-        const { exercises: translatedExercises } = await translationResponse.json();
-        return translatedExercises;
+      if (!translationResponse.ok) {
+        console.error("Translation failed, using Spanish exercises as fallback");
+        return spanishExercises;
       }
 
-      // Return Spanish exercises if user preference is 'es'
-      return spanishExercises;
+      const { exercises: translatedExercises } = await translationResponse.json();
+      return translatedExercises;
     },
-    enabled: !preferencesLoading && !!user?.id, // Wait for preferences to load
+    enabled: !!user?.id,
     staleTime: 1000 * 60 * 60 * 24, // Cache for 24 hours (translations are expensive)
   });
 
@@ -159,7 +146,7 @@ export default function ExerciseLibrary() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Exercise Library</h1>
           <p className="text-muted-foreground">
-            Browse 100+ exercises with animated GIF demonstrations {userLanguage === 'en' ? '(auto-translated from Spanish)' : '(original Spanish)'}
+            Browse 100+ exercises with animated GIF demonstrations (auto-translated to English)
           </p>
         </div>
         <Dumbbell className="h-8 w-8 text-primary" />
