@@ -83,17 +83,40 @@ Preferred communication style: Simple, everyday language.
     -   `POST /api/crypto/reward` - Manual reward distribution
     -   `POST /api/crypto/spend` - Token spending/redemption
     -   `GET /api/crypto/rewards` - Reward configuration list
+-   **Token Redemption Marketplace** (`/marketplace`):
+    -   **Database Schema**: `reward_items` and `user_redemptions` tables tracking inventory, pricing, and purchase history
+    -   **Marketplace Service** (`server/marketplace-service.ts`): Redemption logic with balance verification, stock management, and transaction safety
+    -   **Marketplace API Endpoints**:
+        -   `GET /api/marketplace/categories` - Reward categories list
+        -   `GET /api/marketplace/items` - Browse all rewards with filters
+        -   `GET /api/marketplace/items/:id` - Reward item details
+        -   `POST /api/marketplace/redeem` - Redeem reward (authenticated)
+        -   `GET /api/marketplace/redemptions` - User redemption history
+    -   **Available Reward Categories**:
+        -   Premium Features (memberships, program builders, recovery AI)
+        -   Wellness Courses (nutrition, biohacking, mental resilience)
+        -   1-on-1 Consultations (certified wellness coaches)
+        -   Exclusive Content (meal plans, exercise libraries)
+        -   Physical Rewards (merchandise, athletic wear)
+    -   **Marketplace UI Features**:
+        -   Real-time token balance display
+        -   Category filtering and featured items
+        -   Redemption confirmation dialog with balance preview
+        -   Purchase history with status tracking (pending, fulfilled, cancelled)
+        -   Stock availability indicators
+        -   Insufficient balance warnings
 -   **Security & Storage**:
     -   Platform wallet keypair stored in `.solana-wallet.json` (excluded from version control)
     -   Environment variable: `SOLANA_WALLET_SECRET_KEY` for deployment
     -   All token operations are server-side for security
     -   User cannot directly mint tokens; rewards are validated server-side
+    -   Marketplace redemptions use server-side balance checks and atomic token deductions
 -   **Future Enhancements**:
-    -   Redemption marketplace (premium features, courses, consultations)
     -   Token staking for passive rewards
     -   Social features (send tokens to accountability partners)
     -   Migration to Solana mainnet for real value
     -   Integration with DeFi protocols for additional yield
+    -   Automated reward fulfillment workflows
 
 ## External Dependencies
 -   **AI Integration**: OpenAI API (GPT-4o-mini).
