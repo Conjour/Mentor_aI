@@ -7604,6 +7604,94 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  // Marketplace / Token Redemption Routes
+  app.get('/api/marketplace/categories', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { REWARD_CATEGORIES } = await import('./marketplace-service');
+      res.json(REWARD_CATEGORIES);
+    } catch (error) {
+      console.error("Get categories error:", error);
+      res.status(500).json({ error: "Failed to get categories" });
+    }
+  });
+
+  app.get('/api/marketplace/items', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { category, featured } = req.query;
+      const { getAllRewardItems } = await import('./marketplace-service');
+      
+      const items = await getAllRewardItems({
+        category: category as string | undefined,
+        featured: featured === 'true' ? true : featured === 'false' ? false : undefined,
+      });
+      
+      res.json(items);
+    } catch (error) {
+      console.error("Get marketplace items error:", error);
+      res.status(500).json({ error: "Failed to get marketplace items" });
+    }
+  });
+
+  app.get('/api/marketplace/items/:itemId', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { itemId } = req.params;
+      const { getRewardItemById } = await import('./marketplace-service');
+      
+      const item = await getRewardItemById(itemId);
+      
+      if (!item) {
+        return res.status(404).json({ error: "Item not found" });
+      }
+      
+      res.json(item);
+    } catch (error) {
+      console.error("Get marketplace item error:", error);
+      res.status(500).json({ error: "Failed to get marketplace item" });
+    }
+  });
+
+  app.post('/api/marketplace/redeem', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { itemId } = req.body;
+
+      if (!itemId) {
+        return res.status(400).json({ error: "Item ID is required" });
+      }
+
+      const { redeemRewardItem } = await import('./marketplace-service');
+      const result = await redeemRewardItem(req.user.id, itemId);
+
+      if (!result.success) {
+        return res.status(400).json({ error: result.error });
+      }
+
+      res.json(result);
+    } catch (error) {
+      console.error("Redeem item error:", error);
+      res.status(500).json({ error: "Failed to redeem item" });
+    }
+  });
+
+  app.get('/api/marketplace/redemptions', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { getUserRedemptions } = await import('./marketplace-service');
+      const redemptions = await getUserRedemptions(req.user.id);
+      
+      res.json(redemptions);
+    } catch (error) {
+      console.error("Get redemptions error:", error);
+      res.status(500).json({ error: "Failed to get redemptions" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

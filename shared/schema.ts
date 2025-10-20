@@ -1684,6 +1684,33 @@ export const rewardConfig = pgTable("reward_config", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const rewardItems = pgTable("reward_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  category: text("category").notNull(), // 'premium_features', 'wellness_courses', 'consultations', 'exclusive_content', 'physical_rewards'
+  tokenCost: integer("token_cost").notNull(), // Cost in tokens
+  imageUrl: text("image_url"),
+  stock: integer("stock"), // null = unlimited, number = limited quantity
+  isActive: boolean("is_active").default(true),
+  featured: boolean("featured").default(false),
+  metadata: jsonb("metadata"), // Additional data (course duration, feature access period, etc.)
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const userRedemptions = pgTable("user_redemptions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  rewardItemId: varchar("reward_item_id").notNull().references(() => rewardItems.id, { onDelete: "cascade" }),
+  tokenAmount: integer("token_amount").notNull(), // Tokens spent
+  status: text("status").default('pending'), // 'pending', 'fulfilled', 'expired', 'cancelled'
+  fulfillmentDate: timestamp("fulfillment_date"),
+  expiryDate: timestamp("expiry_date"), // For time-limited rewards
+  metadata: jsonb("metadata"), // Redemption-specific data
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertTokenConfigSchema = createInsertSchema(tokenConfig).omit({
   id: true,
@@ -1707,6 +1734,17 @@ export const insertRewardConfigSchema = createInsertSchema(rewardConfig).omit({
   updatedAt: true,
 });
 
+export const insertRewardItemSchema = createInsertSchema(rewardItems).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertUserRedemptionSchema = createInsertSchema(userRedemptions).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type InsertTokenConfig = z.infer<typeof insertTokenConfigSchema>;
 export type TokenConfig = typeof tokenConfig.$inferSelect;
@@ -1719,3 +1757,9 @@ export type TokenTransaction = typeof tokenTransactions.$inferSelect;
 
 export type InsertRewardConfig = z.infer<typeof insertRewardConfigSchema>;
 export type RewardConfig = typeof rewardConfig.$inferSelect;
+
+export type InsertRewardItem = z.infer<typeof insertRewardItemSchema>;
+export type RewardItem = typeof rewardItems.$inferSelect;
+
+export type InsertUserRedemption = z.infer<typeof insertUserRedemptionSchema>;
+export type UserRedemption = typeof userRedemptions.$inferSelect;

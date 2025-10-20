@@ -225,3 +225,13 @@ class RewardService {
 
 // Create singleton instance
 export const rewardService = new RewardService();
+
+// Export spendTokens as a standalone function for use by other services
+export async function spendTokens(
+  userId: string,
+  amount: number,
+  reason: string,
+  metadata?: any
+): Promise<RewardResult> {
+  return rewardService.spendTokens(userId, amount, reason, metadata);
+}
