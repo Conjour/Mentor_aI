@@ -79,25 +79,63 @@ export default function ExerciseLibrary() {
     staleTime: 1000 * 60 * 60 * 24, // Cache for 24 hours (translations are expensive)
   });
 
-  // Fetch body parts for filter
+  // Translation helper for body parts and equipment
+  const translateTerm = (term: string): string => {
+    const translations: Record<string, string> = {
+      // Body parts
+      'pecho': 'chest',
+      'espalda': 'back',
+      'piernas': 'legs',
+      'hombros': 'shoulders',
+      'brazos': 'arms',
+      'abdomen': 'abs',
+      'glúteos': 'glutes',
+      'pantorrillas': 'calves',
+      'cuádriceps': 'quadriceps',
+      'isquiotibiales': 'hamstrings',
+      'antebrazos': 'forearms',
+      'cuello': 'neck',
+      'cardio': 'cardio',
+      // Equipment
+      'barra': 'barbell',
+      'mancuerna': 'dumbbell',
+      'mancuernas': 'dumbbells',
+      'máquina': 'machine',
+      'banco': 'bench',
+      'cable': 'cable',
+      'peso corporal': 'bodyweight',
+      'banda': 'band',
+      'balón': 'ball',
+      'sin equipo': 'no equipment',
+      'cuerda': 'rope',
+      'kettlebell': 'kettlebell',
+    };
+    
+    const lower = term.toLowerCase().trim();
+    return translations[lower] || term;
+  };
+
+  // Fetch body parts for filter and translate to English
   const { data: bodyParts } = useQuery<string[]>({
-    queryKey: ['exercisedb-bodyparts'],
+    queryKey: ['exercisedb-bodyparts-english'],
     queryFn: async () => {
       const response = await fetch(`${EXERCISE_API_BASE}/bodyparts`);
       if (!response.ok) throw new Error("Failed to fetch body parts");
       const json = await response.json();
-      return (json.data || []).map((item: { name: string }) => item.name);
+      const spanishBodyParts = (json.data || []).map((item: { name: string }) => item.name);
+      return spanishBodyParts.map((part: string) => translateTerm(part));
     },
   });
 
-  // Fetch equipments for filter
+  // Fetch equipments for filter and translate to English
   const { data: equipments } = useQuery<string[]>({
-    queryKey: ['exercisedb-equipments'],
+    queryKey: ['exercisedb-equipments-english'],
     queryFn: async () => {
       const response = await fetch(`${EXERCISE_API_BASE}/equipments`);
       if (!response.ok) throw new Error("Failed to fetch equipments");
       const json = await response.json();
-      return (json.data || []).map((item: { name: string }) => item.name);
+      const spanishEquipments = (json.data || []).map((item: { name: string }) => item.name);
+      return spanishEquipments.map((eq: string) => translateTerm(eq));
     },
   });
 
