@@ -4,6 +4,7 @@ import { setupVite, serveStatic, log } from "./vite";
 import cookieParser from "cookie-parser";
 import session from "express-session";
 import helmet from "helmet";
+import { solanaService } from "./solana";
 
 const app = express();
 
@@ -78,6 +79,14 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Initialize Solana service
+  try {
+    await solanaService.initialize();
+  } catch (error) {
+    console.error('Failed to initialize Solana service:', error);
+    console.log('⚠️  Crypto features will be disabled');
+  }
+
   const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {

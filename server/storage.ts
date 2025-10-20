@@ -62,7 +62,12 @@ import {
   type TherapySession, type InsertTherapySession,
   type BiomarkerType, type InsertBiomarkerType,
   type Biomarker, type InsertBiomarker,
-  fastingSessions, therapySessions, biomarkerTypes, biomarkers
+  fastingSessions, therapySessions, biomarkerTypes, biomarkers,
+  type TokenConfig, type InsertTokenConfig,
+  type TokenBalance, type InsertTokenBalance,
+  type TokenTransaction, type InsertTokenTransaction,
+  type RewardConfig, type InsertRewardConfig,
+  tokenConfig, tokenBalances, tokenTransactions, rewardConfig
 } from "@shared/schema";
 import { eq, and, desc, sql, gte, lte, or, ilike } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -462,6 +467,22 @@ export interface IStorage {
   createBiomarker(biomarker: any): Promise<any>;
   updateBiomarker(id: string, userId: string, data: any): Promise<any>;
   deleteBiomarker(id: string, userId: string): Promise<void>;
+
+  // Crypto / Token System
+  getTokenConfig(): Promise<TokenConfig | undefined>;
+  createTokenConfig(config: InsertTokenConfig): Promise<TokenConfig>;
+  updateTokenConfig(id: string, data: Partial<InsertTokenConfig>): Promise<TokenConfig>;
+  getTokenBalance(userId: string): Promise<TokenBalance | undefined>;
+  createTokenBalance(balance: InsertTokenBalance): Promise<TokenBalance>;
+  updateTokenBalance(userId: string, newBalance: string): Promise<TokenBalance>;
+  getTokenTransactions(userId: string, limit?: number): Promise<TokenTransaction[]>;
+  createTokenTransaction(transaction: InsertTokenTransaction): Promise<TokenTransaction>;
+  getRewardConfigs(): Promise<RewardConfig[]>;
+  getRewardConfig(activityType: string): Promise<RewardConfig | undefined>;
+  createRewardConfig(config: InsertRewardConfig): Promise<RewardConfig>;
+  updateRewardConfig(id: string, data: Partial<InsertRewardConfig>): Promise<RewardConfig>;
+  getTotalTokensEarned(userId: string): Promise<string>;
+  getTotalTokensSpent(userId: string): Promise<string>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -3022,6 +3043,105 @@ export class DatabaseStorage implements IStorage {
         eq(biomarkers.id, id),
         eq(biomarkers.userId, userId)
       ));
+  }
+
+  // Crypto / Token System
+  async getTokenConfig(): Promise<TokenConfig | undefined> {
+    const configs = await db.select().from(tokenConfig).where(eq(tokenConfig.isActive, true)).limit(1);
+    return configs[0];
+  }
+
+  async createTokenConfig(config: InsertTokenConfig): Promise<TokenConfig> {
+    const [created] = await db.insert(tokenConfig).values(config).returning();
+    return created;
+  }
+
+  async updateTokenConfig(id: string, data: Partial<InsertTokenConfig>): Promise<TokenConfig> {
+    const [updated] = await db.update(tokenConfig)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(tokenConfig.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getTokenBalance(userId: string): Promise<TokenBalance | undefined> {
+    const [balance] = await db.select().from(tokenBalances).where(eq(tokenBalances.userId, userId));
+    return balance;
+  }
+
+  async createTokenBalance(balance: InsertTokenBalance): Promise<TokenBalance> {
+    const [created] = await db.insert(tokenBalances).values(balance).returning();
+    return created;
+  }
+
+  async updateTokenBalance(userId: string, newBalance: string): Promise<TokenBalance> {
+    const [updated] = await db.update(tokenBalances)
+      .set({ balance: newBalance, lastUpdated: new Date() })
+      .where(eq(tokenBalances.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  async getTokenTransactions(userId: string, limit: number = 50): Promise<TokenTransaction[]> {
+    return db.select().from(tokenTransactions)
+      .where(eq(tokenTransactions.userId, userId))
+      .orderBy(desc(tokenTransactions.createdAt))
+      .limit(limit);
+  }
+
+  async createTokenTransaction(transaction: InsertTokenTransaction): Promise<TokenTransaction> {
+    const [created] = await db.insert(tokenTransactions).values(transaction).returning();
+    return created;
+  }
+
+  async getRewardConfigs(): Promise<RewardConfig[]> {
+    return db.select().from(rewardConfig).where(eq(rewardConfig.isActive, true));
+  }
+
+  async getRewardConfig(activityType: string): Promise<RewardConfig | undefined> {
+    const [config] = await db.select().from(rewardConfig)
+      .where(and(
+        eq(rewardConfig.activityType, activityType),
+        eq(rewardConfig.isActive, true)
+      ));
+    return config;
+  }
+
+  async createRewardConfig(config: InsertRewardConfig): Promise<RewardConfig> {
+    const [created] = await db.insert(rewardConfig).values(config).returning();
+    return created;
+  }
+
+  async updateRewardConfig(id: string, data: Partial<InsertRewardConfig>): Promise<RewardConfig> {
+    const [updated] = await db.update(rewardConfig)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(rewardConfig.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getTotalTokensEarned(userId: string): Promise<string> {
+    const result = await db.select({
+      total: sql<string>`COALESCE(SUM(CAST(${tokenTransactions.amount} AS NUMERIC)), 0)`
+    })
+    .from(tokenTransactions)
+    .where(and(
+      eq(tokenTransactions.userId, userId),
+      eq(tokenTransactions.transactionType, 'earn')
+    ));
+    return result[0]?.total || '0';
+  }
+
+  async getTotalTokensSpent(userId: string): Promise<string> {
+    const result = await db.select({
+      total: sql<string>`COALESCE(SUM(CAST(${tokenTransactions.amount} AS NUMERIC)), 0)`
+    })
+    .from(tokenTransactions)
+    .where(and(
+      eq(tokenTransactions.userId, userId),
+      eq(tokenTransactions.transactionType, 'spend')
+    ));
+    return result[0]?.total || '0';
   }
 }
 

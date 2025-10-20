@@ -1635,3 +1635,87 @@ export type TherapySession = typeof therapySessions.$inferSelect;
 
 export type InsertBiomarker = z.infer<typeof insertBiomarkerSchema>;
 export type Biomarker = typeof biomarkers.$inferSelect;
+
+// Crypto / Token System Tables
+export const tokenConfig = pgTable("token_config", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tokenName: text("token_name").notNull(), // "N+ICE"
+  tokenSymbol: text("token_symbol").notNull(), // "NICE"
+  mintAddress: text("mint_address").notNull().unique(), // Solana SPL token mint address
+  decimals: integer("decimals").default(9),
+  network: text("network").default('devnet'), // 'devnet' or 'mainnet'
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const tokenBalances = pgTable("token_balances", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  balance: text("balance").notNull().default('0'), // Stored as string to handle large numbers
+  walletAddress: text("wallet_address"), // User's Solana wallet address (optional)
+  lastUpdated: timestamp("last_updated").defaultNow(),
+});
+
+export const tokenTransactions = pgTable("token_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  transactionType: text("transaction_type").notNull(), // 'earn', 'spend', 'transfer'
+  amount: text("amount").notNull(), // Stored as string to handle large numbers
+  balanceBefore: text("balance_before").notNull(),
+  balanceAfter: text("balance_after").notNull(),
+  reason: text("reason").notNull(), // 'workout_completed', 'challenge_won', 'premium_feature', etc.
+  metadata: jsonb("metadata"), // Additional data (workout ID, challenge ID, etc.)
+  solanaSignature: text("solana_signature"), // Blockchain transaction signature
+  status: text("status").default('completed'), // 'pending', 'completed', 'failed'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const rewardConfig = pgTable("reward_config", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  activityType: text("activity_type").notNull().unique(), // 'workout', 'fasting', 'hydration', etc.
+  baseReward: integer("base_reward").notNull(), // Base tokens earned
+  minReward: integer("min_reward"), // Minimum tokens for this activity
+  maxReward: integer("max_reward"), // Maximum tokens for this activity
+  multiplierField: text("multiplier_field"), // Field to use for calculating bonus (e.g., 'duration', 'intensity')
+  description: text("description"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Insert schemas
+export const insertTokenConfigSchema = createInsertSchema(tokenConfig).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertTokenBalanceSchema = createInsertSchema(tokenBalances).omit({
+  id: true,
+  lastUpdated: true,
+});
+
+export const insertTokenTransactionSchema = createInsertSchema(tokenTransactions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertRewardConfigSchema = createInsertSchema(rewardConfig).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Types
+export type InsertTokenConfig = z.infer<typeof insertTokenConfigSchema>;
+export type TokenConfig = typeof tokenConfig.$inferSelect;
+
+export type InsertTokenBalance = z.infer<typeof insertTokenBalanceSchema>;
+export type TokenBalance = typeof tokenBalances.$inferSelect;
+
+export type InsertTokenTransaction = z.infer<typeof insertTokenTransactionSchema>;
+export type TokenTransaction = typeof tokenTransactions.$inferSelect;
+
+export type InsertRewardConfig = z.infer<typeof insertRewardConfigSchema>;
+export type RewardConfig = typeof rewardConfig.$inferSelect;

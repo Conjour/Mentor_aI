@@ -3587,6 +3587,28 @@ Return the response as a JSON object with this structure:
       
       // Mark session as complete
       const completedSession = await storage.completeWorkoutSession(sessionId, req.params.userId);
+      
+      // Reward user with N+ICE tokens for completing workout
+      try {
+        const { rewardService } = await import('./reward-service');
+        const exerciseCount = session.performanceData?.exercises?.length || 0;
+        const multiplier = exerciseCount >= 8 ? 1.5 : exerciseCount >= 5 ? 1.2 : 1;
+        
+        await rewardService.rewardUser({
+          userId: req.params.userId,
+          activityType: 'workout_complete',
+          metadata: {
+            sessionId: session.id,
+            workoutPlanId: session.workoutPlanId,
+            exerciseCount,
+          },
+          multiplier,
+        });
+      } catch (error) {
+        console.error('Failed to reward tokens for workout:', error);
+        // Don't fail the request if token reward fails
+      }
+      
       res.json(completedSession);
     } catch (error) {
       console.error("Complete workout session error:", error);
@@ -4113,6 +4135,25 @@ Return the response as a JSON object with this structure:
     }
     if (stats.totalChallenges === 10) {
       await storage.unlockAchievement(req.params.userId, "Challenge Master");
+    }
+    
+    // Reward user with N+ICE tokens for completing challenge
+    try {
+      const { rewardService } = await import('./reward-service');
+      const multiplier = challenge.difficulty === 'hard' ? 2 : challenge.difficulty === 'medium' ? 1.5 : 1;
+      await rewardService.rewardUser({
+        userId: req.params.userId,
+        activityType: 'challenge_complete',
+        metadata: {
+          challengeId: challenge.id,
+          title: challenge.title,
+          difficulty: challenge.difficulty,
+        },
+        multiplier,
+      });
+    } catch (error) {
+      console.error('Failed to reward tokens for challenge:', error);
+      // Don't fail the request if token reward fails
     }
     
     res.json(challenge);
@@ -7197,6 +7238,36 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       const { userId, id } = req.params;
       const { status, breakReason } = req.body;
       const session = await storage.endFastingSession(id, userId, status, breakReason);
+      
+      // Reward user with N+ICE tokens for completing fasting session
+      if (status === 'completed' && session) {
+        try {
+          const { rewardService } = await import('./reward-service');
+          const startTime = new Date(session.startTime);
+          const endTime = session.endTime ? new Date(session.endTime) : new Date();
+          const durationHours = (endTime.getTime() - startTime.getTime()) / (1000 * 60 * 60);
+          
+          // Calculate multiplier based on fasting duration
+          let multiplier = 1;
+          if (durationHours >= 24) multiplier = 2; // 24+ hours: 2x
+          else if (durationHours >= 16) multiplier = 1.5; // 16-24 hours: 1.5x
+          
+          await rewardService.rewardUser({
+            userId,
+            activityType: 'fasting_complete',
+            metadata: {
+              sessionId: session.id,
+              protocol: session.protocol,
+              durationHours: Math.round(durationHours * 10) / 10,
+            },
+            multiplier,
+          });
+        } catch (error) {
+          console.error('Failed to reward tokens for fasting:', error);
+          // Don't fail the request if token reward fails
+        }
+      }
+      
       res.json(session);
     } catch (error) {
       console.error("End fasting session error:", error);
@@ -7400,6 +7471,129 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     } catch (error: any) {
       console.error("Seed error:", error);
       res.status(500).json({ error: error.message || "Failed to seed data" });
+    }
+  });
+
+  // Crypto / Token System Routes (all protected with authentication)
+  app.get('/api/crypto/info', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { solanaService } = await import('./solana');
+      const tokenInfo = solanaService.getTokenInfo();
+      res.json(tokenInfo);
+    } catch (error) {
+      console.error("Get token info error:", error);
+      res.status(500).json({ error: "Failed to get token info" });
+    }
+  });
+
+  app.get('/api/crypto/balance/:userId', requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { userId } = req.params;
+      const { rewardService } = await import('./reward-service');
+      const balance = await rewardService.getUserBalance(userId);
+      res.json(balance);
+    } catch (error) {
+      console.error("Get balance error:", error);
+      res.status(500).json({ error: "Failed to get balance" });
+    }
+  });
+
+  app.get('/api/crypto/stats/:userId', requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { userId } = req.params;
+      const { rewardService } = await import('./reward-service');
+      const stats = await rewardService.getUserStats(userId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Get stats error:", error);
+      res.status(500).json({ error: "Failed to get stats" });
+    }
+  });
+
+  app.get('/api/crypto/transactions/:userId', requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { userId } = req.params;
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+      const { rewardService } = await import('./reward-service');
+      const transactions = await rewardService.getUserTransactions(userId, limit);
+      res.json(transactions);
+    } catch (error) {
+      console.error("Get transactions error:", error);
+      res.status(500).json({ error: "Failed to get transactions" });
+    }
+  });
+
+  app.post('/api/crypto/reward', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { activityType, metadata, multiplier } = req.body;
+
+      if (!activityType) {
+        return res.status(400).json({ error: "Activity type is required" });
+      }
+
+      const { rewardService } = await import('./reward-service');
+      // Only allow authenticated user to reward themselves (not arbitrary users)
+      const result = await rewardService.rewardUser({
+        userId: req.user.id,
+        activityType,
+        metadata,
+        multiplier,
+      });
+
+      if (!result.success) {
+        return res.status(400).json({ error: result.error });
+      }
+
+      res.json(result);
+    } catch (error) {
+      console.error("Reward user error:", error);
+      res.status(500).json({ error: "Failed to reward user" });
+    }
+  });
+
+  app.post('/api/crypto/spend', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { amount, reason, metadata } = req.body;
+
+      if (!amount || !reason) {
+        return res.status(400).json({ error: "Amount and reason are required" });
+      }
+
+      const { rewardService } = await import('./reward-service');
+      // Only allow authenticated user to spend their own tokens
+      const result = await rewardService.spendTokens(
+        req.user.id,
+        amount,
+        reason,
+        metadata
+      );
+
+      if (!result.success) {
+        return res.status(400).json({ error: result.error });
+      }
+
+      res.json(result);
+    } catch (error) {
+      console.error("Spend tokens error:", error);
+      res.status(500).json({ error: "Failed to spend tokens" });
+    }
+  });
+
+  app.get('/api/crypto/rewards', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const rewards = await storage.getRewardConfigs();
+      res.json(rewards);
+    } catch (error) {
+      console.error("Get reward configs error:", error);
+      res.status(500).json({ error: "Failed to get reward configurations" });
     }
   });
 

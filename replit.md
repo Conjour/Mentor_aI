@@ -42,6 +42,59 @@ Preferred communication style: Simple, everyday language.
     -   **Biomarker Tracking**: Multi-biomarker monitoring (blood glucose, ketones, HRV, RHR, testosterone, cortisol, custom) with 30-day trend charts, statistical analysis, context tagging, custom biomarker types, and visual goal range indicators.
     -   **Biohacking Insights**: Correlation analysis between fasting sessions, therapy sessions, and biomarker readings. Features activity overview, correlation analysis with data-driven insights, scatter plots, time range filtering, and quick stats.
 
+### Blockchain & Token System (N+ICE Token)
+-   **Blockchain Platform**: Solana (devnet for testing, mainnet-ready architecture).
+-   **Token Standard**: SPL Token with 9 decimals.
+-   **Token Details**:
+    -   **Name**: N+ICE Token
+    -   **Symbol**: NICE
+    -   **Mint Address**: HHvZxS6XskQnxNcrnfu48c47fhf74THw1XvvC3pJD1c (devnet)
+    -   **Platform Wallet**: 25WAPYEWnN2Q7gNhiurFQZeUA2wNVHFAEza3swN1J8nB
+    -   **Network**: Solana Devnet (RPC: https://api.devnet.solana.com)
+-   **Reward System Architecture**:
+    -   **Solana Service** (`server/solana.ts`): Manages wallet operations, token minting, and blockchain interactions
+    -   **Reward Service** (`server/reward-service.ts`): Handles reward distribution logic, validation, and transaction recording
+    -   **Database Schema**: 4 tables (token_balances, token_transactions, reward_configs, solana_config)
+-   **Tokenomics & Reward Structure**:
+    -   **Workout Completion**: 10 base tokens (multipliers: 5-7 exercises: 1.2x, 8+ exercises: 1.5x)
+    -   **Challenge Completion**: 100 base tokens (multipliers: easy: 1x, medium: 1.5x, hard: 2x)
+    -   **Fasting Sessions**: 25 base tokens (multipliers: <16h: 1x, 16-24h: 1.5x, 24h+: 2x)
+    -   **Daily Hydration Goal**: 3 tokens
+    -   **Daily Steps Goal**: 5 tokens
+    -   **Supplement Logged**: 2 tokens
+    -   **Mood Tracking**: 2 tokens
+    -   **Habit Completion**: 5 tokens
+    -   **Cold/Heat Therapy**: 15 tokens
+    -   **Biomarker Logged**: 5 tokens
+    -   **Crew Challenge**: 150 tokens
+    -   **Daily Login**: 1 token
+    -   **Weekly Streak**: 20 tokens
+    -   **Monthly Streak**: 100 tokens
+-   **Transaction Costs**: ~$0.001 per reward on Solana (extremely low, enabling frequent micro-rewards)
+-   **Frontend Integration**:
+    -   **Crypto Wallet Page** (`/crypto-wallet`): Full balance display, transaction history, earning opportunities
+    -   **Sidebar Integration**: Quick access via "N+ICE Wallet" link in Activities section
+    -   **Real-time Balance**: Users can view current balance, total earned, and total spent
+-   **API Endpoints**:
+    -   `GET /api/crypto/info` - Token information
+    -   `GET /api/crypto/balance/:userId` - User token balance
+    -   `GET /api/crypto/stats/:userId` - Earning/spending statistics
+    -   `GET /api/crypto/transactions/:userId` - Transaction history
+    -   `POST /api/crypto/reward` - Manual reward distribution
+    -   `POST /api/crypto/spend` - Token spending/redemption
+    -   `GET /api/crypto/rewards` - Reward configuration list
+-   **Security & Storage**:
+    -   Platform wallet keypair stored in `.solana-wallet.json` (excluded from version control)
+    -   Environment variable: `SOLANA_WALLET_SECRET_KEY` for deployment
+    -   All token operations are server-side for security
+    -   User cannot directly mint tokens; rewards are validated server-side
+-   **Future Enhancements**:
+    -   Redemption marketplace (premium features, courses, consultations)
+    -   Token staking for passive rewards
+    -   Social features (send tokens to accountability partners)
+    -   Migration to Solana mainnet for real value
+    -   Integration with DeFi protocols for additional yield
+
 ## External Dependencies
 -   **AI Integration**: OpenAI API (GPT-4o-mini).
 -   **Third-Party Services**: Google Fonts CDN.
