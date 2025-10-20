@@ -7604,6 +7604,78 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  app.post('/api/crypto/withdraw', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { destinationWallet, amount } = req.body;
+
+      if (!destinationWallet || !amount) {
+        return res.status(400).json({ error: "Destination wallet and amount are required" });
+      }
+
+      if (amount <= 0) {
+        return res.status(400).json({ error: "Amount must be greater than 0" });
+      }
+
+      const { solanaService } = await import('./solana');
+      const result = await solanaService.withdrawToExternalWallet(
+        req.user.id,
+        destinationWallet,
+        amount
+      );
+
+      res.json({
+        success: true,
+        signature: result.signature,
+        newBalance: solanaService.formatTokenAmount(result.newBalance),
+        message: `Successfully withdrew ${amount} tokens to ${destinationWallet.slice(0, 8)}...${destinationWallet.slice(-8)}`,
+      });
+    } catch (error) {
+      console.error("Withdraw tokens error:", error);
+      const message = error instanceof Error ? error.message : "Failed to withdraw tokens";
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.post('/api/crypto/deposit', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { transactionSignature } = req.body;
+
+      if (!transactionSignature) {
+        return res.status(400).json({ error: "Transaction signature is required" });
+      }
+
+      const { solanaService } = await import('./solana');
+      const result = await solanaService.verifyAndDepositFromExternalWallet(
+        req.user.id,
+        transactionSignature
+      );
+
+      if (!result.verified) {
+        return res.status(400).json({ error: "Transaction could not be verified" });
+      }
+
+      res.json({
+        success: true,
+        verified: result.verified,
+        amount: solanaService.formatTokenAmount(result.amount),
+        newBalance: solanaService.formatTokenAmount(result.newBalance),
+        message: `Successfully deposited ${solanaService.formatTokenAmount(result.amount)} tokens`,
+      });
+    } catch (error) {
+      console.error("Deposit tokens error:", error);
+      const message = error instanceof Error ? error.message : "Failed to deposit tokens";
+      res.status(500).json({ error: message });
+    }
+  });
+
   // Marketplace / Token Redemption Routes
   app.get('/api/marketplace/categories', requireAuth, async (req: AuthRequest, res) => {
     try {

@@ -1711,6 +1711,26 @@ export const userRedemptions = pgTable("user_redemptions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const externalWallets = pgTable("external_wallets", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  walletAddress: text("wallet_address").notNull().unique(), // Solana public key
+  walletType: text("wallet_type"), // 'phantom', 'solflare', 'backpack', etc.
+  isVerified: boolean("is_verified").default(false),
+  lastConnected: timestamp("last_connected").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const processedDeposits = pgTable("processed_deposits", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  transactionSignature: text("transaction_signature").notNull().unique(), // Solana transaction signature
+  amount: text("amount").notNull(), // Amount deposited (in lamports as string)
+  fromWallet: text("from_wallet").notNull(), // Source wallet address
+  toWallet: text("to_wallet").notNull(), // Destination (platform) wallet address
+  processedAt: timestamp("processed_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertTokenConfigSchema = createInsertSchema(tokenConfig).omit({
   id: true,
@@ -1745,6 +1765,17 @@ export const insertUserRedemptionSchema = createInsertSchema(userRedemptions).om
   createdAt: true,
 });
 
+export const insertExternalWalletSchema = createInsertSchema(externalWallets).omit({
+  id: true,
+  createdAt: true,
+  lastConnected: true,
+});
+
+export const insertProcessedDepositSchema = createInsertSchema(processedDeposits).omit({
+  id: true,
+  processedAt: true,
+});
+
 // Types
 export type InsertTokenConfig = z.infer<typeof insertTokenConfigSchema>;
 export type TokenConfig = typeof tokenConfig.$inferSelect;
@@ -1763,3 +1794,9 @@ export type RewardItem = typeof rewardItems.$inferSelect;
 
 export type InsertUserRedemption = z.infer<typeof insertUserRedemptionSchema>;
 export type UserRedemption = typeof userRedemptions.$inferSelect;
+
+export type InsertExternalWallet = z.infer<typeof insertExternalWalletSchema>;
+export type ExternalWallet = typeof externalWallets.$inferSelect;
+
+export type InsertProcessedDeposit = z.infer<typeof insertProcessedDepositSchema>;
+export type ProcessedDeposit = typeof processedDeposits.$inferSelect;

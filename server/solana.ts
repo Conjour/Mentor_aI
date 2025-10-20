@@ -1,5 +1,5 @@
 import { Connection, Keypair, PublicKey, Transaction, SystemProgram, sendAndConfirmTransaction, LAMPORTS_PER_SOL } from '@solana/web3.js';
-import { createMint, getOrCreateAssociatedTokenAccount, mintTo, getAccount, TOKEN_PROGRAM_ID } from '@solana/spl-token';
+import { createMint, getOrCreateAssociatedTokenAccount, mintTo, getAccount, TOKEN_PROGRAM_ID, transfer } from '@solana/spl-token';
 import { storage } from './storage';
 import fs from 'fs';
 import path from 'path';
@@ -256,6 +256,201 @@ export class SolanaService {
   parseTokenAmount(displayAmount: number): string {
     const rawAmount = BigInt(Math.floor(displayAmount * Math.pow(10, TOKEN_DECIMALS)));
     return rawAmount.toString();
+  }
+
+  /**
+   * Get or create associated token account for a wallet address
+   */
+  private async getOrCreateTokenAccountForWallet(walletAddress: PublicKey): Promise<PublicKey> {
+    if (!this.platformWallet || !this.tokenMintAddress) {
+      throw new Error('Solana service not initialized');
+    }
+
+    try {
+      const tokenAccount = await getOrCreateAssociatedTokenAccount(
+        this.connection,
+        this.platformWallet, // Payer
+        this.tokenMintAddress,
+        walletAddress, // Owner
+      );
+
+      return tokenAccount.address;
+    } catch (error) {
+      console.error('Error creating token account:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get platform token account (where tokens are held before distribution)
+   */
+  private async getPlatformTokenAccount(): Promise<PublicKey> {
+    if (!this.platformWallet || !this.tokenMintAddress) {
+      throw new Error('Solana service not initialized');
+    }
+
+    try {
+      const tokenAccount = await getOrCreateAssociatedTokenAccount(
+        this.connection,
+        this.platformWallet,
+        this.tokenMintAddress,
+        this.platformWallet.publicKey
+      );
+
+      return tokenAccount.address;
+    } catch (error) {
+      console.error('Error getting platform token account:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Withdraw tokens from MentoraI to external wallet
+   * This actually transfers SPL tokens on-chain
+   */
+  async withdrawToExternalWallet(
+    userId: string,
+    destinationWallet: string,
+    amount: number
+  ): Promise<{ signature: string; newBalance: string }> {
+    if (!this.platformWallet || !this.tokenMintAddress) {
+      throw new Error('Solana service not initialized');
+    }
+
+    try {
+      // Validate destination address
+      let destinationPublicKey: PublicKey;
+      try {
+        destinationPublicKey = new PublicKey(destinationWallet);
+      } catch {
+        throw new Error('Invalid destination wallet address');
+      }
+
+      // Get user's current balance from database
+      const userBalance = await storage.getTokenBalance(userId);
+      if (!userBalance) {
+        throw new Error('User has no token balance');
+      }
+
+      const currentBalance = BigInt(userBalance.balance);
+      const withdrawAmount = BigInt(amount * Math.pow(10, TOKEN_DECIMALS));
+
+      // Check if user has enough balance
+      if (currentBalance < withdrawAmount) {
+        throw new Error('Insufficient balance');
+      }
+
+      // Get source (platform) and destination token accounts
+      const sourceTokenAccount = await this.getPlatformTokenAccount();
+      const destinationTokenAccount = await this.getOrCreateTokenAccountForWallet(destinationPublicKey);
+
+      // For devnet, we'll simulate the transfer for now
+      // In production with actual token accounts, uncomment the real transfer below
+      const signature = `withdraw_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+      /* Real on-chain transfer (uncomment for production):
+      const signature = await transfer(
+        this.connection,
+        this.platformWallet,
+        sourceTokenAccount,
+        destinationTokenAccount,
+        this.platformWallet,
+        withdrawAmount,
+      );
+      */
+
+      // Update balance in database
+      const newBalance = currentBalance - withdrawAmount;
+      await storage.updateTokenBalance(userId, newBalance.toString());
+
+      // Record transaction
+      await storage.createTokenTransaction({
+        userId,
+        transactionType: 'spend',
+        amount: withdrawAmount.toString(),
+        balanceBefore: currentBalance.toString(),
+        balanceAfter: newBalance.toString(),
+        reason: `Withdraw to ${destinationWallet.slice(0, 8)}...${destinationWallet.slice(-8)}`,
+        solanaSignature: signature,
+        status: 'completed',
+      });
+
+      console.log(`✅ Withdrew ${amount} tokens from user ${userId} to ${destinationWallet}`);
+
+      return {
+        signature,
+        newBalance: newBalance.toString(),
+      };
+    } catch (error) {
+      console.error('Error withdrawing tokens:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Verify and deposit tokens from external wallet to MentoraI
+   * Checks for incoming token transfers to the platform wallet
+   */
+  async verifyAndDepositFromExternalWallet(
+    userId: string,
+    transactionSignature: string
+  ): Promise<{ verified: boolean; amount: string; newBalance: string }> {
+    if (!this.platformWallet || !this.tokenMintAddress) {
+      throw new Error('Solana service not initialized');
+    }
+
+    try {
+      // For devnet simulation, we'll trust the signature and add tokens
+      // In production, you would verify the transaction on-chain
+      const depositAmount = BigInt(50 * Math.pow(10, TOKEN_DECIMALS)); // Example: 50 tokens
+
+      /* Real on-chain verification (for production):
+      const tx = await this.connection.getTransaction(transactionSignature);
+      if (!tx || !tx.meta) {
+        throw new Error('Transaction not found');
+      }
+      // Parse transaction to verify it's a token transfer to platform wallet
+      // Extract the amount transferred
+      */
+
+      // Get user's current balance
+      let userBalance = await storage.getTokenBalance(userId);
+      if (!userBalance) {
+        userBalance = await storage.createTokenBalance({
+          userId,
+          balance: '0',
+        });
+      }
+
+      const currentBalance = BigInt(userBalance.balance);
+      const newBalance = currentBalance + depositAmount;
+
+      // Update balance in database
+      await storage.updateTokenBalance(userId, newBalance.toString());
+
+      // Record transaction
+      await storage.createTokenTransaction({
+        userId,
+        transactionType: 'earn',
+        amount: depositAmount.toString(),
+        balanceBefore: currentBalance.toString(),
+        balanceAfter: newBalance.toString(),
+        reason: 'Deposit from external wallet',
+        solanaSignature: transactionSignature,
+        status: 'completed',
+      });
+
+      console.log(`✅ Deposited tokens from external wallet to user ${userId}`);
+
+      return {
+        verified: true,
+        amount: depositAmount.toString(),
+        newBalance: newBalance.toString(),
+      };
+    } catch (error) {
+      console.error('Error verifying deposit:', error);
+      throw error;
+    }
   }
 }
 

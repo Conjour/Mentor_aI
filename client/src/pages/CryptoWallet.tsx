@@ -1,14 +1,19 @@
 import { useAuth } from "@/lib/auth-context";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Coins, TrendingUp, TrendingDown, Info, Award, Trophy, Wallet, ExternalLink, CheckCircle2, AlertCircle } from "lucide-react";
+import { Coins, TrendingUp, TrendingDown, Info, Award, Trophy, Wallet, ExternalLink, CheckCircle2, AlertCircle, Send, Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { formatDistanceToNow } from "date-fns";
 import { useSolanaWallet } from "@/hooks/useSolanaWallet";
 import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 interface TokenBalance {
   balance: number;
@@ -52,6 +57,11 @@ export default function CryptoWallet() {
   const { user } = useAuth();
   const { toast } = useToast();
   const { wallet, walletType, connecting, error, connect, disconnect, getInstalledWallets } = useSolanaWallet();
+  
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [depositOpen, setDepositOpen] = useState(false);
+  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [depositSignature, setDepositSignature] = useState("");
 
   const { data: tokenInfo } = useQuery<TokenInfo>({
     queryKey: ['/api/crypto/info'],
@@ -78,6 +88,54 @@ export default function CryptoWallet() {
 
   const installedWallets = getInstalledWallets();
 
+  const withdrawMutation = useMutation({
+    mutationFn: async (data: { destinationWallet: string; amount: number }) => {
+      return await apiRequest('POST', '/api/crypto/withdraw', data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/crypto/balance', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['/api/crypto/transactions', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['/api/crypto/stats', user?.id] });
+      toast({
+        title: "Withdrawal Successful",
+        description: "Tokens have been sent to your external wallet",
+      });
+      setWithdrawOpen(false);
+      setWithdrawAmount("");
+    },
+    onError: (error: Error) => {
+      toast({
+        variant: "destructive",
+        title: "Withdrawal Failed",
+        description: error.message || "Failed to withdraw tokens",
+      });
+    },
+  });
+
+  const depositMutation = useMutation({
+    mutationFn: async (data: { transactionSignature: string }) => {
+      return await apiRequest('POST', '/api/crypto/deposit', data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/crypto/balance', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['/api/crypto/transactions', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['/api/crypto/stats', user?.id] });
+      toast({
+        title: "Deposit Successful",
+        description: "Tokens have been added to your account",
+      });
+      setDepositOpen(false);
+      setDepositSignature("");
+    },
+    onError: (error: Error) => {
+      toast({
+        variant: "destructive",
+        title: "Deposit Failed",
+        description: error.message || "Failed to verify deposit",
+      });
+    },
+  });
+
   const handleConnect = async (type: 'phantom' | 'solflare' | 'backpack') => {
     await connect(type);
     if (!error) {
@@ -93,6 +151,56 @@ export default function CryptoWallet() {
     toast({
       title: "Wallet Disconnected",
       description: "Your external wallet has been disconnected",
+    });
+  };
+
+  const handleWithdraw = () => {
+    if (!wallet.publicKey) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Please connect your wallet first",
+      });
+      return;
+    }
+
+    const amount = parseFloat(withdrawAmount);
+    if (isNaN(amount) || amount <= 0) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Please enter a valid amount",
+      });
+      return;
+    }
+
+    if (balance && amount > balance.balance) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Insufficient balance",
+      });
+      return;
+    }
+
+    withdrawMutation.mutate({
+      destinationWallet: wallet.publicKey.toString(),
+      amount,
+    });
+  };
+
+  const handleDeposit = () => {
+    if (!depositSignature.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Please enter a transaction signature",
+      });
+      return;
+    }
+
+    depositMutation.mutate({
+      transactionSignature: depositSignature,
     });
   };
 
@@ -204,22 +312,162 @@ export default function CryptoWallet() {
 
               <Separator />
 
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  onClick={handleDisconnect}
-                  data-testid="button-disconnect-wallet"
-                  className="flex-1"
-                >
-                  Disconnect Wallet
-                </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Dialog open={withdrawOpen} onOpenChange={setWithdrawOpen}>
+                  <DialogTrigger asChild>
+                    <Button
+                      variant="default"
+                      data-testid="button-open-withdraw"
+                      className="flex items-center gap-2"
+                    >
+                      <Send className="h-4 w-4" />
+                      Withdraw
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent data-testid="dialog-withdraw">
+                    <DialogHeader>
+                      <DialogTitle>Withdraw Tokens</DialogTitle>
+                      <DialogDescription>
+                        Transfer N+ICE tokens from MentoraI to your connected wallet
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label>Destination Wallet</Label>
+                        <Input
+                          value={wallet.publicKey?.toString() || ''}
+                          readOnly
+                          className="font-mono text-xs"
+                          data-testid="input-destination-wallet"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="withdraw-amount">Amount</Label>
+                        <Input
+                          id="withdraw-amount"
+                          type="number"
+                          placeholder="Enter amount"
+                          value={withdrawAmount}
+                          onChange={(e) => setWithdrawAmount(e.target.value)}
+                          data-testid="input-withdraw-amount"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Available: {balance?.balance.toLocaleString() || 0} NICE
+                        </p>
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button
+                        variant="outline"
+                        onClick={() => setWithdrawOpen(false)}
+                        disabled={withdrawMutation.isPending}
+                        data-testid="button-cancel-withdraw"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        onClick={handleWithdraw}
+                        disabled={withdrawMutation.isPending}
+                        data-testid="button-confirm-withdraw"
+                      >
+                        {withdrawMutation.isPending ? 'Processing...' : 'Withdraw'}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+
+                <Dialog open={depositOpen} onOpenChange={setDepositOpen}>
+                  <DialogTrigger asChild>
+                    <Button
+                      variant="outline"
+                      data-testid="button-open-deposit"
+                      className="flex items-center gap-2"
+                    >
+                      <Download className="h-4 w-4" />
+                      Deposit
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent data-testid="dialog-deposit">
+                    <DialogHeader>
+                      <DialogTitle>Deposit Tokens</DialogTitle>
+                      <DialogDescription>
+                        Verify a token transfer from your wallet to MentoraI
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div className="p-3 bg-muted/50 rounded-lg text-sm">
+                        <p className="font-medium mb-2">How to deposit:</p>
+                        <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
+                          <li>Send NICE tokens to the platform wallet</li>
+                          <li>Copy the transaction signature</li>
+                          <li>Paste it below to verify</li>
+                        </ol>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Platform Wallet</Label>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            value={tokenInfo?.mintAddress.slice(0, 44) || ''}
+                            readOnly
+                            className="font-mono text-xs"
+                            data-testid="input-platform-wallet"
+                          />
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              if (tokenInfo?.mintAddress) {
+                                navigator.clipboard.writeText(tokenInfo.mintAddress);
+                                toast({ title: "Copied to clipboard" });
+                              }
+                            }}
+                            data-testid="button-copy-platform-wallet"
+                          >
+                            Copy
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="deposit-signature">Transaction Signature</Label>
+                        <Input
+                          id="deposit-signature"
+                          placeholder="Paste transaction signature"
+                          value={depositSignature}
+                          onChange={(e) => setDepositSignature(e.target.value)}
+                          data-testid="input-deposit-signature"
+                        />
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button
+                        variant="outline"
+                        onClick={() => setDepositOpen(false)}
+                        disabled={depositMutation.isPending}
+                        data-testid="button-cancel-deposit"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        onClick={handleDeposit}
+                        disabled={depositMutation.isPending}
+                        data-testid="button-confirm-deposit"
+                      >
+                        {depositMutation.isPending ? 'Verifying...' : 'Verify Deposit'}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
               </div>
 
-              <div className="p-3 bg-muted/50 rounded-lg">
-                <p className="text-xs text-muted-foreground">
-                  <strong>Coming Soon:</strong> Transfer tokens between your MentoraI account and external wallet, stake for rewards, and more!
-                </p>
-              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleDisconnect}
+                data-testid="button-disconnect-wallet"
+                className="w-full"
+              >
+                Disconnect Wallet
+              </Button>
             </div>
           ) : (
             <div className="space-y-4">
