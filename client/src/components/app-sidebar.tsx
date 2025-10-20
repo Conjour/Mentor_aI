@@ -332,7 +332,8 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup>
+        {/* Activities section hidden per user request */}
+        {/* <SidebarGroup>
           <SidebarGroupLabel>Activities</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -352,7 +353,7 @@ export function AppSidebar() {
               ))}
             </SidebarMenu>
           </SidebarGroupContent>
-        </SidebarGroup>
+        </SidebarGroup> */}
 
         <SidebarGroup>
           <SidebarGroupLabel>Social</SidebarGroupLabel>
