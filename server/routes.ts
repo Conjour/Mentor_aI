@@ -3596,7 +3596,7 @@ Return the response as a JSON object with this structure:
         
         await rewardService.rewardUser({
           userId: req.params.userId,
-          activityType: 'workout_complete',
+          activityType: 'workout_completed',
           metadata: {
             sessionId: session.id,
             workoutPlanId: session.workoutPlanId,
@@ -4139,11 +4139,12 @@ Return the response as a JSON object with this structure:
     
     // Reward user with N+ICE tokens for completing challenge
     try {
+      console.log('🎯 Attempting to reward tokens for challenge completion...');
       const { rewardService } = await import('./reward-service');
       const multiplier = challenge.difficulty === 'hard' ? 2 : challenge.difficulty === 'medium' ? 1.5 : 1;
-      await rewardService.rewardUser({
+      const result = await rewardService.rewardUser({
         userId: req.params.userId,
-        activityType: 'challenge_complete',
+        activityType: 'challenge_completed',
         metadata: {
           challengeId: challenge.id,
           title: challenge.title,
@@ -4151,8 +4152,14 @@ Return the response as a JSON object with this structure:
         },
         multiplier,
       });
+      
+      if (result.success) {
+        console.log(`✅ Successfully rewarded ${result.tokensEarned} tokens for challenge completion`);
+      } else {
+        console.error(`❌ Failed to reward tokens: ${result.error}`);
+      }
     } catch (error) {
-      console.error('Failed to reward tokens for challenge:', error);
+      console.error('❌ Exception while rewarding tokens for challenge:', error);
       // Don't fail the request if token reward fails
     }
     
@@ -7254,7 +7261,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
           
           await rewardService.rewardUser({
             userId,
-            activityType: 'fasting_complete',
+            activityType: 'fasting_completed',
             metadata: {
               sessionId: session.id,
               protocol: session.protocol,
