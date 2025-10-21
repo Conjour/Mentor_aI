@@ -67,7 +67,10 @@ import {
   type TokenBalance, type InsertTokenBalance,
   type TokenTransaction, type InsertTokenTransaction,
   type RewardConfig, type InsertRewardConfig,
-  tokenConfig, tokenBalances, tokenTransactions, rewardConfig
+  type ExternalWallet, type InsertExternalWallet,
+  type ProcessedDeposit, type InsertProcessedDeposit,
+  tokenConfig, tokenBalances, tokenTransactions, rewardConfig,
+  externalWallets, processedDeposits
 } from "@shared/schema";
 import { eq, and, desc, sql, gte, lte, or, ilike } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -483,6 +486,18 @@ export interface IStorage {
   updateRewardConfig(id: string, data: Partial<InsertRewardConfig>): Promise<RewardConfig>;
   getTotalTokensEarned(userId: string): Promise<string>;
   getTotalTokensSpent(userId: string): Promise<string>;
+  
+  // External Wallets
+  getExternalWallet(userId: string): Promise<any | undefined>;
+  getExternalWalletByAddress(walletAddress: string): Promise<any | undefined>;
+  createExternalWallet(wallet: any): Promise<any>;
+  updateExternalWallet(userId: string, data: any): Promise<any>;
+  deleteExternalWallet(userId: string): Promise<void>;
+  
+  // Processed Deposits
+  getProcessedDeposit(transactionSignature: string): Promise<any | undefined>;
+  createProcessedDeposit(deposit: any): Promise<any>;
+  getProcessedDeposits(userId: string, limit?: number): Promise<any[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -3142,6 +3157,52 @@ export class DatabaseStorage implements IStorage {
       eq(tokenTransactions.transactionType, 'spend')
     ));
     return result[0]?.total || '0';
+  }
+
+  // External Wallets
+  async getExternalWallet(userId: string): Promise<ExternalWallet | undefined> {
+    const [wallet] = await db.select().from(externalWallets).where(eq(externalWallets.userId, userId));
+    return wallet;
+  }
+
+  async getExternalWalletByAddress(walletAddress: string): Promise<ExternalWallet | undefined> {
+    const [wallet] = await db.select().from(externalWallets).where(eq(externalWallets.walletAddress, walletAddress));
+    return wallet;
+  }
+
+  async createExternalWallet(wallet: InsertExternalWallet): Promise<ExternalWallet> {
+    const [created] = await db.insert(externalWallets).values(wallet).returning();
+    return created;
+  }
+
+  async updateExternalWallet(userId: string, data: Partial<InsertExternalWallet>): Promise<ExternalWallet> {
+    const [updated] = await db.update(externalWallets)
+      .set({ ...data, lastConnected: new Date() })
+      .where(eq(externalWallets.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  async deleteExternalWallet(userId: string): Promise<void> {
+    await db.delete(externalWallets).where(eq(externalWallets.userId, userId));
+  }
+
+  // Processed Deposits
+  async getProcessedDeposit(transactionSignature: string): Promise<ProcessedDeposit | undefined> {
+    const [deposit] = await db.select().from(processedDeposits).where(eq(processedDeposits.transactionSignature, transactionSignature));
+    return deposit;
+  }
+
+  async createProcessedDeposit(deposit: InsertProcessedDeposit): Promise<ProcessedDeposit> {
+    const [created] = await db.insert(processedDeposits).values(deposit).returning();
+    return created;
+  }
+
+  async getProcessedDeposits(userId: string, limit: number = 50): Promise<ProcessedDeposit[]> {
+    return db.select().from(processedDeposits)
+      .where(eq(processedDeposits.userId, userId))
+      .orderBy(desc(processedDeposits.processedAt))
+      .limit(limit);
   }
 }
 

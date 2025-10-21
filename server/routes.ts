@@ -7604,6 +7604,76 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  app.post('/api/crypto/wallet/register', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { walletAddress, walletType } = req.body;
+
+      if (!walletAddress) {
+        return res.status(400).json({ error: "Wallet address is required" });
+      }
+
+      // Check if wallet is already registered to another user
+      const existingWallet = await storage.getExternalWalletByAddress(walletAddress);
+      if (existingWallet && existingWallet.userId !== req.user.id) {
+        return res.status(400).json({ error: "This wallet is already registered to another user" });
+      }
+
+      // Check if user already has a wallet registered
+      const userWallet = await storage.getExternalWallet(req.user.id);
+      if (userWallet) {
+        // Update existing wallet
+        const updated = await storage.updateExternalWallet(req.user.id, {
+          walletAddress,
+          walletType: walletType || userWallet.walletType,
+          isVerified: true,
+        });
+        return res.json({
+          success: true,
+          wallet: updated,
+          message: "Wallet updated successfully",
+        });
+      } else {
+        // Create new wallet
+        const created = await storage.createExternalWallet({
+          userId: req.user.id,
+          walletAddress,
+          walletType: walletType || 'phantom',
+          isVerified: true,
+        });
+        return res.json({
+          success: true,
+          wallet: created,
+          message: "Wallet registered successfully",
+        });
+      }
+    } catch (error) {
+      console.error("Register wallet error:", error);
+      const message = error instanceof Error ? error.message : "Failed to register wallet";
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.get('/api/crypto/wallet/status', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const wallet = await storage.getExternalWallet(req.user.id);
+      res.json({
+        registered: !!wallet,
+        wallet: wallet || null,
+      });
+    } catch (error) {
+      console.error("Get wallet status error:", error);
+      res.status(500).json({ error: "Failed to get wallet status" });
+    }
+  });
+
   app.post('/api/crypto/withdraw', requireAuth, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {
@@ -7618,6 +7688,12 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
 
       if (amount <= 0) {
         return res.status(400).json({ error: "Amount must be greater than 0" });
+      }
+
+      // Verify the wallet is registered to this user
+      const registeredWallet = await storage.getExternalWallet(req.user.id);
+      if (!registeredWallet || registeredWallet.walletAddress !== destinationWallet) {
+        return res.status(403).json({ error: "Wallet not registered or doesn't match your registered wallet" });
       }
 
       const { solanaService } = await import('./solana');
@@ -7652,15 +7728,37 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         return res.status(400).json({ error: "Transaction signature is required" });
       }
 
+      // Check if user has a registered wallet
+      const registeredWallet = await storage.getExternalWallet(req.user.id);
+      if (!registeredWallet) {
+        return res.status(403).json({ error: "No wallet registered. Please connect and register your wallet first." });
+      }
+
+      // Check if this transaction has already been processed (prevent replay attacks)
+      const existingDeposit = await storage.getProcessedDeposit(transactionSignature);
+      if (existingDeposit) {
+        return res.status(400).json({ error: "This transaction has already been processed" });
+      }
+
       const { solanaService } = await import('./solana');
       const result = await solanaService.verifyAndDepositFromExternalWallet(
         req.user.id,
+        registeredWallet.walletAddress,
         transactionSignature
       );
 
       if (!result.verified) {
-        return res.status(400).json({ error: "Transaction could not be verified" });
+        return res.status(400).json({ error: "Transaction could not be verified or doesn't match your registered wallet" });
       }
+
+      // Record this transaction as processed to prevent replay attacks
+      await storage.createProcessedDeposit({
+        userId: req.user.id,
+        transactionSignature,
+        amount: result.amount,
+        fromWallet: registeredWallet.walletAddress,
+        toWallet: result.toWallet || 'platform',
+      });
 
       res.json({
         success: true,

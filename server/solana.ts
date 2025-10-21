@@ -393,8 +393,9 @@ export class SolanaService {
    */
   async verifyAndDepositFromExternalWallet(
     userId: string,
+    userWalletAddress: string,
     transactionSignature: string
-  ): Promise<{ verified: boolean; amount: string; newBalance: string }> {
+  ): Promise<{ verified: boolean; amount: string; newBalance: string; toWallet?: string }> {
     if (!this.platformWallet || !this.tokenMintAddress) {
       throw new Error('Solana service not initialized');
     }
@@ -446,6 +447,7 @@ export class SolanaService {
         verified: true,
         amount: depositAmount.toString(),
         newBalance: newBalance.toString(),
+        toWallet: this.platformWallet.publicKey.toString(),
       };
     } catch (error) {
       console.error('Error verifying deposit:', error);
