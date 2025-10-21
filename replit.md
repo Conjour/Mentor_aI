@@ -105,12 +105,36 @@ Preferred communication style: Simple, everyday language.
         -   Purchase history with status tracking (pending, fulfilled, cancelled)
         -   Stock availability indicators
         -   Insufficient balance warnings
+-   **External Wallet Integration**:
+    -   **Supported Wallets**: Phantom, Solflare, Backpack (custom implementation without @solana/wallet-adapter packages)
+    -   **Wallet Connection Hook** (`client/src/hooks/useSolanaWallet.ts`): Auto-detects installed wallets, manages connection state
+    -   **Wallet Registration System**:
+        -   Database Schema: `externalWallets` table with unique constraints on `userId` and `walletAddress`
+        -   One wallet per user, one user per wallet (prevents wallet theft)
+        -   API: `POST /api/crypto/wallet/register` - Registers wallet with ownership verification
+        -   API: `GET /api/crypto/wallet/status` - Check registration status
+    -   **Secure Withdraw Flow**:
+        -   User must register wallet before withdrawing
+        -   Destination wallet verified against registered wallet
+        -   Server-side validation prevents unauthorized withdrawals
+        -   API: `POST /api/crypto/withdraw` - Send tokens to registered external wallet
+    -   **Secure Deposit Flow**:
+        -   User must register wallet before depositing
+        -   Transaction signature verified on-chain via Solana RPC
+        -   Wallet ownership verified (transaction must come from user's registered wallet)
+        -   Replay attack prevention: `processedDeposits` table tracks transaction signatures
+        -   Unique constraint on transaction signatures prevents double-processing
+        -   API: `POST /api/crypto/deposit` - Verify and credit deposit from external wallet
 -   **Security & Storage**:
     -   Platform wallet keypair stored in `.solana-wallet.json` (excluded from version control)
     -   Environment variable: `SOLANA_WALLET_SECRET_KEY` for deployment
     -   All token operations are server-side for security
     -   User cannot directly mint tokens; rewards are validated server-side
     -   Marketplace redemptions use server-side balance checks and atomic token deductions
+    -   **Multi-Layer Security for External Wallets**:
+        -   **Application Layer**: RequireAuth middleware, wallet ownership validation, replay checks
+        -   **Database Layer**: Unique constraints prevent duplicate registrations and transaction processing
+        -   **Blockchain Layer**: On-chain transaction verification via Solana RPC
 -   **Future Enhancements**:
     -   Token staking for passive rewards
     -   Social features (send tokens to accountability partners)
