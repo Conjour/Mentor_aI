@@ -86,7 +86,32 @@ export default function CryptoWallet() {
     queryKey: ['/api/crypto/rewards'],
   });
 
+  const { data: walletStatus } = useQuery<{ registered: boolean; wallet: any }>({
+    queryKey: ['/api/crypto/wallet/status'],
+    enabled: !!user?.id,
+  });
+
   const installedWallets = getInstalledWallets();
+
+  const registerWalletMutation = useMutation({
+    mutationFn: async (data: { walletAddress: string; walletType: string }) => {
+      return await apiRequest('POST', '/api/crypto/wallet/register', data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/crypto/wallet/status'] });
+      toast({
+        title: "Wallet Registered",
+        description: "Your wallet has been securely registered",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        variant: "destructive",
+        title: "Registration Failed",
+        description: error.message || "Failed to register wallet",
+      });
+    },
+  });
 
   const withdrawMutation = useMutation({
     mutationFn: async (data: { destinationWallet: string; amount: number }) => {
@@ -138,12 +163,22 @@ export default function CryptoWallet() {
 
   const handleConnect = async (type: 'phantom' | 'solflare' | 'backpack') => {
     await connect(type);
-    if (!error) {
-      toast({
-        title: "Wallet Connected",
-        description: `Successfully connected to ${type}`,
-      });
-    }
+    
+    // Wait a moment for wallet state to update
+    setTimeout(() => {
+      if (wallet.publicKey && !error) {
+        // Register the wallet with the backend
+        registerWalletMutation.mutate({
+          walletAddress: wallet.publicKey.toString(),
+          walletType: type,
+        });
+        
+        toast({
+          title: "Wallet Connected",
+          description: `Successfully connected to ${type}`,
+        });
+      }
+    }, 100);
   };
 
   const handleDisconnect = async () => {
@@ -190,6 +225,15 @@ export default function CryptoWallet() {
   };
 
   const handleDeposit = () => {
+    if (!walletStatus?.registered) {
+      toast({
+        variant: "destructive",
+        title: "Wallet Not Registered",
+        description: "Please connect and register your wallet first",
+      });
+      return;
+    }
+
     if (!depositSignature.trim()) {
       toast({
         variant: "destructive",
