@@ -63,6 +63,7 @@ import RecipeLibrary from "@/pages/RecipeLibrary";
 import RunningCircuits from "@/pages/RunningCircuits";
 import TrailDiscovery from "@/pages/TrailDiscovery";
 import FinancialJournal from "@/pages/FinancialJournal";
+import FinancialTransactions from "@/pages/FinancialTransactions";
 import Whoop from "@/pages/Whoop";
 import WhoopLive from "@/pages/WhoopLive";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
@@ -268,6 +269,9 @@ function Router() {
       </Route>
       <Route path="/financial-journal">
         <ProtectedRouteWrapper component={FinancialJournal} />
+      </Route>
+      <Route path="/financial-transactions">
+        <ProtectedRouteWrapper component={FinancialTransactions} />
       </Route>
       <Route path="/whoop">
         <ProtectedRouteWrapper component={Whoop} />
