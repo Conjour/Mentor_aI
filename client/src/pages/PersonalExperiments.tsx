@@ -17,6 +17,7 @@ import { z } from "zod";
 import { Plus, Beaker, TrendingUp, Calendar, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+import { VoiceInput } from "@/components/VoiceInput";
 
 const formSchema = insertPersonalExperimentSchema.omit({ userId: true }).extend({
   endDate: z.string().optional().transform((val) => val && val.trim() !== '' ? val : null),
@@ -165,7 +166,13 @@ export default function PersonalExperiments() {
                     name="hypothesis"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Hypothesis</FormLabel>
+                        <div className="flex items-center justify-between">
+                          <FormLabel>Hypothesis</FormLabel>
+                          <VoiceInput
+                            onTranscript={(text) => field.onChange(field.value + (field.value ? ' ' : '') + text)}
+                            testId="voice-input-hypothesis"
+                          />
+                        </div>
                         <FormControl>
                           <Textarea {...field} placeholder="What do you expect to happen?" data-testid="textarea-hypothesis" />
                         </FormControl>
@@ -182,7 +189,13 @@ export default function PersonalExperiments() {
                     name="protocol"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Protocol</FormLabel>
+                        <div className="flex items-center justify-between">
+                          <FormLabel>Protocol</FormLabel>
+                          <VoiceInput
+                            onTranscript={(text) => field.onChange(field.value + (field.value ? ' ' : '') + text)}
+                            testId="voice-input-protocol"
+                          />
+                        </div>
                         <FormControl>
                           <Textarea {...field} placeholder="Describe your experimental design and procedures" data-testid="textarea-protocol" />
                         </FormControl>
