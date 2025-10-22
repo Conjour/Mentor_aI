@@ -230,9 +230,40 @@ export async function cancelRedemption(userId: string, redemptionId: string) {
 }
 
 export const REWARD_CATEGORIES = [
-  { id: 'premium_features', name: 'Premium Features', icon: 'Sparkles' },
-  { id: 'wellness_courses', name: 'Wellness Courses', icon: 'GraduationCap' },
-  { id: 'consultations', name: 'Consultations', icon: 'Users' },
-  { id: 'exclusive_content', name: 'Exclusive Content', icon: 'Lock' },
-  { id: 'physical_rewards', name: 'Physical Rewards', icon: 'Gift' },
+  { 
+    id: 'premium_features', 
+    name: 'Premium Features', 
+    icon: 'Sparkles',
+    description: 'Unlock advanced features like program builders, AI coaches, and premium memberships'
+  },
+  { 
+    id: 'wellness_courses', 
+    name: 'Wellness Courses', 
+    icon: 'GraduationCap',
+    description: 'Educational courses on nutrition, biohacking, mental resilience, and holistic health'
+  },
+  { 
+    id: 'consultations', 
+    name: 'Consultations', 
+    icon: 'Users',
+    description: '1-on-1 sessions with certified wellness coaches and health professionals'
+  },
+  { 
+    id: 'exclusive_content', 
+    name: 'Exclusive Content', 
+    icon: 'Lock',
+    description: 'Access premium meal plans, workout programs, and expert-curated content'
+  },
+  { 
+    id: 'physical_rewards', 
+    name: 'Physical Rewards', 
+    icon: 'Gift',
+    description: 'Branded merchandise, athletic wear, and wellness products shipped to you'
+  },
 ] as const;
+
+export const VALID_CATEGORIES = ['premium_features', 'wellness_courses', 'consultations', 'exclusive_content', 'physical_rewards'] as const;
+
+export function isValidCategory(category: string): boolean {
+  return (VALID_CATEGORIES as readonly string[]).includes(category);
+}

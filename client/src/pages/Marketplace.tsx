@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { 
@@ -59,6 +60,7 @@ interface Category {
   id: string;
   name: string;
   icon: string;
+  description: string;
 }
 
 const CATEGORY_ICONS = {
@@ -76,7 +78,7 @@ export default function Marketplace() {
   const [selectedItem, setSelectedItem] = useState<RewardItem | null>(null);
   const [isRedeemDialogOpen, setIsRedeemDialogOpen] = useState(false);
 
-  const { data: balance, isLoading: balanceLoading } = useQuery({
+  const { data: balance, isLoading: balanceLoading } = useQuery<{ balance: number }>({
     queryKey: ['/api/crypto/balance', user?.id],
     enabled: !!user,
   });
@@ -107,11 +109,16 @@ export default function Marketplace() {
 
   const redeemMutation = useMutation({
     mutationFn: async (itemId: string) => {
-      return apiRequest('/api/marketplace/redeem', {
+      const response = await fetch('/api/marketplace/redeem', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ itemId }),
       });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to redeem');
+      }
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/crypto/balance'] });
@@ -167,12 +174,13 @@ export default function Marketplace() {
   const featuredItems = items.filter(item => item.featured);
 
   return (
-    <div className="container mx-auto p-4 md:p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold" data-testid="heading-marketplace">Token Marketplace</h1>
-          <p className="text-muted-foreground">Redeem your N+ICE tokens for exclusive rewards</p>
-        </div>
+    <TooltipProvider>
+      <div className="container mx-auto p-4 md:p-6 space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold" data-testid="heading-marketplace">Token Marketplace</h1>
+            <p className="text-muted-foreground">Redeem your N+ICE tokens for exclusive rewards</p>
+          </div>
         <Card className="w-fit">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium">Your Balance</CardTitle>
@@ -253,16 +261,22 @@ export default function Marketplace() {
               {categories.map((category) => {
                 const Icon = CATEGORY_ICONS[category.icon as keyof typeof CATEGORY_ICONS] || Sparkles;
                 return (
-                  <Button
-                    key={category.id}
-                    variant={selectedCategory === category.id ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => setSelectedCategory(category.id)}
-                    data-testid={`button-category-${category.id}`}
-                  >
-                    <Icon className="w-4 h-4 mr-2" />
-                    {category.name}
-                  </Button>
+                  <Tooltip key={category.id}>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant={selectedCategory === category.id ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setSelectedCategory(category.id)}
+                        data-testid={`button-category-${category.id}`}
+                      >
+                        <Icon className="w-4 h-4 mr-2" />
+                        {category.name}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p className="max-w-xs">{category.description}</p>
+                    </TooltipContent>
+                  </Tooltip>
                 );
               })}
             </div>
@@ -444,6 +458,7 @@ export default function Marketplace() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+      </div>
+    </TooltipProvider>
   );
 }
