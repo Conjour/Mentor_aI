@@ -39,6 +39,12 @@ export function useVoiceActivation({
   const wakeWordRecognitionRef = useRef<any>(null);
   const commandRecognitionRef = useRef<any>(null);
   const commandTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const isListeningForWakeWordRef = useRef(false);
+  const autoListenRef = useRef(autoListen);
+
+  useEffect(() => {
+    autoListenRef.current = autoListen;
+  }, [autoListen]);
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -65,6 +71,7 @@ export function useVoiceActivation({
             console.error('Error stopping wake word recognition:', e);
           }
         }
+        isListeningForWakeWordRef.current = false;
         setIsListeningForWakeWord(false);
         
         startCommandListening();
@@ -73,7 +80,7 @@ export function useVoiceActivation({
 
     wakeWordRecognitionRef.current.onerror = (event: SpeechRecognitionErrorEvent) => {
       console.error('Wake word recognition error:', event.error);
-      if (event.error === 'no-speech' && isListeningForWakeWord) {
+      if (event.error === 'no-speech' && isListeningForWakeWordRef.current) {
         try {
           wakeWordRecognitionRef.current?.start();
         } catch (e) {
@@ -83,7 +90,7 @@ export function useVoiceActivation({
     };
 
     wakeWordRecognitionRef.current.onend = () => {
-      if (isListeningForWakeWord && autoListen) {
+      if (isListeningForWakeWordRef.current && autoListenRef.current) {
         try {
           wakeWordRecognitionRef.current?.start();
         } catch (e) {
@@ -105,7 +112,7 @@ export function useVoiceActivation({
       setIsActive(false);
       setIsListeningForCommand(false);
       
-      if (autoListen) {
+      if (autoListenRef.current) {
         setTimeout(() => {
           startWakeWordListening();
         }, 500);
@@ -117,7 +124,7 @@ export function useVoiceActivation({
       setIsActive(false);
       setIsListeningForCommand(false);
       
-      if (autoListen) {
+      if (autoListenRef.current) {
         setTimeout(() => {
           startWakeWordListening();
         }, 500);
@@ -128,7 +135,7 @@ export function useVoiceActivation({
       setIsListeningForCommand(false);
       setIsActive(false);
       
-      if (autoListen) {
+      if (autoListenRef.current) {
         setTimeout(() => {
           startWakeWordListening();
         }, 500);
@@ -154,7 +161,7 @@ export function useVoiceActivation({
         clearTimeout(commandTimeoutRef.current);
       }
     };
-  }, [wakeWord, onActivated, onCommand, autoListen, isListeningForWakeWord]);
+  }, [wakeWord, onActivated, onCommand]);
 
   const startWakeWordListening = useCallback(() => {
     if (!isSupported || !wakeWordRecognitionRef.current) return;
@@ -167,6 +174,7 @@ export function useVoiceActivation({
       setIsActive(false);
       
       wakeWordRecognitionRef.current.start();
+      isListeningForWakeWordRef.current = true;
       setIsListeningForWakeWord(true);
     } catch (error) {
       console.error('Error starting wake word listening:', error);
@@ -195,7 +203,7 @@ export function useVoiceActivation({
         setIsListeningForCommand(false);
         setIsActive(false);
         
-        if (autoListen) {
+        if (autoListenRef.current) {
           setTimeout(() => {
             startWakeWordListening();
           }, 500);
@@ -206,7 +214,7 @@ export function useVoiceActivation({
       setIsListeningForCommand(false);
       setIsActive(false);
     }
-  }, [isSupported, autoListen, startWakeWordListening]);
+  }, [isSupported, startWakeWordListening]);
 
   const stopListening = useCallback(() => {
     if (wakeWordRecognitionRef.current) {
@@ -227,6 +235,7 @@ export function useVoiceActivation({
       clearTimeout(commandTimeoutRef.current);
     }
     
+    isListeningForWakeWordRef.current = false;
     setIsListeningForWakeWord(false);
     setIsListeningForCommand(false);
     setIsActive(false);
