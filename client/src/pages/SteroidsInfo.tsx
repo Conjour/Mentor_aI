@@ -2,13 +2,20 @@ import { Card } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertTriangle, BookOpen, Shield, Syringe } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SpeakButton } from "@/components/SpeakButton";
 
 export default function SteroidsInfo() {
   return (
     <div className="h-full overflow-auto p-4 md:p-6">
       <div className="max-w-6xl mx-auto space-y-6">
         <div>
-          <h1 className="text-3xl font-bold">Steroids & Performance Enhancing Drugs</h1>
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <h1 className="text-3xl font-bold">Steroids & Performance Enhancing Drugs</h1>
+            <SpeakButton 
+              text="Steroids and Performance Enhancing Drugs. Educational Information Only. Always consult a licensed physician before taking any steroids or performance-enhancing drugs."
+              data-testid="button-speak-page-intro"
+            />
+          </div>
           <p className="text-muted-foreground">Educational Information Only</p>
         </div>
 

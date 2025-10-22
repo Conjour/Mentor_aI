@@ -16,6 +16,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { SpeakButton } from "@/components/SpeakButton";
 
 export default function DrugLibrary() {
   const [selectedDrug, setSelectedDrug] = useState<DrugLibraryType | null>(null);
@@ -123,7 +124,13 @@ export default function DrugLibrary() {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2">Drug & Medication Library</h1>
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <h1 className="text-3xl font-bold">Drug & Medication Library</h1>
+          <SpeakButton 
+            text="Drug and Medication Library. Educational resource about how substances affect the body. This information is for educational purposes only. Always consult a licensed healthcare professional before using any substance or medication."
+            data-testid="button-speak-page-intro"
+          />
+        </div>
         <p className="text-muted-foreground">
           Educational resource about how substances affect the body
         </p>
@@ -198,12 +205,18 @@ export default function DrugLibrary() {
           {selectedDrug && (
             <>
               <DialogHeader>
-                <div className="flex items-center gap-3">
-                  <div 
-                    className="w-4 h-4 rounded-full" 
-                    style={{ backgroundColor: selectedDrug.iconColor || "#6B7280" }}
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 flex-1">
+                    <div 
+                      className="w-4 h-4 rounded-full" 
+                      style={{ backgroundColor: selectedDrug.iconColor || "#6B7280" }}
+                    />
+                    <DialogTitle className="text-2xl">{selectedDrug.name}</DialogTitle>
+                  </div>
+                  <SpeakButton 
+                    text={`${selectedDrug.name}. ${selectedDrug.description}. ${selectedDrug.brainEffects ? `Brain effects: ${selectedDrug.brainEffects.join(', ')}` : ''} ${selectedDrug.heartEffects ? `Heart effects: ${selectedDrug.heartEffects.join(', ')}` : ''}`}
+                    data-testid={`button-speak-drug-${selectedDrug.id}`}
                   />
-                  <DialogTitle className="text-2xl">{selectedDrug.name}</DialogTitle>
                 </div>
                 <DialogDescription>{selectedDrug.description}</DialogDescription>
               </DialogHeader>

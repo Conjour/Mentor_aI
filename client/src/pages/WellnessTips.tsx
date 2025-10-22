@@ -26,6 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Heart, Plus, Search, Eye, Sparkles } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import type { WellnessTip } from "@shared/schema";
+import { SpeakButton } from "@/components/SpeakButton";
 
 const CATEGORIES = [
   { value: "all", label: "All Categories" },
@@ -130,7 +131,13 @@ export default function WellnessTips() {
     <div className="space-y-6 p-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Wellness Tips Library</h1>
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <h1 className="text-3xl font-bold">Wellness Tips Library</h1>
+            <SpeakButton 
+              text="Wellness Tips Library. Curated wellness insights from @ascentusco and other trusted sources."
+              data-testid="button-speak-page-intro"
+            />
+          </div>
           <p className="text-muted-foreground mt-1">
             Curated wellness insights from @ascentusco and other trusted sources
           </p>

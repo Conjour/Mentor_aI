@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
+import { useVoiceActivation } from '@/hooks/useVoiceActivation';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Mic, MicOff } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
@@ -11,48 +12,44 @@ interface VoiceControlProps {
 }
 
 export function VoiceControl({ onClose }: VoiceControlProps) {
-  const {
-    isListening,
-    transcript,
-    interimTranscript,
-    isSupported,
-    startListening,
-    stopListening,
-    resetTranscript,
-  } = useSpeechRecognition();
-
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const [lastCommand, setLastCommand] = useState('');
 
-  useEffect(() => {
-    if (transcript) {
-      processCommand(transcript.toLowerCase().trim());
-    }
-  }, [transcript]);
+  const handleActivated = () => {
+    toast({
+      title: '🎤 Mentor Activated',
+      description: 'Say your command now',
+    });
+  };
 
-  useEffect(() => {
-    if (!isListening) {
-      setLastCommand('');
-    }
-  }, [isListening]);
+  const handleCommand = (command: string) => {
+    processCommand(command.toLowerCase().trim());
+  };
+
+  const {
+    isActive,
+    isListeningForWakeWord,
+    isListeningForCommand,
+    lastCommand,
+    isSupported,
+    startWakeWordListening,
+    stopListening,
+  } = useVoiceActivation({
+    wakeWord: 'mentor',
+    onActivated: handleActivated,
+    onCommand: handleCommand,
+    autoListen: false,
+  });
 
   useEffect(() => {
     return () => {
       stopListening();
     };
-  }, []);
+  }, [stopListening]);
 
   const processCommand = (command: string) => {
-    if (command === lastCommand) {
-      resetTranscript();
-      return;
-    }
-    setLastCommand(command);
-
     if (command === 'stop listening' || command === 'close voice control' || command === 'stop' || command === 'close') {
       stopListening();
-      resetTranscript();
       if (onClose) onClose();
       toast({
         title: 'Voice Control',
@@ -121,9 +118,6 @@ export function VoiceControl({ onClose }: VoiceControlProps) {
       'show markets': '/markets',
       'open markets': '/markets',
       'markets': '/markets',
-      'go to crypto': '/markets',
-      'show crypto': '/markets',
-      'crypto': '/markets',
       'go to challenges': '/challenges',
       'show challenges': '/challenges',
       'open challenges': '/challenges',
@@ -148,6 +142,28 @@ export function VoiceControl({ onClose }: VoiceControlProps) {
       'open mood insights': '/mood-insights',
       'mood insights': '/mood-insights',
       'mood': '/mood-insights',
+      'fasting': '/fasting',
+      'biomarkers': '/biomarkers',
+      'therapy': '/therapy',
+      'wallet': '/crypto-wallet',
+      'crypto': '/crypto-wallet',
+      'marketplace': '/marketplace',
+      'drug library': '/drug-library',
+      'wellness tips': '/wellness-tips',
+      'recovery science': '/recovery-science',
+      'sleep science': '/sleep-science',
+      'hydration science': '/hydration-science',
+      'training principles': '/training-principles',
+      'mental performance': '/mental-performance',
+      'injury prevention': '/injury-prevention',
+      'cardiovascular health': '/cardiovascular-health',
+      'mobility flexibility': '/mobility-flexibility',
+      'nutrition fundamentals': '/nutrition-fundamentals',
+      'leaderboards': '/leaderboards',
+      'accountability': '/accountability',
+      'crews': '/crews',
+      'analytics': '/analytics',
+      'settings': '/settings',
     };
 
     if (navigationCommands[command]) {
@@ -155,15 +171,18 @@ export function VoiceControl({ onClose }: VoiceControlProps) {
       setLocation(path);
       toast({
         title: 'Navigation',
-        description: `Going to ${path}`,
+        description: `Navigating to ${path}`,
       });
-      resetTranscript();
       stopListening();
       if (onClose) onClose();
       return;
     }
 
-    resetTranscript();
+    toast({
+      title: 'Command Not Recognized',
+      description: `I didn't understand "${command}"`,
+      variant: 'destructive',
+    });
   };
 
   if (!isSupported) {
@@ -175,6 +194,8 @@ export function VoiceControl({ onClose }: VoiceControlProps) {
       </Card>
     );
   }
+
+  const isListening = isListeningForWakeWord || isListeningForCommand || isActive;
 
   return (
     <Card className="p-4 space-y-4" data-testid="card-voice-control">
@@ -192,35 +213,52 @@ export function VoiceControl({ onClose }: VoiceControlProps) {
         <Button
           size="sm"
           variant={isListening ? 'destructive' : 'default'}
-          onClick={isListening ? stopListening : startListening}
+          onClick={isListening ? stopListening : startWakeWordListening}
           data-testid="button-toggle-listening"
         >
           {isListening ? 'Stop' : 'Start Listening'}
         </Button>
       </div>
 
-      {(transcript || interimTranscript) && (
+      {isListening && (
         <div className="space-y-2">
-          {transcript && (
-            <div data-testid="text-transcript">
-              <p className="text-xs text-muted-foreground mb-1">Recognized:</p>
-              <p className="text-sm">{transcript}</p>
-            </div>
-          )}
-          {interimTranscript && (
-            <div data-testid="text-interim">
-              <p className="text-xs text-muted-foreground mb-1">Listening:</p>
-              <p className="text-sm text-muted-foreground italic">{interimTranscript}</p>
-            </div>
-          )}
+          <Badge 
+            variant={isActive || isListeningForCommand ? 'default' : 'secondary'}
+            className="w-full justify-center"
+            data-testid="badge-listening-status"
+          >
+            {isActive || isListeningForCommand ? '🎤 Say your command' : '👂 Say "Mentor" to activate'}
+          </Badge>
+        </div>
+      )}
+
+      {lastCommand && (
+        <div data-testid="text-last-command">
+          <p className="text-xs text-muted-foreground mb-1">Last Command:</p>
+          <p className="text-sm">"{lastCommand}"</p>
         </div>
       )}
 
       <div>
-        <p className="text-xs text-muted-foreground mb-2">Voice Commands:</p>
-        <div className="space-y-1 text-xs">
-          <p data-testid="text-command-navigation">"Go to [dashboard/nutrition/workout/chat/track/planner/tips/markets/challenges/reflection/profile]"</p>
-          <p data-testid="text-command-stop">"Stop listening" or "Close voice control"</p>
+        <p className="text-xs text-muted-foreground mb-2">How to use:</p>
+        <div className="space-y-1 text-xs text-muted-foreground">
+          <p data-testid="text-command-wake">1. Click "Start Listening"</p>
+          <p data-testid="text-command-activate">2. Say "<strong className="text-foreground">Mentor</strong>" to activate</p>
+          <p data-testid="text-command-speak">3. Then say your command (e.g., "dashboard", "workout", "nutrition")</p>
+        </div>
+      </div>
+
+      <div>
+        <p className="text-xs text-muted-foreground mb-2">Available Commands:</p>
+        <div className="grid grid-cols-2 gap-1 text-xs">
+          <Badge variant="outline" className="text-xs justify-start">dashboard</Badge>
+          <Badge variant="outline" className="text-xs justify-start">nutrition</Badge>
+          <Badge variant="outline" className="text-xs justify-start">workout</Badge>
+          <Badge variant="outline" className="text-xs justify-start">calendar</Badge>
+          <Badge variant="outline" className="text-xs justify-start">challenges</Badge>
+          <Badge variant="outline" className="text-xs justify-start">habits</Badge>
+          <Badge variant="outline" className="text-xs justify-start">wallet</Badge>
+          <Badge variant="outline" className="text-xs justify-start">marketplace</Badge>
         </div>
       </div>
     </Card>

@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/lib/theme-provider";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { VoiceControl } from "@/components/VoiceControl";
+import { GlobalVoiceControl } from "@/components/GlobalVoiceControl";
 import { useNotifications } from "@/hooks/useNotifications";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
@@ -338,6 +339,7 @@ function AuthenticatedApp({ isVoiceOpen, setIsVoiceOpen, style }: {
   style: Record<string, string>; 
 }) {
   useNotifications(); // Enable browser notifications for reminders
+  const [showFloatingVoice, setShowFloatingVoice] = useState(false);
 
   return (
     <SidebarProvider style={style as React.CSSProperties}>
@@ -364,6 +366,7 @@ function AuthenticatedApp({ isVoiceOpen, setIsVoiceOpen, style }: {
             <Router />
           </main>
         </div>
+        {showFloatingVoice && <GlobalVoiceControl />}
       </div>
     </SidebarProvider>
   );

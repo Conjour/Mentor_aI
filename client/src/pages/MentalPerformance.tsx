@@ -15,6 +15,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { SpeakButton } from "@/components/SpeakButton";
 
 interface MentalSkill {
   id: string;
@@ -625,7 +626,13 @@ export default function MentalPerformance() {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2">Mental Performance & Stress Management</h1>
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <h1 className="text-3xl font-bold">Mental Performance & Stress Management</h1>
+          <SpeakButton 
+            text="Mental Performance and Stress Management. Develop mental skills to optimize performance, manage stress, and build resilience."
+            data-testid="button-speak-page-intro"
+          />
+        </div>
         <p className="text-muted-foreground">
           Develop mental skills to optimize performance, manage stress, and build resilience
         </p>

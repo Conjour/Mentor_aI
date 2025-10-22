@@ -15,6 +15,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { SpeakButton } from "@/components/SpeakButton";
 
 interface MobilityExercise {
   id: string;
@@ -593,7 +594,13 @@ export default function MobilityFlexibility() {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2">Mobility & Flexibility Training</h1>
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <h1 className="text-3xl font-bold">Mobility & Flexibility Training</h1>
+          <SpeakButton 
+            text="Mobility and Flexibility Training. Master movement quality through evidence-based mobility and flexibility protocols."
+            data-testid="button-speak-page-intro"
+          />
+        </div>
         <p className="text-muted-foreground">
           Master movement quality through evidence-based mobility and flexibility protocols
         </p>

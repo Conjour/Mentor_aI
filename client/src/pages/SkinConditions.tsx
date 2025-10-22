@@ -18,6 +18,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { SpeakButton } from "@/components/SpeakButton";
 
 export default function SkinConditionsLibrary() {
   const [selectedCondition, setSelectedCondition] = useState<SkinCondition | null>(null);
@@ -130,7 +131,13 @@ export default function SkinConditionsLibrary() {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2">Skin Conditions Library</h1>
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <h1 className="text-3xl font-bold">Skin Conditions Library</h1>
+          <SpeakButton 
+            text="Skin Conditions Library. Comprehensive information about skin conditions, treatments, and management strategies. This information is for educational purposes only. Always consult a licensed dermatologist or healthcare professional for diagnosis and treatment."
+            data-testid="button-speak-page-intro"
+          />
+        </div>
         <p className="text-muted-foreground">
           Comprehensive information about skin conditions, treatments, and management strategies
         </p>

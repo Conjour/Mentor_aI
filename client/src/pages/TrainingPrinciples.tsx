@@ -16,6 +16,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { SpeakButton } from "@/components/SpeakButton";
 
 interface TrainingPrinciple {
   id: string;
@@ -566,7 +567,13 @@ export default function TrainingPrinciples() {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2">Training Principles & Programming</h1>
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <h1 className="text-3xl font-bold">Training Principles & Programming</h1>
+          <SpeakButton 
+            text="Training Principles and Programming. Master the science of program design: principles, periodization, variables, and evidence-based programming."
+            data-testid="button-speak-page-intro"
+          />
+        </div>
         <p className="text-muted-foreground">
           Master the science of program design: principles, periodization, variables, and evidence-based programming
         </p>

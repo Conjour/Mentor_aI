@@ -17,6 +17,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { SpeakButton } from "@/components/SpeakButton";
 
 interface Macronutrient {
   id: string;
@@ -413,7 +414,13 @@ export default function NutritionFundamentals() {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2">Nutrition Fundamentals</h1>
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <h1 className="text-3xl font-bold">Nutrition Fundamentals</h1>
+          <SpeakButton 
+            text="Nutrition Fundamentals. Master the building blocks of nutrition for optimal health, performance, and body composition."
+            data-testid="button-speak-page-intro"
+          />
+        </div>
         <p className="text-muted-foreground">
           Master the building blocks of nutrition for optimal health, performance, and body composition
         </p>
