@@ -109,6 +109,8 @@ export default function FinancialTransactions() {
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'financial-transactions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'financial-summary'] });
       setEditingTransaction(null);
+      setCreateDialogOpen(false);
+      form.reset();
       toast({
         title: "Transaction updated",
         description: "Your transaction has been updated.",
