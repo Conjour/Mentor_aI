@@ -92,12 +92,12 @@ Preferred communication style: Simple, everyday language.
         -   `GET /api/marketplace/items/:id` - Reward item details
         -   `POST /api/marketplace/redeem` - Redeem reward (authenticated)
         -   `GET /api/marketplace/redemptions` - User redemption history
-    -   **Available Reward Categories**:
-        -   Premium Features (memberships, program builders, recovery AI)
-        -   Wellness Courses (nutrition, biohacking, mental resilience)
-        -   1-on-1 Consultations (certified wellness coaches)
-        -   Exclusive Content (meal plans, exercise libraries)
-        -   Physical Rewards (merchandise, athletic wear)
+    -   **Available Reward Categories** (See `docs/MARKETPLACE_CATEGORIES.md` for detailed guide):
+        -   **Premium Features** (`premium_features`): Advanced features like program builders, AI coaches, and premium memberships
+        -   **Wellness Courses** (`wellness_courses`): Educational courses on nutrition, biohacking, mental resilience, and holistic health
+        -   **Consultations** (`consultations`): 1-on-1 sessions with certified wellness coaches and health professionals
+        -   **Exclusive Content** (`exclusive_content`): Premium meal plans, workout programs, and expert-curated content
+        -   **Physical Rewards** (`physical_rewards`): Branded merchandise, athletic wear, and wellness products
     -   **Marketplace UI Features**:
         -   Real-time token balance display
         -   Category filtering and featured items
