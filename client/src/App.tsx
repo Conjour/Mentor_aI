@@ -84,6 +84,8 @@ import Subscription from "@/pages/Subscription";
 import LifetimeCredits from "@/pages/LifetimeCredits";
 import CryptoWallet from "@/pages/CryptoWallet";
 import Marketplace from "@/pages/Marketplace";
+import Physiotherapy from "@/pages/Physiotherapy";
+import Hydrotherapy from "@/pages/Hydrotherapy";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType }) {
@@ -243,6 +245,12 @@ function Router() {
       </Route>
       <Route path="/hormone-optimization">
         <ProtectedRouteWrapper component={HormoneOptimization} />
+      </Route>
+      <Route path="/physiotherapy">
+        <ProtectedRouteWrapper component={Physiotherapy} />
+      </Route>
+      <Route path="/hydrotherapy">
+        <ProtectedRouteWrapper component={Hydrotherapy} />
       </Route>
       <Route path="/leaderboards">
         <ProtectedRouteWrapper component={Leaderboards} />

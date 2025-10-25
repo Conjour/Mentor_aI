@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode, Sparkles, Book, Flame, Snowflake, Droplet, Crown, Trophy, Wind, Moon, ShieldAlert, Brain, Move, Coins, ShoppingCart } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode, Sparkles, Book, Flame, Snowflake, Droplet, Crown, Trophy, Wind, Moon, ShieldAlert, Brain, Move, Coins, ShoppingCart, Stethoscope, Waves } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
@@ -33,6 +33,8 @@ const healthTools = [
   { title: "Hydration Science", url: "/hydration-science", icon: Droplet },
   { title: "Recovery Science", url: "/recovery-science", icon: Heart },
   { title: "Injury Prevention", url: "/injury-prevention", icon: ShieldAlert },
+  { title: "Physiotherapy Library", url: "/physiotherapy", icon: Stethoscope },
+  { title: "Hydrotherapy Library", url: "/hydrotherapy", icon: Waves },
   { title: "Hormone Optimization", url: "/hormone-optimization", icon: Zap },
   { title: "Drug Library", url: "/drug-library", icon: Pill },
   { title: "Skin Conditions", url: "/skin-conditions", icon: Sparkles },
@@ -164,7 +166,9 @@ export function AppSidebar() {
     'Fasting Tracker': 'Flame',
     'Cold/Heat Therapy': 'Snowflake',
     'Biomarker Tracking': 'Droplet',
-    'Biohacking Insights': 'TrendingUp'
+    'Biohacking Insights': 'TrendingUp',
+    'Physiotherapy Library': 'Stethoscope',
+    'Hydrotherapy Library': 'Waves'
   };
 
   const handleToolClick = (title: string, url: string, category: 'main' | 'tools') => {
