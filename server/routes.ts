@@ -7459,6 +7459,96 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  // Terra Integration Routes
+  app.get('/api/users/:userId/terra-user', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const terraUser = await storage.getTerraUser(userId);
+      res.json(terraUser || { connected: false });
+    } catch (error) {
+      console.error("Get Terra user error:", error);
+      res.status(500).json({ error: "Failed to get Terra user" });
+    }
+  });
+
+  app.post('/api/users/:userId/terra-user', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { terraUserId, provider } = req.body;
+      
+      const terraUser = await storage.upsertTerraUser({
+        userId,
+        terraUserId,
+        provider,
+        lastWebhookAt: new Date(),
+      });
+      
+      res.json(terraUser);
+    } catch (error) {
+      console.error("Upsert Terra user error:", error);
+      res.status(500).json({ error: "Failed to connect Terra user" });
+    }
+  });
+
+  app.delete('/api/users/:userId/terra-user', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      await storage.deleteTerraUser(userId);
+      res.json({ success: true, connected: false });
+    } catch (error) {
+      console.error("Delete Terra user error:", error);
+      res.status(500).json({ error: "Failed to disconnect Terra user" });
+    }
+  });
+
+  app.get('/api/users/:userId/terra-data', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { dataType, startDate, endDate } = req.query;
+      
+      const terraUser = await storage.getTerraUser(userId);
+      if (!terraUser) {
+        return res.json([]);
+      }
+      
+      const data = await storage.getTerraData(
+        terraUser.id,
+        dataType as string | undefined,
+        startDate as string | undefined,
+        endDate as string | undefined
+      );
+      
+      res.json(data);
+    } catch (error) {
+      console.error("Get Terra data error:", error);
+      res.status(500).json({ error: "Failed to fetch Terra data" });
+    }
+  });
+
+  app.post('/api/users/:userId/terra-data', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const terraUser = await storage.getTerraUser(userId);
+      
+      if (!terraUser) {
+        return res.status(404).json({ error: "Terra user not connected" });
+      }
+      
+      const { dataType, date, data } = req.body;
+      const terraData = await storage.createTerraData({
+        terraUserId: terraUser.id,
+        dataType,
+        date,
+        data,
+      });
+      
+      res.json(terraData);
+    } catch (error) {
+      console.error("Create Terra data error:", error);
+      res.status(500).json({ error: "Failed to create Terra data" });
+    }
+  });
+
   // Seed data endpoint (development only)
   app.post("/api/seed-data", requireAuth, async (req: AuthRequest, res) => {
     try {

@@ -43,6 +43,7 @@ const integrationsTools = [
   { title: "WHOOP Integration", url: "/whoop", icon: Watch },
   { title: "WHOOP Live Data", url: "/whoop-live", icon: Radio },
   { title: "Strava Integration", url: "/strava", icon: Bike },
+  { title: "Terra Integration", url: "/terra", icon: Activity },
 ];
 
 const mentalTools = [

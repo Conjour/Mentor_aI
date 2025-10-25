@@ -66,6 +66,7 @@ import FinancialJournal from "@/pages/FinancialJournal";
 import FinancialTransactions from "@/pages/FinancialTransactions";
 import Whoop from "@/pages/Whoop";
 import WhoopLive from "@/pages/WhoopLive";
+import Terra from "@/pages/Terra";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import ExerciseLibrary from "@/pages/ExerciseLibrary";
 import Tutorial from "@/pages/Tutorial";
@@ -281,6 +282,9 @@ function Router() {
       </Route>
       <Route path="/strava">
         <ProtectedRouteWrapper component={Strava} />
+      </Route>
+      <Route path="/terra">
+        <ProtectedRouteWrapper component={Terra} />
       </Route>
       <Route path="/training-load">
         <ProtectedRouteWrapper component={TrainingLoad} />
