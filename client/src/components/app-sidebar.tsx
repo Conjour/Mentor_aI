@@ -91,7 +91,7 @@ const activitiesTools = [
   { title: "Token Marketplace", url: "/marketplace", icon: ShoppingCart },
   { title: "Financial Journal", url: "/financial-journal", icon: Wallet },
   { title: "Financial Transactions", url: "/financial-transactions", icon: TrendingUp },
-  { title: "End of Life Credits", url: "/lifetime-credits", icon: Trophy },
+  { title: "Life bill", url: "/lifetime-credits", icon: Trophy },
   { title: "Crypto Markets", url: "/markets", icon: TrendingUp },
 ];
 
