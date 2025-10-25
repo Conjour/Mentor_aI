@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { 
   TrendingUp, TrendingDown, Footprints, MapPin, Beer, Wine, 
   DollarSign, Target, Brain, Lightbulb, AlertTriangle, Trophy,
-  BookOpen, Sparkles
+  BookOpen, Sparkles, Dumbbell, Cigarette
 } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 interface LifetimeStatistics {
   totalSteps: number;
   totalDistanceKm: number;
+  totalGymMinutes: number;
   totalBeers: number;
   totalSpirits: number;
   totalCiders: number;
@@ -25,6 +26,7 @@ interface LifetimeStatistics {
   totalGamblingLoss: number;
   totalGamblingWin: number;
   netGambling: number;
+  totalCigarettesPacks: number;
   allSkills: string[];
   allWeaknesses: string[];
   allPracticeAreas: string[];
@@ -89,7 +91,7 @@ export default function LifetimeCredits() {
           <div className="flex items-center gap-3">
             <Trophy className="h-10 w-10 text-primary" />
             <div>
-              <h1 className="text-4xl font-bold" data-testid="text-page-title">End of Life Credits</h1>
+              <h1 className="text-4xl font-bold" data-testid="text-page-title">Life bill</h1>
               <p className="text-muted-foreground">Your lifetime statistics from {stats?.journalEntryCount || 0} journal entries</p>
             </div>
           </div>
@@ -126,7 +128,7 @@ export default function LifetimeCredits() {
 
           {/* Physical Stats */}
           <TabsContent value="physical" className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Total Steps</CardTitle>
@@ -153,6 +155,21 @@ export default function LifetimeCredits() {
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {((stats?.totalDistanceKm || 0) / 40075).toFixed(4)}x around Earth
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Gym Time</CardTitle>
+                  <Dumbbell className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold" data-testid="text-total-gym-minutes">
+                    {(stats?.totalGymMinutes || 0).toLocaleString()} min
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {((stats?.totalGymMinutes || 0) / 60).toFixed(1)} hours total
                   </p>
                 </CardContent>
               </Card>
@@ -210,6 +227,21 @@ export default function LifetimeCredits() {
                 </CardContent>
               </Card>
             </div>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Cigarette Packs</CardTitle>
+                <Cigarette className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold" data-testid="text-total-cigarettes">
+                  {stats?.totalCigarettesPacks || 0}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {((stats?.totalCigarettesPacks || 0) * 20).toLocaleString()} cigarettes total
+                </p>
+              </CardContent>
+            </Card>
 
             <Card>
               <CardHeader>

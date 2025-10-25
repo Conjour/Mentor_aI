@@ -1,7 +1,7 @@
 # MentoraI - Holistic Wellness Intelligence Platform
 
 ## Overview
-MentoraI is a comprehensive Holistic Wellness Intelligence Platform designed to empower users with personalized health metrics tracking, nutrition tracking, habit building, and AI-powered personal growth. It integrates diverse features such as meal/workout planning, daily challenges, step counting, menstrual cycle monitoring, and cryptocurrency market monitoring. The platform provides AI-driven guidance, text-to-speech, voice control, motivational aesthetics, and advanced accessibility, complemented by educational content on drug information and cycle-aware training. MentoraI aims to facilitate holistic wellness transformation through a mobile-first, full-stack web application.
+MentoraI is a comprehensive Holistic Wellness Intelligence Platform designed to empower users with personalized health metrics tracking, nutrition tracking, habit building, and AI-powered personal growth. It integrates diverse features such as meal/workout planning, daily challenges, step counting, menstrual cycle monitoring, financial tracking, and cryptocurrency market monitoring. The platform provides AI-driven guidance, text-to-speech, voice control, motivational aesthetics, and advanced accessibility, complemented by educational content on drug information and cycle-aware training. MentoraI aims to facilitate holistic wellness transformation through a mobile-first, full-stack web application.
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
@@ -23,7 +23,7 @@ Preferred communication style: Simple, everyday language.
 ### Data Storage
 -   **Database**: PostgreSQL (Neon serverless) with WebSocket support.
 -   **ORM**: Drizzle ORM.
--   **Schemas**: Cover Users, Preferences, Health metrics, Nutrition, Supplements, Challenges, Reflections, Stats, Water intake, Steps, Notes, AI conversations, Workout plans, Exercise library, Price alerts, Financial Transactions, Drug Library, Calendar Events, Personal Experiments, Accountability, Crews, Recipes, Running Circuits, Trails, and Biohacking.
+-   **Schemas**: Cover Users, Preferences, Health metrics, Nutrition, Supplements, Challenges, Reflections, Stats, Water intake, Steps, Notes (with Life bill tracking: gym minutes, cigarette packs), AI conversations, Workout plans, Exercise library, Price alerts, Financial Transactions, Drug Library, Calendar Events, Personal Experiments, Accountability, Crews, Recipes, Running Circuits, Trails, and Biohacking.
 -   **Data Access**: IStorage interface, Repository pattern, cascade deletion, date-based queries.
 
 ### Design System
@@ -36,6 +36,8 @@ Preferred communication style: Simple, everyday language.
 -   **Push Notifications**: Capacitor LocalNotifications for customizable reminders (workout, hydration, mood, supplement, challenge, recovery, training load).
 -   **Analytics & Insights Dashboard**: Comprehensive analytics with interactive charts for training load, recovery, nutrition, mood/energy, habit streaks, workout completion, and key performance metrics.
 -   **Biohacking**: Fasting tracker, cold/heat therapy logger, multi-biomarker tracking (blood glucose, ketones, HRV, RHR, custom), correlation analysis.
+-   **Financial Tracking**: Two-tier system - Financial Journal for quick entries, Financial Transactions for detailed tracking with categories, payment methods, monthly summaries, and visual breakdowns.
+-   **Life bill**: Lifetime statistics tracker displaying cumulative metrics from journal entries including steps, distance, gym minutes, alcohol consumption, cigarette packs, gambling results, and personal development (skills, weaknesses, practice areas).
 
 ### Voice Control & Accessibility
 -   **Voice Activation**: "Mentor" wake word, two-phase recognition, auto-listen mode, manual activation.

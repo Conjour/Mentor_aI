@@ -492,9 +492,10 @@ export const notes = pgTable("notes", {
   title: text("title").notNull(),
   content: text("content").notNull(),
   
-  // Life Statistics Tracking (optional fields for "End of Life Credits")
+  // Life Statistics Tracking (optional fields for "Life bill")
   stepsCount: integer("steps_count"), // Daily steps taken
   distanceKm: real("distance_km"), // Distance traveled in kilometers
+  gymMinutes: integer("gym_minutes"), // Minutes spent in the gym
   
   // Alcohol Consumption
   beersCount: integer("beers_count"), // Number of beers
@@ -506,6 +507,7 @@ export const notes = pgTable("notes", {
   // Gambling & Vices
   gamblingLoss: integer("gambling_loss"), // Money lost gambling (cents)
   gamblingWin: integer("gambling_win"), // Money won gambling (cents)
+  cigarettesPacks: integer("cigarettes_packs"), // Packs of cigarettes smoked
   
   // Skills & Personal Development
   skillsLearned: text("skills_learned").array(), // New skills/talents acquired

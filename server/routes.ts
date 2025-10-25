@@ -4694,7 +4694,7 @@ Provide helpful, specific advice based on the user's profile and current food in
     res.json({ success: true });
   });
 
-  // Lifetime Statistics (End of Life Credits)
+  // Lifetime Statistics (Life bill)
   app.get("/api/users/:userId/lifetime-statistics", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
       const stats = await storage.getLifetimeStatistics(req.params.userId);

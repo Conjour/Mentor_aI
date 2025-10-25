@@ -1189,6 +1189,7 @@ export class DatabaseStorage implements IStorage {
   async getLifetimeStatistics(userId: string): Promise<{
     totalSteps: number;
     totalDistanceKm: number;
+    totalGymMinutes: number;
     totalBeers: number;
     totalSpirits: number;
     totalCiders: number;
@@ -1197,6 +1198,7 @@ export class DatabaseStorage implements IStorage {
     totalGamblingLoss: number;
     totalGamblingWin: number;
     netGambling: number;
+    totalCigarettesPacks: number;
     allSkills: string[];
     allWeaknesses: string[];
     allPracticeAreas: string[];
@@ -1208,6 +1210,7 @@ export class DatabaseStorage implements IStorage {
     const stats = {
       totalSteps: 0,
       totalDistanceKm: 0,
+      totalGymMinutes: 0,
       totalBeers: 0,
       totalSpirits: 0,
       totalCiders: 0,
@@ -1216,6 +1219,7 @@ export class DatabaseStorage implements IStorage {
       totalGamblingLoss: 0,
       totalGamblingWin: 0,
       netGambling: 0,
+      totalCigarettesPacks: 0,
       allSkills: [] as string[],
       allWeaknesses: [] as string[],
       allPracticeAreas: [] as string[],
@@ -1229,6 +1233,7 @@ export class DatabaseStorage implements IStorage {
     for (const note of userNotes) {
       stats.totalSteps += note.stepsCount || 0;
       stats.totalDistanceKm += note.distanceKm || 0;
+      stats.totalGymMinutes += note.gymMinutes || 0;
       stats.totalBeers += note.beersCount || 0;
       stats.totalSpirits += note.spiritsCount || 0;
       stats.totalCiders += note.cidersCount || 0;
@@ -1236,6 +1241,7 @@ export class DatabaseStorage implements IStorage {
       stats.totalAlcoholSpent += note.alcoholSpent || 0;
       stats.totalGamblingLoss += note.gamblingLoss || 0;
       stats.totalGamblingWin += note.gamblingWin || 0;
+      stats.totalCigarettesPacks += note.cigarettesPacks || 0;
 
       if (note.skillsLearned) {
         note.skillsLearned.forEach(skill => skillsSet.add(skill));
