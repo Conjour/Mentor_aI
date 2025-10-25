@@ -732,11 +732,12 @@ export default function Hydrotherapy() {
   const speakText = (text: string, id: string) => {
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
+      setSpeakingId(id);
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = 0.9;
       utterance.pitch = 1;
-      utterance.onstart = () => setSpeakingId(id);
       utterance.onend = () => setSpeakingId(null);
+      utterance.onerror = () => setSpeakingId(null);
       window.speechSynthesis.speak(utterance);
     }
   };

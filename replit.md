@@ -38,11 +38,14 @@ Preferred communication style: Simple, everyday language.
 -   **Biohacking**: Fasting tracker, cold/heat therapy logger, multi-biomarker tracking (blood glucose, ketones, HRV, RHR, custom), correlation analysis.
 -   **Financial Tracking**: Two-tier system - Financial Journal for quick entries, Financial Transactions for detailed tracking with categories, payment methods, monthly summaries, and visual breakdowns.
 -   **Life bill**: Lifetime statistics tracker displaying cumulative metrics from journal entries including steps, distance, gym minutes, alcohol consumption, cigarette packs, gambling results, and personal development (skills, weaknesses, practice areas).
+-   **Health Education Libraries**: Comprehensive educational resources with search, category filtering, and TTS support:
+    - **Physiotherapy Library**: 20+ techniques/exercises covering Manual Therapy, Therapeutic Exercise, Electrotherapy, Cryotherapy, Thermotherapy, Stretching & Flexibility, Strengthening, Balance & Coordination, Posture Correction, and Pain Management. Each technique includes detailed step-by-step procedures, benefits, target body parts, precautions, and contraindications.
+    - **Hydrotherapy Library**: 12+ water-based therapies including Cold Water Immersion, Contrast Therapy, Warm Bath Therapy, Steam Bath, Sitz Bath, Whirlpool Therapy, Aquatic Exercise, Kneipp Therapy, Watsu, Balneotherapy, Flotation Therapy, and Thalassotherapy. Each therapy includes temperature guidance, duration protocols, physiological effects, indications, and contraindications.
 
 ### Voice Control & Accessibility
 -   **Voice Activation**: "Mentor" wake word, two-phase recognition, auto-listen mode, manual activation.
 -   **Voice Navigation**: 30+ commands for major pages (e.g., "dashboard", "workout", "nutrition").
--   **Text-to-Speech**: Integrated across 13 educational content pages (e.g., Drug Library, Wellness Tips) using Web Speech API.
+-   **Text-to-Speech**: Integrated across 15 educational content pages (e.g., Drug Library, Wellness Tips, Physiotherapy, Hydrotherapy) using Web Speech API with per-card state management for independent audio control.
 -   **Voice Input for Forms**: Continuous recognition for text areas like Weekly Reflections, Notes, Supplement tracking, AI Nutritionist Chat, and Personal Experiments.
 -   **Accessibility Standards**: Browser compatibility, `data-testid` attributes, visual feedback for voice states, keyboard-accessible fallbacks, screen reader compatibility.
 
