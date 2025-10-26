@@ -22,12 +22,25 @@ export default function DrugLibrary() {
   const [selectedDrug, setSelectedDrug] = useState<DrugLibraryType | null>(null);
   const [activeTab, setActiveTab] = useState("recreational");
 
-  const { data: allDrugs = [], isLoading } = useQuery<DrugLibraryType[]>({
+  const { data: allDrugs = [], isLoading, error } = useQuery<DrugLibraryType[]>({
     queryKey: ["/api/drug-library"],
+  });
+
+  console.log('Drug Library Debug:', { 
+    allDrugs, 
+    count: allDrugs.length, 
+    isLoading, 
+    error,
+    sample: allDrugs[0] 
   });
 
   const recreationalDrugs = allDrugs.filter(d => d.drugType === "recreational");
   const prescriptionDrugs = allDrugs.filter(d => d.drugType === "prescription");
+  
+  console.log('Filtered drugs:', { 
+    recreational: recreationalDrugs.length, 
+    prescription: prescriptionDrugs.length 
+  });
 
   const getRiskColor = (risk: string | null) => {
     if (!risk) return "bg-gray-500";
