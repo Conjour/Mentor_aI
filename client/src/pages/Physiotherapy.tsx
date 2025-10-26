@@ -20,6 +20,7 @@ type PhysioTechnique = {
   precautions: string[];
   contraindications: string[];
   equipment: string[];
+  videoUrl?: string;
 };
 
 const PHYSIOTHERAPY_LIBRARY: PhysioTechnique[] = [
@@ -48,7 +49,8 @@ const PHYSIOTHERAPY_LIBRARY: PhysioTechnique[] = [
     frequency: "2-3 times per week",
     precautions: ["Acute inflammation", "Fracture sites", "Hypermobility", "Severe osteoporosis"],
     contraindications: ["Unstable fractures", "Active infection", "Malignancy", "Vascular disorders"],
-    equipment: ["Treatment table", "Pillows for positioning", "Wedges"]
+    equipment: ["Treatment table", "Pillows for positioning", "Wedges"],
+    videoUrl: "https://www.youtube.com/embed/PUCok2KPJnA"
   },
   {
     id: "manual-therapy-soft-tissue",
@@ -73,6 +75,7 @@ const PHYSIOTHERAPY_LIBRARY: PhysioTechnique[] = [
     ],
     duration: "15-30 minutes",
     frequency: "1-3 times per week",
+    videoUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ",
     precautions: ["Recent injury", "Bruising tendency", "Skin conditions", "Varicose veins"],
     contraindications: ["DVT", "Open wounds", "Acute inflammation", "Tumors"],
     equipment: ["Massage oil/lotion", "Treatment table", "Hot/cold packs"]
@@ -111,6 +114,7 @@ const PHYSIOTHERAPY_LIBRARY: PhysioTechnique[] = [
     category: "Therapeutic Exercise",
     bodyPart: ["Full Body", "Hamstrings", "Hip Flexors", "Shoulders", "Calves"],
     description: "Systematic stretching protocols to improve tissue extensibility, joint range of motion, and muscle flexibility. Includes static, dynamic, and proprioceptive neuromuscular facilitation (PNF) techniques.",
+    videoUrl: "https://www.youtube.com/embed/g_tea8ZNk5A",
     benefits: [
       "Increases range of motion",
       "Reduces muscle tension",
@@ -778,6 +782,25 @@ export default function Physiotherapy() {
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
+              {selectedTechnique.videoUrl && (
+                <div>
+                  <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+                    <Zap className="h-5 w-5 text-primary" />
+                    Video Demonstration
+                  </h3>
+                  <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-muted">
+                    <iframe
+                      src={selectedTechnique.videoUrl}
+                      title={`${selectedTechnique.name} demonstration`}
+                      className="absolute inset-0 w-full h-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      data-testid="video-demonstration"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div>
                 <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
                   <Heart className="h-5 w-5 text-primary" />
