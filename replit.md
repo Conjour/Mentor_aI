@@ -13,6 +13,19 @@ Preferred communication style: Simple, everyday language.
 -   **UI**: Shadcn/ui, Radix UI, Tailwind CSS, custom design tokens, dark mode, Material Design principles, wellness-focused color palette, custom fonts (Inter, Manrope, JetBrains Mono).
 -   **State Management**: TanStack Query for server state, React hooks for local state, custom AuthContext, localStorage.
 -   **UI/UX**: Mobile-first responsive design, elevation system, card-based layouts, badge system, charts, gamification, sidebar navigation, responsive grids, tab-based content, modal dialogs, interactive calendar, customizable UI, dynamic weather backgrounds, Privacy Mode, Leaderboards, Accountability Partners, Crews, personalized N-of-1 experiments.
+-   **Mobile Optimization**: 
+    - iOS safe area support (notch/home indicator), viewport-fit=cover
+    - Android resolution optimization with proper scaling
+    - 44x44px minimum touch targets (WCAG AAA)
+    - Prevents iOS zoom on input focus (16px font minimum)
+    - Touch-action manipulation (removes 300ms click delay)
+    - -webkit-overflow-scrolling for smooth iOS scrolling
+    - Retina display optimizations (high DPI support)
+    - Landscape mode optimizations
+    - Pull-to-refresh prevention for PWA experience
+    - Responsive typography (14px base on mobile, scaled headings)
+    - Mobile-friendly focus states for touch devices
+    - Overscroll-behavior containment
 
 ### Backend
 -   **Server**: Express.js with TypeScript, RESTful API design, express-session for WebAuthn.

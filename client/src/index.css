@@ -418,3 +418,201 @@
     animation: float-delay 8s ease-in-out infinite;
   }
 }
+
+/* ========================================
+   MOBILE OPTIMIZATIONS FOR iOS & ANDROID
+   ======================================== */
+
+/* iOS Safe Area Support (Notch & Bottom Bar) */
+@supports (padding: max(0px)) {
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+}
+
+/* Prevent Mobile Safari Zoom on Input Focus */
+@media screen and (max-width: 768px) {
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="search"],
+  input[type="tel"],
+  input[type="url"],
+  textarea,
+  select {
+    font-size: 16px !important; /* Prevents iOS zoom */
+  }
+}
+
+/* Touch-Friendly Tap Targets (minimum 44x44px for accessibility) */
+button,
+a,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+[role="button"],
+[tabindex="0"] {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Improve Touch Scrolling on Mobile */
+* {
+  -webkit-overflow-scrolling: touch;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0.05);
+}
+
+/* Remove iOS Input Shadow & Rounded Corners */
+input,
+textarea,
+select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+/* Prevent Text Selection on Double Tap (improves UX for buttons) */
+button,
+[role="button"] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Optimize Scrollable Containers for Mobile */
+.overflow-y-auto,
+.overflow-x-auto,
+.overflow-auto {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* Better Font Smoothing on Mobile */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Prevent Horizontal Scroll */
+html,
+body {
+  overflow-x: hidden;
+  width: 100%;
+  position: relative;
+}
+
+/* Mobile-Friendly Focus States */
+@media (hover: none) and (pointer: coarse) {
+  /* For touch devices - show focus without hover */
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+  }
+}
+
+/* Responsive Typography for Mobile */
+@media screen and (max-width: 640px) {
+  html {
+    font-size: 14px; /* Slightly smaller base font on mobile */
+  }
+  
+  h1 {
+    font-size: 1.75rem; /* 24.5px on mobile */
+  }
+  
+  h2 {
+    font-size: 1.5rem; /* 21px on mobile */
+  }
+  
+  h3 {
+    font-size: 1.25rem; /* 17.5px on mobile */
+  }
+}
+
+/* Improve Click/Tap Performance */
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation; /* Removes 300ms click delay */
+}
+
+/* Android Chrome Address Bar Compensation */
+@supports (-webkit-touch-callout: none) {
+  /* iOS specific */
+  .h-screen {
+    height: -webkit-fill-available;
+  }
+}
+
+/* Landscape Mobile Optimization */
+@media screen and (max-height: 500px) and (orientation: landscape) {
+  /* Reduce vertical spacing in landscape mode */
+  .p-6 {
+    padding: 1rem;
+  }
+  
+  .py-6 {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+  
+  .space-y-6 > * + * {
+    margin-top: 1rem;
+  }
+}
+
+/* High DPI / Retina Display Optimization */
+@media (-webkit-min-device-pixel-ratio: 2),
+       (min-resolution: 192dpi) {
+  /* Sharper borders on retina displays */
+  .border {
+    border-width: 0.5px;
+  }
+}
+
+/* Prevent Pull-to-Refresh on Mobile (for PWA feel) */
+body {
+  overscroll-behavior-y: contain;
+}
+
+/* Mobile Dialog/Modal Optimization */
+@media screen and (max-width: 640px) {
+  [role="dialog"],
+  [role="alertdialog"] {
+    max-width: 95vw !important;
+    max-height: 90vh !important;
+  }
+}
+
+/* Better Mobile Spacing for Cards */
+@media screen and (max-width: 640px) {
+  .grid {
+    gap: 0.75rem; /* Tighter grid gaps on mobile */
+  }
+}
+
+/* iOS Bottom Bar Safe Area */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .pb-safe {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Improved Mobile Form Inputs */
+@media screen and (max-width: 640px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px; /* Prevents zoom on focus */
+    padding: 0.75rem; /* Larger touch targets */
+  }
+}
