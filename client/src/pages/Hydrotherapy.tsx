@@ -22,6 +22,7 @@ type HydroTherapy = {
   contraindications: string[];
   equipment: string[];
   physiologicalEffects: string[];
+  videoUrl?: string;
 };
 
 const HYDROTHERAPY_LIBRARY: HydroTherapy[] = [
@@ -32,6 +33,7 @@ const HYDROTHERAPY_LIBRARY: HydroTherapy[] = [
     waterTemp: "Hot & Cold Alternating",
     tempRange: "Hot: 38-44°C, Cold: 10-18°C",
     description: "Alternating immersion between hot and cold water to create a vascular pumping action. Promotes circulation, reduces inflammation, and accelerates healing through thermal contrast.",
+    videoUrl: "https://www.youtube.com/embed/aQUlA8Hcv4s",
     benefits: [
       "Enhances circulation through vasodilation and vasoconstriction",
       "Reduces swelling and edema",
@@ -183,6 +185,7 @@ const HYDROTHERAPY_LIBRARY: HydroTherapy[] = [
   },
   {
     id: "cold-plunge",
+    videoUrl: "https://www.youtube.com/embed/OpToucGjK-4",
     name: "Cold Water Immersion (Ice Bath)",
     category: "Cryotherapy",
     waterTemp: "Very Cold",
@@ -234,6 +237,7 @@ const HYDROTHERAPY_LIBRARY: HydroTherapy[] = [
   },
   {
     id: "hot-bath-therapy",
+    videoUrl: "https://www.youtube.com/embed/mQBLg2jWkM8",
     name: "Hot Bath Immersion",
     category: "Thermotherapy",
     waterTemp: "Hot",
@@ -913,6 +917,25 @@ export default function Hydrotherapy() {
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
+              {selectedTherapy.videoUrl && (
+                <div>
+                  <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+                    <Droplets className="h-5 w-5 text-primary" />
+                    Video Demonstration
+                  </h3>
+                  <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-muted">
+                    <iframe
+                      src={selectedTherapy.videoUrl}
+                      title={`${selectedTherapy.name} demonstration`}
+                      className="absolute inset-0 w-full h-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      data-testid="video-demonstration"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div>
                 <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
                   <Heart className="h-5 w-5 text-primary" />
