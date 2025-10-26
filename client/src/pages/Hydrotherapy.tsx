@@ -33,7 +33,7 @@ const HYDROTHERAPY_LIBRARY: HydroTherapy[] = [
     waterTemp: "Hot & Cold Alternating",
     tempRange: "Hot: 38-44°C, Cold: 10-18°C",
     description: "Alternating immersion between hot and cold water to create a vascular pumping action. Promotes circulation, reduces inflammation, and accelerates healing through thermal contrast.",
-    videoUrl: "https://www.youtube.com/embed/aQUlA8Hcv4s",
+    videoUrl: "https://www.youtube.com/embed/VWgwJmbTFkI",
     benefits: [
       "Enhances circulation through vasodilation and vasoconstriction",
       "Reduces swelling and edema",
@@ -185,7 +185,7 @@ const HYDROTHERAPY_LIBRARY: HydroTherapy[] = [
   },
   {
     id: "cold-plunge",
-    videoUrl: "https://www.youtube.com/embed/OpToucGjK-4",
+    videoUrl: "https://www.youtube.com/embed/pq6WHJzOkno",
     name: "Cold Water Immersion (Ice Bath)",
     category: "Cryotherapy",
     waterTemp: "Very Cold",
@@ -237,7 +237,7 @@ const HYDROTHERAPY_LIBRARY: HydroTherapy[] = [
   },
   {
     id: "hot-bath-therapy",
-    videoUrl: "https://www.youtube.com/embed/mQBLg2jWkM8",
+    videoUrl: "https://www.youtube.com/embed/xS0xu70RoGk",
     name: "Hot Bath Immersion",
     category: "Thermotherapy",
     waterTemp: "Hot",

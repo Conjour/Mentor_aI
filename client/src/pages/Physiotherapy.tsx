@@ -50,7 +50,7 @@ const PHYSIOTHERAPY_LIBRARY: PhysioTechnique[] = [
     precautions: ["Acute inflammation", "Fracture sites", "Hypermobility", "Severe osteoporosis"],
     contraindications: ["Unstable fractures", "Active infection", "Malignancy", "Vascular disorders"],
     equipment: ["Treatment table", "Pillows for positioning", "Wedges"],
-    videoUrl: "https://www.youtube.com/embed/PUCok2KPJnA"
+    videoUrl: "https://www.youtube.com/embed/x-xTttimcNk"
   },
   {
     id: "manual-therapy-soft-tissue",
@@ -75,7 +75,7 @@ const PHYSIOTHERAPY_LIBRARY: PhysioTechnique[] = [
     ],
     duration: "15-30 minutes",
     frequency: "1-3 times per week",
-    videoUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ",
+    videoUrl: "https://www.youtube.com/embed/FcxsgZGK2o8",
     precautions: ["Recent injury", "Bruising tendency", "Skin conditions", "Varicose veins"],
     contraindications: ["DVT", "Open wounds", "Acute inflammation", "Tumors"],
     equipment: ["Massage oil/lotion", "Treatment table", "Hot/cold packs"]
@@ -114,7 +114,7 @@ const PHYSIOTHERAPY_LIBRARY: PhysioTechnique[] = [
     category: "Therapeutic Exercise",
     bodyPart: ["Full Body", "Hamstrings", "Hip Flexors", "Shoulders", "Calves"],
     description: "Systematic stretching protocols to improve tissue extensibility, joint range of motion, and muscle flexibility. Includes static, dynamic, and proprioceptive neuromuscular facilitation (PNF) techniques.",
-    videoUrl: "https://www.youtube.com/embed/g_tea8ZNk5A",
+    videoUrl: "https://www.youtube.com/embed/dgiLn-6KhT8",
     benefits: [
       "Increases range of motion",
       "Reduces muscle tension",
