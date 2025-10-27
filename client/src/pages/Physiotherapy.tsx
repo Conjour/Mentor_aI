@@ -560,6 +560,53 @@ const PHYSIOTHERAPY_LIBRARY: PhysioTechnique[] = [
     precautions: ["Pelvic infections", "Recent surgery", "Pregnancy complications"],
     contraindications: ["Active infection", "Severe prolapse requiring surgery"],
     equipment: ["Biofeedback unit (optional)", "Pillow", "Mirror for visual feedback"]
+  },
+  {
+    id: "sports-bicep-tendon-rehab",
+    name: "Bicep Tendon Tear Rehabilitation",
+    category: "Sports Rehabilitation",
+    bodyPart: ["Biceps", "Shoulder", "Elbow", "Upper Extremity"],
+    description: "Evidence-based 4-phase rehabilitation protocol for bicep tendon tears (surgical or non-surgical). Progresses from protection through return to sport while maintaining overall athletic performance.",
+    videoUrl: "https://www.youtube.com/embed/VGN-RNolqMc",
+    benefits: [
+      "Promotes proper tendon healing",
+      "Maintains cardiovascular fitness during recovery",
+      "Restores full range of motion and strength",
+      "Reduces re-injury risk through progressive loading",
+      "Enables safe return to athletic activities"
+    ],
+    procedure: [
+      "Phase 1 (Weeks 0-4): Protection & early motion - Pendulum exercises, scapular squeezes, light wrist curls, gentle hydrotherapy in warm water (33-35°C)",
+      "Phase 2 (Weeks 4-8): Range of motion & early strengthening - Light dumbbell hammer curls, band rotations, water-based bicep curls with noodle assistance",
+      "Phase 3 (Weeks 8-12): Progressive strengthening - Incline dumbbell curls, medicine ball chest passes, resistance paddle work in pool, eccentric loading (3s lowering)",
+      "Phase 4 (Weeks 12-24+): Advanced strengthening & sport return - Progressive loading to 50-75% (weeks 12-16), then 75-90% (weeks 16-20), sport-specific movements",
+      "Key progressions: Increase resistance by ≤5% weekly, maintain pain <3/10, achieve full passive ROM before advancing",
+      "Critical: Never skip eccentric training, maintain scapular control, use hydrotherapy for active recovery"
+    ],
+    duration: "30-45 minutes per session",
+    frequency: "2-4 times per week (phase-dependent)",
+    precautions: [
+      "Do not advance phases without surgeon clearance",
+      "Never push through sharp pain (mild discomfort <3/10 acceptable)",
+      "Distal repairs require 4-6 months, proximal repairs progress faster",
+      "Monitor for excessive swelling 24h post-exercise",
+      "Ensure 80% strength of uninjured side before sport return"
+    ],
+    contraindications: [
+      "Acute post-surgical complications",
+      "Signs of infection at surgical site",
+      "Severe pain during rest (>5/10)",
+      "Uncontrolled inflammation or swelling",
+      "Lack of surgical/medical clearance for phase progression"
+    ],
+    equipment: [
+      "Resistance bands (light to heavy)",
+      "Dumbbells (1-20lb progressive)",
+      "Pool noodles & resistance paddles",
+      "Medicine ball",
+      "Cable machine",
+      "Sling (Phase 1)"
+    ]
   }
 ];
 
