@@ -607,6 +607,57 @@ const PHYSIOTHERAPY_LIBRARY: PhysioTechnique[] = [
       "Cable machine",
       "Sling (Phase 1)"
     ]
+  },
+  {
+    id: "sports-shoulder-rotator-cuff-labral",
+    name: "Supraspinatus & Labral Tear Rehabilitation",
+    category: "Sports Rehabilitation",
+    bodyPart: ["Shoulder", "Rotator Cuff", "Labrum", "Scapula"],
+    description: "Specialized 4-phase protocol for dual shoulder pathology: high-grade partial supraspinatus tear with large labral tear. This 'double instability' requires precise sequencing to restore both dynamic (rotator cuff) and static (labral) shoulder stability.",
+    videoUrl: "https://www.youtube.com/embed/zsmeXwHu6W0",
+    benefits: [
+      "Addresses both dynamic and static shoulder instability",
+      "Prevents progression to full-thickness rotator cuff tear",
+      "Restores scapular mechanics and shoulder stability",
+      "Reduces instability episodes and apprehension",
+      "Safe progression for conservative or post-surgical management"
+    ],
+    procedure: [
+      "Phase 1 (Weeks 0-6): Protection & pain modulation - Pendulum exercises, scapular clock (posterior tilt focus), isometric holds at 'balloon pressure' level, limit abduction to 45°, avoid external rotation beyond 30°",
+      "Phase 2 (Weeks 6-12): Controlled ROM & early activation - Side-lying 'empty can' (0-30° elevation), banded external rotation at 45° abduction, wall slides with scapular control, quadruped weight shifts, warm water noodle exercises",
+      "Phase 3 (Weeks 12-20): Progressive strengthening - Incline external rotation, eccentric 'full can' (2s up, 4s down), scapular plane abduction (15-45°), single-arm landmine press, resistance paddle work in pool",
+      "Phase 4 (Weeks 20-32+): Advanced strengthening & return to activity - Eccentric-focused external rotation (3s eccentric), medicine ball rotational throws, plyometric push-ups (modified), sport-specific banded movements",
+      "Critical Constraints: External rotation load reduced to 50% of standard protocol, abduction limited to 70° until Phase 3, eccentric loading delayed until Week 12, plyometrics delayed until Week 24",
+      "STOP IMMEDIATELY if: Increased pain >2hrs post-exercise, apprehension/instability sensations, decreased ROM, night pain returning, clicking/catching sensations"
+    ],
+    duration: "30-45 minutes per session",
+    frequency: "Daily mobility + 2-4x/week strength (phase-dependent)",
+    precautions: [
+      "Avoid ALL overhead activities in Phase 1",
+      "No external rotation beyond 30° with arm at side (Phases 1-2)",
+      "No sudden pulling motions or active abduction against resistance",
+      "Pain must be ≤2/10 at rest before advancing phases",
+      "Requires ≥85% strength of uninjured side before return to sport",
+      "Sleep positioning: Avoid lying on affected side",
+      "Surgical consultation recommended for this dual pathology"
+    ],
+    contraindications: [
+      "Active instability episodes or subluxation",
+      "Night pain persisting beyond 6 weeks",
+      "Progressive weakness despite conservative treatment",
+      "Failed 3-month conservative trial",
+      "Severe pain during rest (>5/10)",
+      "Uncontrolled inflammation or apprehension during testing"
+    ],
+    equipment: [
+      "Sling (Phase 1)",
+      "Resistance bands (progressive)",
+      "Light dumbbells (1-5lb)",
+      "Cable/pulley system",
+      "Pool noodles & resistance paddles",
+      "Medicine ball",
+      "Wand for ROM exercises"
+    ]
   }
 ];
 
