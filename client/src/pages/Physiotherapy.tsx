@@ -6,6 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search, Volume2, VolumeX, Heart, Brain, Zap, Users, Activity, Timer } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 type PhysioTechnique = {
   id: string;
@@ -753,12 +759,12 @@ export default function Physiotherapy() {
           </TabsContent>
         </Tabs>
 
-        {selectedTechnique && (
-          <Card className="border-primary/50">
-            <CardHeader>
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1">
-                  <CardTitle className="text-2xl mb-2">{selectedTechnique.name}</CardTitle>
+        <Dialog open={!!selectedTechnique} onOpenChange={() => setSelectedTechnique(null)}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" data-testid="dialog-technique-details">
+            {selectedTechnique && (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="text-2xl mb-2">{selectedTechnique.name}</DialogTitle>
                   <div className="flex flex-wrap gap-2 mb-2">
                     <Badge variant="default">{selectedTechnique.category}</Badge>
                     {selectedTechnique.bodyPart.map((part) => (
@@ -767,148 +773,141 @@ export default function Physiotherapy() {
                       </Badge>
                     ))}
                   </div>
-                  <CardDescription className="text-base mt-3">
+                  <p className="text-base text-muted-foreground mt-3">
                     {selectedTechnique.description}
-                  </CardDescription>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSelectedTechnique(null)}
-                  data-testid="button-close-detail"
-                >
-                  Close
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {selectedTechnique.videoUrl && (
-                <div>
-                  <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
-                    <Zap className="h-5 w-5 text-primary" />
-                    Video Demonstration
-                  </h3>
-                  <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-muted">
-                    <iframe
-                      src={selectedTechnique.videoUrl}
-                      title={`${selectedTechnique.name} demonstration`}
-                      className="absolute inset-0 w-full h-full"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      data-testid="video-demonstration"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
-                  <Heart className="h-5 w-5 text-primary" />
-                  Benefits
-                </h3>
-                <ul className="space-y-1 ml-7">
-                  {selectedTechnique.benefits.map((benefit, idx) => (
-                    <li key={idx} className="text-sm list-disc">
-                      {benefit}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div>
-                <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
-                  <Users className="h-5 w-5 text-primary" />
-                  Procedure
-                </h3>
-                <ol className="space-y-2 ml-7">
-                  {selectedTechnique.procedure.map((step, idx) => (
-                    <li key={idx} className="text-sm list-decimal">
-                      {step}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <h3 className="font-semibold mb-2 flex items-center gap-2">
-                    <Timer className="h-4 w-4 text-primary" />
-                    Duration & Frequency
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    <strong>Duration:</strong> {selectedTechnique.duration}
                   </p>
-                  <p className="text-sm text-muted-foreground">
-                    <strong>Frequency:</strong> {selectedTechnique.frequency}
-                  </p>
-                </div>
+                </DialogHeader>
 
-                <div>
-                  <h3 className="font-semibold mb-2 flex items-center gap-2">
-                    <Zap className="h-4 w-4 text-primary" />
-                    Equipment Needed
-                  </h3>
-                  <div className="flex flex-wrap gap-1">
-                    {selectedTechnique.equipment.map((item, idx) => (
-                      <Badge key={idx} variant="secondary" className="text-xs">
-                        {item}
-                      </Badge>
-                    ))}
+                <div className="space-y-6 mt-4">
+                  {selectedTechnique.videoUrl && (
+                    <div>
+                      <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+                        <Zap className="h-5 w-5 text-primary" />
+                        Video Demonstration
+                      </h3>
+                      <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-muted">
+                        <iframe
+                          src={selectedTechnique.videoUrl}
+                          title={`${selectedTechnique.name} demonstration`}
+                          className="absolute inset-0 w-full h-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                          data-testid="video-demonstration"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
+                      <Heart className="h-5 w-5 text-primary" />
+                      Benefits
+                    </h3>
+                    <ul className="space-y-1 ml-7">
+                      {selectedTechnique.benefits.map((benefit, idx) => (
+                        <li key={idx} className="text-sm list-disc">
+                          {benefit}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                </div>
-              </div>
 
-              <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4">
-                <h3 className="font-semibold mb-2 text-yellow-700 dark:text-yellow-400">
-                  ⚠️ Precautions
-                </h3>
-                <ul className="space-y-1 ml-5">
-                  {selectedTechnique.precautions.map((precaution, idx) => (
-                    <li key={idx} className="text-sm list-disc text-yellow-700 dark:text-yellow-400">
-                      {precaution}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                  <div>
+                    <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
+                      <Users className="h-5 w-5 text-primary" />
+                      Procedure
+                    </h3>
+                    <ol className="space-y-2 ml-7">
+                      {selectedTechnique.procedure.map((step, idx) => (
+                        <li key={idx} className="text-sm list-decimal">
+                          {step}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
 
-              <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4">
-                <h3 className="font-semibold mb-2 text-red-700 dark:text-red-400">
-                  🚫 Contraindications
-                </h3>
-                <ul className="space-y-1 ml-5">
-                  {selectedTechnique.contraindications.map((contraindication, idx) => (
-                    <li key={idx} className="text-sm list-disc text-red-700 dark:text-red-400">
-                      {contraindication}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <h3 className="font-semibold mb-2 flex items-center gap-2">
+                        <Timer className="h-4 w-4 text-primary" />
+                        Duration & Frequency
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        <strong>Duration:</strong> {selectedTechnique.duration}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        <strong>Frequency:</strong> {selectedTechnique.frequency}
+                      </p>
+                    </div>
 
-              {speechSupported && (
-                <div className="flex gap-2">
-                  <Button
-                    onClick={() => speakTechniqueDetails(selectedTechnique)}
-                    disabled={speakingId === selectedTechnique.id}
-                    data-testid="button-read-aloud"
-                  >
-                    <Volume2 className="h-4 w-4 mr-2" />
-                    Read Aloud
-                  </Button>
-                  {speakingId === selectedTechnique.id && (
-                    <Button
-                      variant="outline"
-                      onClick={stopSpeaking}
-                      data-testid="button-stop-reading"
-                    >
-                      <VolumeX className="h-4 w-4 mr-2" />
-                      Stop
-                    </Button>
+                    <div>
+                      <h3 className="font-semibold mb-2 flex items-center gap-2">
+                        <Zap className="h-4 w-4 text-primary" />
+                        Equipment Needed
+                      </h3>
+                      <div className="flex flex-wrap gap-1">
+                        {selectedTechnique.equipment.map((item, idx) => (
+                          <Badge key={idx} variant="secondary" className="text-xs">
+                            {item}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4">
+                    <h3 className="font-semibold mb-2 text-yellow-700 dark:text-yellow-400">
+                      ⚠️ Precautions
+                    </h3>
+                    <ul className="space-y-1 ml-5">
+                      {selectedTechnique.precautions.map((precaution, idx) => (
+                        <li key={idx} className="text-sm list-disc text-yellow-700 dark:text-yellow-400">
+                          {precaution}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4">
+                    <h3 className="font-semibold mb-2 text-red-700 dark:text-red-400">
+                      🚫 Contraindications
+                    </h3>
+                    <ul className="space-y-1 ml-5">
+                      {selectedTechnique.contraindications.map((contraindication, idx) => (
+                        <li key={idx} className="text-sm list-disc text-red-700 dark:text-red-400">
+                          {contraindication}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {speechSupported && (
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => speakTechniqueDetails(selectedTechnique)}
+                        disabled={speakingId === selectedTechnique.id}
+                        data-testid="button-read-aloud"
+                      >
+                        <Volume2 className="h-4 w-4 mr-2" />
+                        Read Aloud
+                      </Button>
+                      {speakingId === selectedTechnique.id && (
+                        <Button
+                          variant="outline"
+                          onClick={stopSpeaking}
+                          data-testid="button-stop-reading"
+                        >
+                          <VolumeX className="h-4 w-4 mr-2" />
+                          Stop
+                        </Button>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
