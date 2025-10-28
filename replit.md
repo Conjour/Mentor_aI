@@ -45,6 +45,15 @@ Preferred communication style: Simple, everyday language.
 ### Key Features
 -   **Workout Scheduling & Tracking**: Week-based scheduling, rest day support, multi-day program automation, drag-and-drop event management, set-by-set logging, performance history, progression analysis with AI recommendations.
     - **Guided Workout Builder**: 3-step wizard with beginner-friendly templates (Full Body, Upper/Lower Split, Push/Pull/Legs, Rehabilitation, Custom), auto-populated exercises from library, real-time muscle group balance feedback with recommendations, educational tips throughout the process, visual progress indicators, and comprehensive review step before creation.
+-   **Running Circuit Tracking with GPS**: Live GPS tracking for creating custom running routes with real-time statistics. Features include:
+    - Real-time position tracking using browser Geolocation API
+    - Distance calculation using Haversine formula
+    - Elevation gain/loss tracking with null-safety handling
+    - Live stats display: distance, time, speed, elevation
+    - Pause/resume functionality with accurate time tracking
+    - Comprehensive circuit metadata: terrain tags, weather conditions, average speed, estimated time, best time
+    - Route waypoint storage with timestamp and accuracy data
+    - Enhanced UI displaying all circuit details with badges and metrics
 -   **Mood & Mental State Tracking**: Daily logging, 30-day trend analysis, aggregated insights.
 -   **Training Load Analysis**: Exponential Moving Averages (ATL, CTL), Training Stress Balance (TSB), multi-source data integration, AI-driven recommendations.
 -   **Push Notifications**: Capacitor LocalNotifications for customizable reminders (workout, hydration, mood, supplement, challenge, recovery, training load).
@@ -54,6 +63,7 @@ Preferred communication style: Simple, everyday language.
 -   **Life bill**: Lifetime statistics tracker displaying cumulative metrics from journal entries including steps, distance, gym minutes, alcohol consumption, cigarette packs, gambling results, and personal development (skills, weaknesses, practice areas).
 -   **Health Education Libraries**: Comprehensive educational resources with search, category filtering, TTS support, and video demonstrations:
     - **Physiotherapy Library**: 20+ techniques/exercises covering Manual Therapy, Therapeutic Exercise, Electrotherapy, Cryotherapy, Thermotherapy, Stretching & Flexibility, Strengthening, Balance & Coordination, Posture Correction, and Pain Management. Each technique includes detailed step-by-step procedures, benefits, target body parts, precautions, contraindications, and embedded video demonstrations where available.
+      - **Shoulder Rehabilitation Programs**: Includes specialized 4-phase protocol for Supraspinatus & Labral Tear Rehabilitation with optional progression exercises (overhead stick press, Smith machine press) in Phase 2 for confident users with therapist clearance.
     - **Hydrotherapy Library**: 12+ water-based therapies including Cold Water Immersion, Contrast Therapy, Warm Bath Therapy, Steam Bath, Sitz Bath, Whirlpool Therapy, Aquatic Exercise, Kneipp Therapy, Watsu, Balneotherapy, Flotation Therapy, and Thalassotherapy. Each therapy includes temperature guidance, duration protocols, physiological effects, indications, contraindications, and embedded video demonstrations where available.
 
 ### Voice Control & Accessibility
