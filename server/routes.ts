@@ -3705,6 +3705,431 @@ Return the response as a JSON object with this structure:
     }
   });
 
+  app.post("/api/users/:userId/workout-plans/postpartum-recovery", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const existingPlans = await storage.getWorkoutPlans(req.params.userId);
+      const existingPostpartumPlans = existingPlans.filter(p => p.title?.startsWith('Postpartum Recovery'));
+      
+      const expectedTitles = [
+        'Postpartum Recovery - Week 1-2: Gentle Foundation',
+        'Postpartum Recovery - Week 3-4: Core Rebuilding',
+        'Postpartum Recovery - Week 5-6: Strength Building',
+        'Postpartum Recovery - Week 7-8: Confidence Builder'
+      ];
+      
+      const existingTitles = new Set(existingPostpartumPlans.map(p => p.title));
+      const allPlansExist = expectedTitles.every(title => existingTitles.has(title));
+      
+      if (allPlansExist && existingPostpartumPlans.length === 4) {
+        return res.json({ success: true, workouts: existingPostpartumPlans, count: existingPostpartumPlans.length });
+      }
+
+      const workouts = [
+        // WEEK 1-2: Gentle Foundation (Days 1-14 postpartum, after medical clearance)
+        {
+          title: "Postpartum Recovery - Week 1-2: Gentle Foundation",
+          exercises: [
+            { 
+              name: "Diaphragmatic Breathing", 
+              description: "Lie on your back with knees bent. Place one hand on chest, one on belly. Breathe deeply through nose, allowing belly to rise. Exhale slowly. This reconnects you with your core and promotes healing.", 
+              sets: 3, 
+              reps: "10 breaths", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["diaphragm", "transverse abdominis"], 
+              movementPattern: "breathing", 
+              difficulty: "beginner", 
+              restTime: "30 seconds", 
+              equipment: "yoga mat" 
+            },
+            { 
+              name: "Pelvic Floor Activation (Kegels)", 
+              description: "Squeeze pelvic floor muscles as if stopping urination mid-flow. Hold for 5-10 seconds, then release. Essential for postpartum recovery and preventing incontinence.", 
+              sets: 3, 
+              reps: "10 holds", 
+              muscleGroups: ["pelvic floor"], 
+              muscleSubcategories: ["pelvic floor muscles"], 
+              movementPattern: "isometric hold", 
+              difficulty: "beginner", 
+              restTime: "30 seconds", 
+              equipment: "bodyweight" 
+            },
+            { 
+              name: "Gentle Pelvic Tilts", 
+              description: "Lie on back with knees bent. Gently tilt pelvis to flatten lower back against floor, engaging abs. Hold 3 seconds. This safely activates deep core muscles.", 
+              sets: 2, 
+              reps: "12", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["lower abs", "lower back"], 
+              movementPattern: "rotation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "yoga mat" 
+            },
+            { 
+              name: "Gentle Walking", 
+              description: "Low-impact cardio to promote circulation and mood. Start with 10 minutes and gradually increase. Listen to your body and avoid overexertion.", 
+              sets: 1, 
+              reps: "10-15 min", 
+              muscleGroups: ["legs", "cardiovascular"], 
+              muscleSubcategories: ["calves", "quads", "heart"], 
+              movementPattern: "cardio", 
+              difficulty: "beginner", 
+              restTime: "none", 
+              equipment: "comfortable shoes" 
+            },
+            { 
+              name: "Seated Marching", 
+              description: "Sit tall in a chair. Lift one knee at a time in marching motion. Gentle core and hip flexor activation without strain.", 
+              sets: 2, 
+              reps: "20 total (10 per leg)", 
+              muscleGroups: ["core", "legs"], 
+              muscleSubcategories: ["hip flexors", "lower abs"], 
+              movementPattern: "combination", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "chair" 
+            },
+            { 
+              name: "Wall Push-Ups", 
+              description: "Stand arm's length from wall. Place hands on wall at shoulder height. Bend elbows to bring chest toward wall, then push back. Safe upper body strengthening.", 
+              sets: 2, 
+              reps: "10-12", 
+              muscleGroups: ["chest", "shoulders", "triceps"], 
+              muscleSubcategories: ["middle chest", "front delts"], 
+              movementPattern: "push", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "wall" 
+            }
+          ],
+          totalDuration: 20,
+          difficulty: "beginner",
+          focus: "gentle postpartum recovery, pelvic floor activation, and breathing"
+        },
+
+        // WEEK 3-4: Core Rebuilding
+        {
+          title: "Postpartum Recovery - Week 3-4: Core Rebuilding",
+          exercises: [
+            { 
+              name: "Dead Bug Exercise", 
+              description: "Lie on back with arms extended toward ceiling and knees bent at 90 degrees. Slowly lower opposite arm and leg while keeping back flat. Safe core exercise that protects diastasis recti.", 
+              sets: 3, 
+              reps: "8 per side", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["abs", "transverse abdominis"], 
+              movementPattern: "combination", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "yoga mat" 
+            },
+            { 
+              name: "Modified Bird Dog", 
+              description: "Start on hands and knees. Extend one arm forward and opposite leg back, keeping core stable. Hold 3 seconds. Excellent for core stability and balance.", 
+              sets: 3, 
+              reps: "10 per side", 
+              muscleGroups: ["core", "back"], 
+              muscleSubcategories: ["lower back", "abs", "glutes"], 
+              movementPattern: "combination", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "yoga mat" 
+            },
+            { 
+              name: "Glute Bridges", 
+              description: "Lie on back with knees bent, feet flat. Lift hips toward ceiling, squeezing glutes. Hold at top for 2 seconds. Strengthens glutes and posterior chain safely.", 
+              sets: 3, 
+              reps: "15", 
+              muscleGroups: ["legs", "core"], 
+              muscleSubcategories: ["glutes", "hamstrings", "lower back"], 
+              movementPattern: "hinge", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "yoga mat" 
+            },
+            { 
+              name: "Bodyweight Squats", 
+              description: "Stand with feet shoulder-width apart. Lower down as if sitting in a chair, keeping chest up. Only go as low as comfortable. Rebuilds leg strength.", 
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["legs", "core"], 
+              muscleSubcategories: ["quads", "glutes", "hamstrings"], 
+              movementPattern: "squat", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "bodyweight" 
+            },
+            { 
+              name: "Standing Side Leg Lifts", 
+              description: "Hold onto a chair for support. Lift one leg out to the side, keeping body upright. Targets outer hips and glutes for stability.", 
+              sets: 2, 
+              reps: "12 per leg", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["glutes", "hip abductors"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "chair for support" 
+            },
+            { 
+              name: "Incline Push-Ups", 
+              description: "Hands on elevated surface (bench, counter). Perform push-ups with controlled movement. Easier than regular push-ups while building upper body strength.", 
+              sets: 2, 
+              reps: "10-12", 
+              muscleGroups: ["chest", "shoulders", "triceps"], 
+              muscleSubcategories: ["lower chest", "front delts", "triceps"], 
+              movementPattern: "push", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "bench or counter" 
+            },
+            { 
+              name: "Cat-Cow Stretches", 
+              description: "On hands and knees, alternate between arching back (cow) and rounding back (cat). Gentle spinal mobility and core activation.", 
+              sets: 2, 
+              reps: "10 cycles", 
+              muscleGroups: ["back", "core"], 
+              muscleSubcategories: ["spinal erectors", "abs"], 
+              movementPattern: "combination", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "yoga mat" 
+            }
+          ],
+          totalDuration: 30,
+          difficulty: "beginner",
+          focus: "core rebuilding, pelvic floor strength, and functional movement"
+        },
+
+        // WEEK 5-6: Strength Building
+        {
+          title: "Postpartum Recovery - Week 5-6: Strength Building",
+          exercises: [
+            { 
+              name: "Goblet Squats", 
+              description: "Hold a light dumbbell or kettlebell at chest. Squat down keeping chest up and core engaged. Builds leg strength with safe load.", 
+              sets: 3, 
+              reps: "12-15", 
+              muscleGroups: ["legs", "core"], 
+              muscleSubcategories: ["quads", "glutes", "core"], 
+              movementPattern: "squat", 
+              difficulty: "beginner", 
+              restTime: "75 seconds", 
+              equipment: "dumbbell (8-15 lbs) or kettlebell" 
+            },
+            { 
+              name: "Dumbbell Romanian Deadlifts", 
+              description: "Hold dumbbells in front of thighs. Hinge at hips, lowering weights along legs while keeping back straight. Feel stretch in hamstrings. Strengthens posterior chain.", 
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["legs", "back"], 
+              muscleSubcategories: ["hamstrings", "glutes", "lower back"], 
+              movementPattern: "hinge", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "dumbbells (8-15 lbs each)" 
+            },
+            { 
+              name: "Plank Hold", 
+              description: "Forearm plank position with body in straight line from head to heels. Engage core and breathe. Build time gradually. Safe for postpartum core strengthening.", 
+              sets: 3, 
+              reps: "15-30 seconds", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["abs", "transverse abdominis", "lower back"], 
+              movementPattern: "isometric hold", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "yoga mat" 
+            },
+            { 
+              name: "Reverse Lunges", 
+              description: "Step one foot back into lunge position. Lower until both knees at 90 degrees. Push through front heel to return. Easier on knees than forward lunges.", 
+              sets: 3, 
+              reps: "10 per leg", 
+              muscleGroups: ["legs", "core"], 
+              muscleSubcategories: ["quads", "glutes", "hamstrings"], 
+              movementPattern: "lunge", 
+              difficulty: "intermediate", 
+              restTime: "75 seconds", 
+              equipment: "bodyweight or light dumbbells" 
+            },
+            { 
+              name: "Dumbbell Shoulder Press", 
+              description: "Seated or standing, press dumbbells overhead from shoulder height. Control on the way down. Builds upper body strength safely.", 
+              sets: 3, 
+              reps: "10-12", 
+              muscleGroups: ["shoulders", "triceps"], 
+              muscleSubcategories: ["front delts", "middle delts", "triceps"], 
+              movementPattern: "push", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "dumbbells (5-10 lbs each)" 
+            },
+            { 
+              name: "Bent-Over Dumbbell Rows", 
+              description: "Hinge at hips, hold dumbbells with arms extended. Pull weights to ribcage, squeezing shoulder blades. Strengthens back and improves posture.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["back", "biceps"], 
+              muscleSubcategories: ["lats", "rhomboids", "biceps"], 
+              movementPattern: "pull", 
+              difficulty: "beginner", 
+              restTime: "75 seconds", 
+              equipment: "dumbbells (8-12 lbs each)" 
+            },
+            { 
+              name: "Side Plank Hold", 
+              description: "Lie on side propped on forearm. Lift hips to create straight line from head to feet. Hold. Strengthens obliques and core stability.", 
+              sets: 2, 
+              reps: "15-20 seconds per side", 
+              muscleGroups: ["core"], 
+              muscleSubcategories: ["obliques", "transverse abdominis"], 
+              movementPattern: "isometric hold", 
+              difficulty: "intermediate", 
+              restTime: "45 seconds", 
+              equipment: "yoga mat" 
+            }
+          ],
+          totalDuration: 35,
+          difficulty: "intermediate",
+          focus: "building strength, improving posture, and increasing confidence"
+        },
+
+        // WEEK 7-8: Confidence Builder (Gym-Ready)
+        {
+          title: "Postpartum Recovery - Week 7-8: Confidence Builder",
+          exercises: [
+            { 
+              name: "Dumbbell Chest Press", 
+              description: "Lie on bench or floor with dumbbells. Press weights up from chest to full extension. Lower with control. Builds chest and tricep strength.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["chest", "shoulders", "triceps"], 
+              muscleSubcategories: ["middle chest", "front delts", "triceps"], 
+              movementPattern: "push", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "dumbbells (10-15 lbs each), bench" 
+            },
+            { 
+              name: "Bulgarian Split Squats", 
+              description: "Rear foot elevated on bench behind you. Lower into single-leg squat. Challenging unilateral leg exercise that builds strength and balance.", 
+              sets: 3, 
+              reps: "10 per leg", 
+              muscleGroups: ["legs", "core"], 
+              muscleSubcategories: ["quads", "glutes", "hamstrings"], 
+              movementPattern: "lunge", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "bench, optional dumbbells (5-15 lbs each)" 
+            },
+            { 
+              name: "Cable or Band Lat Pulldowns", 
+              description: "Grip bar overhead, pull down to upper chest while squeezing shoulder blades. Builds back width and improves posture.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["back", "biceps"], 
+              muscleSubcategories: ["lats", "biceps"], 
+              movementPattern: "pull", 
+              difficulty: "intermediate", 
+              restTime: "75 seconds", 
+              equipment: "cable machine or resistance band" 
+            },
+            { 
+              name: "Walking Lunges with Dumbbells", 
+              description: "Lunge forward alternating legs across room. Hold dumbbells at sides. Functional movement that builds leg strength and coordination.", 
+              sets: 3, 
+              reps: "20 steps total (10 per leg)", 
+              muscleGroups: ["legs", "core"], 
+              muscleSubcategories: ["quads", "glutes", "hamstrings"], 
+              movementPattern: "lunge", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "dumbbells (8-12 lbs each)" 
+            },
+            { 
+              name: "Cable or Dumbbell Bicep Curls", 
+              description: "Standing with dumbbells or cable. Curl weights up keeping elbows stationary. Control on the way down. Builds arm definition.", 
+              sets: 3, 
+              reps: "12-15", 
+              muscleGroups: ["biceps"], 
+              muscleSubcategories: ["biceps"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "dumbbells (8-12 lbs each) or cable" 
+            },
+            { 
+              name: "Overhead Tricep Extension", 
+              description: "Hold one dumbbell overhead with both hands. Lower behind head by bending elbows. Extend back up. Builds tricep strength.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["triceps"], 
+              muscleSubcategories: ["triceps long head"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "dumbbell (8-15 lbs)" 
+            },
+            { 
+              name: "Plank to Downward Dog", 
+              description: "Start in plank. Push hips up and back into downward dog position. Return to plank. Dynamic core and shoulder strengthening with mobility.", 
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["core", "shoulders"], 
+              muscleSubcategories: ["abs", "shoulders", "hamstrings"], 
+              movementPattern: "combination", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "yoga mat" 
+            },
+            { 
+              name: "Farmer's Carry", 
+              description: "Hold heavy dumbbells or kettlebells at sides. Walk 30-40 feet with good posture. Functional full-body strength and core stability.", 
+              sets: 3, 
+              reps: "30-40 feet", 
+              muscleGroups: ["full body", "core"], 
+              muscleSubcategories: ["forearms", "core", "traps"], 
+              movementPattern: "carry", 
+              difficulty: "intermediate", 
+              restTime: "90 seconds", 
+              equipment: "dumbbells or kettlebells (20-30 lbs each)" 
+            }
+          ],
+          totalDuration: 40,
+          difficulty: "intermediate",
+          focus: "gym-ready strength, confidence building, and full-body conditioning"
+        }
+      ];
+
+      const allWorkouts = [];
+      
+      for (const workout of workouts) {
+        if (!existingTitles.has(workout.title)) {
+          const created = await storage.createWorkoutPlan({
+            userId: req.params.userId,
+            title: workout.title,
+            exercises: workout.exercises,
+            totalDuration: workout.totalDuration,
+            difficulty: workout.difficulty,
+            focus: workout.focus
+          });
+          allWorkouts.push(created);
+        } else {
+          const existing = existingPostpartumPlans.find(p => p.title === workout.title);
+          if (existing) {
+            allWorkouts.push(existing);
+          }
+        }
+      }
+
+      res.json({ success: true, workouts: allWorkouts, count: allWorkouts.length });
+    } catch (error) {
+      console.error("Seed Postpartum Recovery program error:", error);
+      res.status(500).json({ error: "Failed to seed Postpartum Recovery program" });
+    }
+  });
+
   app.post("/api/users/:userId/workout-plans/generate", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
       const metrics = await storage.getHealthMetrics(req.params.userId);
