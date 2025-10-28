@@ -1810,7 +1810,7 @@ export default function WorkoutPlans() {
                         size="sm"
                         variant="outline"
                         onClick={() => {
-                          const workoutPlanId = (plan as any)?.id || currentPlan?.id;
+                          const workoutPlanId = currentPlan?.id;
                           if (workoutPlanId) {
                             setSelectedExerciseForPerformance({
                               name: exercise.name,
@@ -1941,7 +1941,7 @@ export default function WorkoutPlans() {
                         size="sm"
                         variant="outline"
                         onClick={() => {
-                          const workoutPlanId = (plan as any)?.id || currentPlan?.id;
+                          const workoutPlanId = currentPlan?.id;
                           if (workoutPlanId) {
                             setSelectedExerciseForPerformance({
                               name: exercise.name,
