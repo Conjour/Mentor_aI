@@ -2,10 +2,10 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Sparkles, Dumbbell, Timer, Activity, AlertTriangle, Plus, Library, X, Info, Play, Video, Calendar, TrendingUp, ChevronRight, ChevronLeft, HelpCircle, Target, CheckCircle2, Lightbulb } from "lucide-react";
+import { Sparkles, Dumbbell, Timer, Activity, AlertTriangle, Plus, Library, X, Info, Play, Video, Calendar, TrendingUp, ChevronRight, ChevronLeft, HelpCircle, Target, CheckCircle2, Lightbulb, RotateCcw } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { WorkoutPlan, HealthMetrics, ExerciseLibrary, ExerciseCompletion, UserPreferences } from "@shared/schema";
@@ -685,6 +685,7 @@ export default function WorkoutPlans() {
       muscleGroups: ["chest", "back", "legs", "shoulders", "arms"],
       exerciseCount: "5-7 exercises",
       recommended: ["beginner", "intermediate"],
+      suggestedCategories: ["chest", "back", "legs", "shoulders"],
     },
     "upper-lower": {
       name: "Upper/Lower Split",
@@ -692,6 +693,7 @@ export default function WorkoutPlans() {
       muscleGroups: ["chest", "back", "shoulders", "arms", "legs"],
       exerciseCount: "6-8 exercises per day",
       recommended: ["intermediate", "advanced"],
+      suggestedCategories: ["chest", "back", "shoulders", "arms", "legs"],
     },
     "push-pull-legs": {
       name: "Push/Pull/Legs",
@@ -699,6 +701,7 @@ export default function WorkoutPlans() {
       muscleGroups: ["chest", "shoulders", "back", "arms", "legs"],
       exerciseCount: "5-7 exercises per day",
       recommended: ["intermediate", "advanced"],
+      suggestedCategories: ["chest", "shoulders", "back", "arms", "legs"],
     },
     "rehabilitation": {
       name: "Rehabilitation",
@@ -706,8 +709,60 @@ export default function WorkoutPlans() {
       muscleGroups: ["targeted area"],
       exerciseCount: "4-6 exercises",
       recommended: ["beginner"],
+      suggestedCategories: ["legs", "shoulders", "core"],
+    },
+    "custom": {
+      name: "Custom",
+      description: "Start from scratch and hand-pick every exercise",
+      muscleGroups: [],
+      exerciseCount: "Your choice",
+      recommended: ["all"],
+      suggestedCategories: [],
     }
   };
+
+  // Track if exercises need auto-population
+  const [needsAutoPopulation, setNeedsAutoPopulation] = useState(false);
+
+  // Auto-populate exercises when library loads and user is on step 2
+  useEffect(() => {
+    if (
+      needsAutoPopulation &&
+      wizardStep === 1 &&
+      workoutGoal &&
+      workoutGoal !== "custom" &&
+      exerciseLibrary.length > 0 &&
+      selectedExercises.length === 0 // Only auto-populate if no exercises selected yet
+    ) {
+      const template = workoutTemplates[workoutGoal as keyof typeof workoutTemplates];
+      if (template && template.suggestedCategories) {
+        // Get one exercise from each suggested category
+        const selectedExs: CustomExercise[] = [];
+        template.suggestedCategories.forEach((category) => {
+          const exercise = exerciseLibrary.find(ex => 
+            ex.category.toLowerCase() === category.toLowerCase() &&
+            !selectedExs.some(se => se.exercise.id === ex.id)
+          );
+          if (exercise) {
+            selectedExs.push({
+              exercise,
+              sets: 3,
+              reps: "10-12",
+            });
+          }
+        });
+        
+        if (selectedExs.length > 0) {
+          setSelectedExercises(selectedExs);
+          toast({
+            title: "Exercises Pre-selected",
+            description: `Added ${selectedExs.length} exercises based on ${template.name} template`,
+          });
+        }
+      }
+      setNeedsAutoPopulation(false);
+    }
+  }, [needsAutoPopulation, wizardStep, workoutGoal, exerciseLibrary, selectedExercises.length]);
 
   // Calculate muscle group balance
   const getMuscleGroupBalance = (exercises: CustomExercise[]) => {
@@ -1121,7 +1176,29 @@ export default function WorkoutPlans() {
                 {/* Selected Exercises */}
                 {selectedExercises.length > 0 && (
                   <div>
-                    <h4 className="font-semibold mb-2">Selected Exercises ({selectedExercises.length})</h4>
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-semibold">Selected Exercises ({selectedExercises.length})</h4>
+                      {workoutGoal && workoutGoal !== "custom" && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            if (window.confirm(`Reset to ${workoutTemplates[workoutGoal as keyof typeof workoutTemplates]?.name} template defaults? This will clear your current selections.`)) {
+                              setSelectedExercises([]);
+                              setNeedsAutoPopulation(true);
+                              toast({
+                                title: "Reset",
+                                description: "Resetting to template defaults...",
+                              });
+                            }
+                          }}
+                          data-testid="button-reset-template"
+                        >
+                          <RotateCcw className="h-3 w-3 mr-2" />
+                          Reset to Template
+                        </Button>
+                      )}
+                    </div>
                     <ScrollArea className="h-[150px] border rounded-md p-4">
                       <div className="space-y-2">
                         {selectedExercises.map((item, index) => (
@@ -1312,6 +1389,14 @@ export default function WorkoutPlans() {
                           });
                           return;
                         }
+                        
+                        // Trigger auto-population when moving from step 0 to step 1
+                        if (wizardStep === 0 && workoutGoal) {
+                          setWizardStep(1);
+                          setNeedsAutoPopulation(true);
+                          return;
+                        }
+                        
                         if (wizardStep === 1 && selectedExercises.length === 0) {
                           toast({
                             title: "Add exercises",

@@ -44,6 +44,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Key Features
 -   **Workout Scheduling & Tracking**: Week-based scheduling, rest day support, multi-day program automation, drag-and-drop event management, set-by-set logging, performance history, progression analysis with AI recommendations.
+    - **Guided Workout Builder**: 3-step wizard with beginner-friendly templates (Full Body, Upper/Lower Split, Push/Pull/Legs, Rehabilitation, Custom), auto-populated exercises from library, real-time muscle group balance feedback with recommendations, educational tips throughout the process, visual progress indicators, and comprehensive review step before creation.
 -   **Mood & Mental State Tracking**: Daily logging, 30-day trend analysis, aggregated insights.
 -   **Training Load Analysis**: Exponential Moving Averages (ATL, CTL), Training Stress Balance (TSB), multi-source data integration, AI-driven recommendations.
 -   **Push Notifications**: Capacitor LocalNotifications for customizable reminders (workout, hydration, mood, supplement, challenge, recovery, training load).
