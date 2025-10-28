@@ -63,7 +63,7 @@ export default function RunningCircuits() {
   const [newCircuit, setNewCircuit] = useState({
     name: "",
     description: "",
-    distance: 0,
+    distance: "",
     distanceUnit: "km",
     elevationGain: 0,
     elevationLoss: 0,
@@ -74,11 +74,11 @@ export default function RunningCircuits() {
     routeData: null as any,
     startLocation: "",
     endLocation: "",
-    startLatitude: null as number | null,
-    startLongitude: null as number | null,
+    startLatitude: "",
+    startLongitude: "",
     isLoop: false,
     estimatedTime: 0,
-    averageSpeed: 0,
+    averageSpeed: "",
     bestTime: null as number | null,
     weatherConditions: "",
     temperature: null as number | null,
@@ -185,7 +185,7 @@ export default function RunningCircuits() {
     
     toast({
       title: "GPS tracking complete!",
-      description: `${gpsData.distance.toFixed(2)} km tracked. Fill in the details to save.`,
+      description: `${gpsData.distance} km tracked. Fill in the details to save.`,
     });
   };
 
@@ -193,7 +193,7 @@ export default function RunningCircuits() {
     setNewCircuit({
       name: "",
       description: "",
-      distance: 0,
+      distance: "",
       distanceUnit: "km",
       elevationGain: 0,
       elevationLoss: 0,
@@ -204,11 +204,11 @@ export default function RunningCircuits() {
       routeData: null,
       startLocation: "",
       endLocation: "",
-      startLatitude: null,
-      startLongitude: null,
+      startLatitude: "",
+      startLongitude: "",
       isLoop: false,
       estimatedTime: 0,
-      averageSpeed: 0,
+      averageSpeed: "",
       bestTime: null,
       weatherConditions: "",
       temperature: null,
@@ -323,7 +323,7 @@ export default function RunningCircuits() {
                       type="number"
                       step="0.1"
                       value={newCircuit.distance || ""}
-                      onChange={(e) => setNewCircuit({ ...newCircuit, distance: parseFloat(e.target.value) || 0 })}
+                      onChange={(e) => setNewCircuit({ ...newCircuit, distance: e.target.value })}
                       placeholder="5.2"
                     />
                   </div>

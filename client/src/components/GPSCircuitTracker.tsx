@@ -26,13 +26,13 @@ interface GPSWaypoint {
 interface GPSCircuitTrackerProps {
   onComplete: (data: {
     routeData: GPSWaypoint[];
-    distance: number;
+    distance: string;
     elevationGain: number;
     elevationLoss: number;
     duration: number;
-    averageSpeed: number;
-    startLatitude: number;
-    startLongitude: number;
+    averageSpeed: string;
+    startLatitude: string;
+    startLongitude: string;
   }) => void;
   onCancel: () => void;
 }
@@ -183,13 +183,13 @@ export function GPSCircuitTracker({ onComplete, onCancel }: GPSCircuitTrackerPro
 
     onComplete({
       routeData: waypoints,
-      distance: parseFloat(totalDistance.toFixed(2)),
+      distance: totalDistance.toFixed(2),
       elevationGain: gain,
       elevationLoss: loss,
       duration,
-      averageSpeed: parseFloat(averageSpeed.toFixed(2)),
-      startLatitude: waypoints[0].lat,
-      startLongitude: waypoints[0].lng,
+      averageSpeed: averageSpeed.toFixed(2),
+      startLatitude: waypoints[0].lat.toString(),
+      startLongitude: waypoints[0].lng.toString(),
     });
   };
 

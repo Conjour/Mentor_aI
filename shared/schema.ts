@@ -1096,7 +1096,7 @@ export const runningCircuits = pgTable("running_circuits", {
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   description: text("description"),
-  distance: real("distance"), // in km
+  distance: text("distance"), // in km - temporarily text to match production
   distanceUnit: text("distance_unit").default('km'), // km or miles
   elevationGain: integer("elevation_gain"), // in meters
   elevationLoss: integer("elevation_loss"), // in meters
@@ -1107,11 +1107,11 @@ export const runningCircuits = pgTable("running_circuits", {
   routeData: jsonb("route_data"), // GPS coordinates array [{lat, lng, elevation, timestamp}]
   startLocation: text("start_location"),
   endLocation: text("end_location"),
-  startLatitude: real("start_latitude"),
-  startLongitude: real("start_longitude"),
+  startLatitude: text("start_latitude"), // temporarily text to match production
+  startLongitude: text("start_longitude"), // temporarily text to match production
   isLoop: boolean("is_loop").default(false),
   estimatedTime: integer("estimated_time"), // in minutes
-  averageSpeed: real("average_speed"), // km/h or mph
+  averageSpeed: text("average_speed"), // km/h or mph - temporarily text to match production
   bestTime: integer("best_time"), // in minutes (personal record)
   weatherConditions: text("weather_conditions"), // sunny, cloudy, rainy, windy
   temperature: integer("temperature"), // in celsius
