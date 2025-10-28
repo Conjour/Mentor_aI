@@ -1096,15 +1096,29 @@ export const runningCircuits = pgTable("running_circuits", {
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   description: text("description"),
-  distance: text("distance"), // in km or miles
+  distance: real("distance"), // in km
+  distanceUnit: text("distance_unit").default('km'), // km or miles
   elevationGain: integer("elevation_gain"), // in meters
+  elevationLoss: integer("elevation_loss"), // in meters
   difficulty: text("difficulty"), // easy, moderate, hard, expert
   surfaceType: text("surface_type"), // trail, road, track, mixed
-  routeData: jsonb("route_data"), // GPS coordinates array
+  terrainTags: text("terrain_tags").array(), // hills, flat, stairs, gravel, paved
+  routeType: text("route_type"), // loop, out_and_back, point_to_point
+  routeData: jsonb("route_data"), // GPS coordinates array [{lat, lng, elevation, timestamp}]
   startLocation: text("start_location"),
   endLocation: text("end_location"),
+  startLatitude: real("start_latitude"),
+  startLongitude: real("start_longitude"),
   isLoop: boolean("is_loop").default(false),
+  estimatedTime: integer("estimated_time"), // in minutes
+  averageSpeed: real("average_speed"), // km/h or mph
+  bestTime: integer("best_time"), // in minutes (personal record)
+  weatherConditions: text("weather_conditions"), // sunny, cloudy, rainy, windy
+  temperature: integer("temperature"), // in celsius
+  isFavorite: boolean("is_favorite").default(false),
+  totalRuns: integer("total_runs").default(0),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const runningCircuitLogs = pgTable("running_circuit_logs", {
@@ -1157,7 +1171,7 @@ export const savedTrails = pgTable("saved_trails", {
 export const insertRecipeSchema = createInsertSchema(recipes).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertRecipeIngredientSchema = createInsertSchema(recipeIngredients).omit({ id: true });
 export const insertRecipeInstructionSchema = createInsertSchema(recipeInstructions).omit({ id: true });
-export const insertRunningCircuitSchema = createInsertSchema(runningCircuits).omit({ id: true, createdAt: true });
+export const insertRunningCircuitSchema = createInsertSchema(runningCircuits).omit({ id: true, createdAt: true, updatedAt: true, totalRuns: true });
 export const insertRunningCircuitLogSchema = createInsertSchema(runningCircuitLogs).omit({ id: true, completedAt: true });
 export const insertTrailSchema = createInsertSchema(trails).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertSavedTrailSchema = createInsertSchema(savedTrails).omit({ id: true, savedAt: true });

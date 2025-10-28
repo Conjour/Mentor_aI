@@ -5726,6 +5726,16 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  app.patch("/api/users/:userId/running-circuits/:circuitId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const circuit = await storage.updateRunningCircuit(req.params.circuitId, req.params.userId, req.body);
+      res.json(circuit);
+    } catch (error) {
+      console.error("Update running circuit error:", error);
+      res.status(500).json({ error: "Failed to update running circuit" });
+    }
+  });
+
   app.delete("/api/users/:userId/running-circuits/:circuitId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
       await storage.deleteRunningCircuit(req.params.circuitId, req.params.userId);
