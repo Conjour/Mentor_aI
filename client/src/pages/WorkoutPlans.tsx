@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Sparkles, Dumbbell, Timer, Activity, AlertTriangle, Plus, Library, X, Info, Play, Video, Calendar, TrendingUp } from "lucide-react";
+import { Sparkles, Dumbbell, Timer, Activity, AlertTriangle, Plus, Library, X, Info, Play, Video, Calendar, TrendingUp, ChevronRight, ChevronLeft, HelpCircle, Target, CheckCircle2, Lightbulb } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -35,6 +35,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Progress } from "@/components/ui/progress";
 
 interface Exercise {
   name: string;
@@ -92,6 +93,12 @@ export default function WorkoutPlans() {
   const [calendarDropZoneOpen, setCalendarDropZoneOpen] = useState(false);
   const [draggedWorkout, setDraggedWorkout] = useState<{ id: string; title: string } | null>(null);
   const currentDate = new Date().toISOString().split('T')[0];
+  
+  // Guided workout builder wizard state
+  const [wizardStep, setWizardStep] = useState(0);
+  const [workoutGoal, setWorkoutGoal] = useState<string>("");
+  const [workoutDifficulty, setWorkoutDifficulty] = useState<string>("beginner");
+  const [workoutTitle, setWorkoutTitle] = useState<string>("");
 
   // Fetch user preferences to get language setting
   const { data: preferences, isLoading: preferencesLoading } = useQuery<UserPreferences | null>({
@@ -670,6 +677,99 @@ export default function WorkoutPlans() {
     advanced: "bg-red-500/20 text-red-700 dark:text-red-400",
   };
 
+  // Workout templates for guided builder
+  const workoutTemplates = {
+    "full-body": {
+      name: "Full Body",
+      description: "Train all major muscle groups in one session - perfect for beginners or 2-3 days per week",
+      muscleGroups: ["chest", "back", "legs", "shoulders", "arms"],
+      exerciseCount: "5-7 exercises",
+      recommended: ["beginner", "intermediate"],
+    },
+    "upper-lower": {
+      name: "Upper/Lower Split",
+      description: "Separate upper body and lower body training - ideal for 4 days per week",
+      muscleGroups: ["chest", "back", "shoulders", "arms", "legs"],
+      exerciseCount: "6-8 exercises per day",
+      recommended: ["intermediate", "advanced"],
+    },
+    "push-pull-legs": {
+      name: "Push/Pull/Legs",
+      description: "Push (chest/shoulders/triceps), Pull (back/biceps), Legs - classic 3 or 6-day split",
+      muscleGroups: ["chest", "shoulders", "back", "arms", "legs"],
+      exerciseCount: "5-7 exercises per day",
+      recommended: ["intermediate", "advanced"],
+    },
+    "rehabilitation": {
+      name: "Rehabilitation",
+      description: "Gentle, controlled movements for injury recovery and mobility work",
+      muscleGroups: ["targeted area"],
+      exerciseCount: "4-6 exercises",
+      recommended: ["beginner"],
+    }
+  };
+
+  // Calculate muscle group balance
+  const getMuscleGroupBalance = (exercises: CustomExercise[]) => {
+    const groups: Record<string, number> = {
+      chest: 0,
+      back: 0,
+      legs: 0,
+      shoulders: 0,
+      arms: 0,
+      core: 0,
+    };
+    
+    exercises.forEach(({ exercise }) => {
+      const category = exercise.category.toLowerCase();
+      if (groups[category] !== undefined) {
+        groups[category] += 1;
+      }
+    });
+    
+    return groups;
+  };
+
+  // Get balance recommendations
+  const getBalanceRecommendations = (balance: Record<string, number>) => {
+    const recommendations: string[] = [];
+    const total = Object.values(balance).reduce((a, b) => a + b, 0);
+    
+    if (total === 0) return ["Add exercises to start building your workout"];
+    
+    // Check for missing major groups
+    if (workoutGoal === "full-body") {
+      if (balance.chest === 0) recommendations.push("Add at least 1 chest exercise");
+      if (balance.back === 0) recommendations.push("Add at least 1 back exercise");
+      if (balance.legs === 0) recommendations.push("Add at least 1 leg exercise");
+    }
+    
+    // Check for imbalances
+    if (balance.chest > 0 && balance.back === 0) {
+      recommendations.push("Balance pushing with pulling exercises (add back work)");
+    }
+    if (balance.back > 0 && balance.chest === 0 && workoutGoal === "full-body") {
+      recommendations.push("Add chest exercises to balance pulling movements");
+    }
+    
+    if (recommendations.length === 0) {
+      recommendations.push("Great balance! Feel free to add more exercises or proceed to create your workout");
+    }
+    
+    return recommendations;
+  };
+
+  // Reset wizard state
+  const resetWizard = () => {
+    setWizardStep(0);
+    setWorkoutGoal("");
+    setWorkoutDifficulty("beginner");
+    setWorkoutTitle("");
+    setSelectedExercises([]);
+    setCategoryFilter("all");
+    setDifficultyFilter("all");
+  };
+
   if (plansLoading) {
     return (
       <div className="space-y-6">
@@ -777,65 +877,183 @@ export default function WorkoutPlans() {
             <Sparkles className="h-4 w-4 mr-2" />
             {generatePlanMutation.isPending ? "Generating..." : "Generate AI Plan"}
           </Button>
-          <Dialog open={customWorkoutOpen} onOpenChange={setCustomWorkoutOpen}>
+          <Dialog open={customWorkoutOpen} onOpenChange={(open) => {
+            setCustomWorkoutOpen(open);
+            if (!open) resetWizard();
+          }}>
             <DialogTrigger asChild>
               <Button variant="outline" data-testid="button-create-custom-workout">
-                <Library className="h-4 w-4 mr-2" />
-                Create Custom Workout
+                <Target className="h-4 w-4 mr-2" />
+                Build Custom Workout
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[90vh]">
+            <DialogContent className="max-w-5xl max-h-[90vh]">
               <DialogHeader>
-                <DialogTitle>Build Custom Workout</DialogTitle>
+                <DialogTitle className="flex items-center gap-2">
+                  <Target className="h-5 w-5" />
+                  Guided Workout Builder
+                </DialogTitle>
                 <DialogDescription>
-                  Browse our exercise library and create your personalized workout routine
+                  Step-by-step workout creation with expert guidance and templates
                 </DialogDescription>
               </DialogHeader>
               
-              <div className="space-y-4">
-                {/* Filters */}
-                <div className="flex gap-4 flex-wrap">
-                  <div className="flex-1 min-w-[200px]">
-                    <Label>Category</Label>
-                    <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                      <SelectTrigger data-testid="select-category-filter">
-                        <SelectValue placeholder="All categories" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All categories</SelectItem>
-                        <SelectItem value="chest">Chest</SelectItem>
-                        <SelectItem value="back">Back</SelectItem>
-                        <SelectItem value="legs">Legs</SelectItem>
-                        <SelectItem value="shoulders">Shoulders</SelectItem>
-                        <SelectItem value="arms">Arms</SelectItem>
-                        <SelectItem value="core">Core</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="flex-1 min-w-[200px]">
-                    <Label>Difficulty</Label>
-                    <Select value={difficultyFilter} onValueChange={setDifficultyFilter}>
-                      <SelectTrigger data-testid="select-difficulty-filter">
-                        <SelectValue placeholder="All levels" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All levels</SelectItem>
-                        <SelectItem value="beginner">Beginner</SelectItem>
-                        <SelectItem value="intermediate">Intermediate</SelectItem>
-                        <SelectItem value="advanced">Advanced</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  {exerciseLibrary.length === 0 && !libraryLoading && (
-                    <Button 
-                      onClick={() => seedLibraryMutation.mutate()} 
-                      disabled={seedLibraryMutation.isPending}
-                      data-testid="button-seed-library"
-                    >
-                      {seedLibraryMutation.isPending ? "Seeding..." : "Seed Library"}
-                    </Button>
-                  )}
+              {/* Progress indicator */}
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm text-muted-foreground">
+                  <span>Step {wizardStep + 1} of 3</span>
+                  <span>{wizardStep === 0 ? "Choose Goal" : wizardStep === 1 ? "Select Exercises" : "Review & Create"}</span>
                 </div>
+                <Progress value={((wizardStep + 1) / 3) * 100} className="h-2" />
+              </div>
+              
+              <div className="space-y-4">
+                {/* Step 1: Choose Workout Goal & Template */}
+                {wizardStep === 0 && (
+                  <div className="space-y-4">
+                    <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                      <div className="flex items-start gap-3">
+                        <Lightbulb className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5" />
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-blue-900 dark:text-blue-100 mb-1">Start with a Template</h4>
+                          <p className="text-sm text-blue-700 dark:text-blue-300">
+                            Templates provide a proven structure for your workout. Choose one that matches your goals and experience level.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      <Label className="text-base font-semibold">Choose Your Workout Type</Label>
+                      <div className="grid gap-3 md:grid-cols-2">
+                        {Object.entries(workoutTemplates).map(([key, template]) => (
+                          <Card
+                            key={key}
+                            className={`p-4 cursor-pointer transition-all hover-elevate active-elevate-2 ${
+                              workoutGoal === key ? "ring-2 ring-primary" : ""
+                            }`}
+                            onClick={() => setWorkoutGoal(key)}
+                            data-testid={`card-template-${key}`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-2">
+                                  <h4 className="font-semibold">{template.name}</h4>
+                                  {workoutGoal === key && (
+                                    <CheckCircle2 className="h-4 w-4 text-primary" />
+                                  )}
+                                </div>
+                                <p className="text-xs text-muted-foreground mb-3">{template.description}</p>
+                                <div className="space-y-1">
+                                  <div className="text-xs flex items-center gap-2">
+                                    <span className="text-muted-foreground">Exercises:</span>
+                                    <span className="font-medium">{template.exerciseCount}</span>
+                                  </div>
+                                  <div className="flex gap-1 flex-wrap">
+                                    {template.recommended.map((level) => (
+                                      <Badge key={level} variant="secondary" className="text-xs">
+                                        {level}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </Card>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      <Label htmlFor="workout-title" className="text-base font-semibold">
+                        Workout Title (Optional)
+                      </Label>
+                      <Input
+                        id="workout-title"
+                        placeholder="e.g., Monday Upper Body, Leg Day, etc."
+                        value={workoutTitle}
+                        onChange={(e) => setWorkoutTitle(e.target.value)}
+                        data-testid="input-workout-title"
+                      />
+                    </div>
+
+                    <div className="space-y-3">
+                      <Label className="text-base font-semibold">Your Experience Level</Label>
+                      <Select value={workoutDifficulty} onValueChange={setWorkoutDifficulty}>
+                        <SelectTrigger data-testid="select-workout-difficulty">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="beginner">Beginner - New to training</SelectItem>
+                          <SelectItem value="intermediate">Intermediate - 6+ months experience</SelectItem>
+                          <SelectItem value="advanced">Advanced - 2+ years experience</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                )}
+
+                {/* Step 2: Select Exercises */}
+                {wizardStep === 1 && (
+                  <div className="space-y-4">
+                    {/* Educational tip */}
+                    <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
+                      <div className="flex items-start gap-3">
+                        <HelpCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 mt-0.5" />
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-amber-900 dark:text-amber-100 mb-1">Exercise Selection Tips</h4>
+                          <ul className="text-sm text-amber-700 dark:text-amber-300 space-y-1">
+                            <li>• <strong>Sets:</strong> 3-4 sets for muscle building, 2-3 for endurance</li>
+                            <li>• <strong>Reps:</strong> 6-8 for strength, 8-12 for muscle, 12-15 for endurance</li>
+                            <li>• <strong>Balance:</strong> Match push/pull exercises to prevent imbalances</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Filters */}
+                    <div className="flex gap-4 flex-wrap">
+                      <div className="flex-1 min-w-[200px]">
+                        <Label>Category</Label>
+                        <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                          <SelectTrigger data-testid="select-category-filter">
+                            <SelectValue placeholder="All categories" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All categories</SelectItem>
+                            <SelectItem value="chest">Chest</SelectItem>
+                            <SelectItem value="back">Back</SelectItem>
+                            <SelectItem value="legs">Legs</SelectItem>
+                            <SelectItem value="shoulders">Shoulders</SelectItem>
+                            <SelectItem value="arms">Arms</SelectItem>
+                            <SelectItem value="core">Core</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="flex-1 min-w-[200px]">
+                        <Label>Difficulty</Label>
+                        <Select value={difficultyFilter} onValueChange={setDifficultyFilter}>
+                          <SelectTrigger data-testid="select-difficulty-filter">
+                            <SelectValue placeholder="All levels" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All levels</SelectItem>
+                            <SelectItem value="beginner">Beginner</SelectItem>
+                            <SelectItem value="intermediate">Intermediate</SelectItem>
+                            <SelectItem value="advanced">Advanced</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      {exerciseLibrary.length === 0 && !libraryLoading && (
+                        <Button 
+                          onClick={() => seedLibraryMutation.mutate()} 
+                          disabled={seedLibraryMutation.isPending}
+                          data-testid="button-seed-library"
+                        >
+                          {seedLibraryMutation.isPending ? "Seeding..." : "Seed Library"}
+                        </Button>
+                      )}
+                    </div>
 
                 {/* Exercise Library */}
                 <ScrollArea className="h-[300px] border rounded-md p-4">
@@ -956,16 +1174,170 @@ export default function WorkoutPlans() {
                         ))}
                       </div>
                     </ScrollArea>
-                    <Button
-                      className="w-full mt-4"
-                      onClick={() => createCustomWorkoutMutation.mutate(selectedExercises)}
-                      disabled={createCustomWorkoutMutation.isPending || selectedExercises.length === 0}
-                      data-testid="button-save-custom-workout"
-                    >
-                      {createCustomWorkoutMutation.isPending ? "Creating..." : "Create Workout"}
-                    </Button>
                   </div>
                 )}
+
+                {/* Muscle Balance Feedback */}
+                {selectedExercises.length > 0 && (
+                  <Card className="p-4 bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
+                    <h4 className="font-semibold mb-3 flex items-center gap-2">
+                      <Activity className="h-4 w-4" />
+                      Muscle Group Balance
+                    </h4>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-3">
+                      {Object.entries(getMuscleGroupBalance(selectedExercises)).map(([muscle, count]) => (
+                        count > 0 ? (
+                          <div key={muscle} className="flex items-center justify-between p-2 bg-white dark:bg-gray-900 rounded">
+                            <span className="text-sm capitalize">{muscle}</span>
+                            <Badge variant="secondary">{count}</Badge>
+                          </div>
+                        ) : null
+                      ))}
+                    </div>
+                    <div className="space-y-1">
+                      {getBalanceRecommendations(getMuscleGroupBalance(selectedExercises)).map((rec, i) => (
+                        <p key={i} className="text-xs text-green-700 dark:text-green-300 flex items-start gap-2">
+                          <span className="mt-0.5">•</span>
+                          <span>{rec}</span>
+                        </p>
+                      ))}
+                    </div>
+                  </Card>
+                )}
+              </div>
+            )}
+
+                {/* Step 3: Review & Create */}
+                {wizardStep === 2 && (
+                  <div className="space-y-4">
+                    <div className="bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-lg p-4">
+                      <div className="flex items-start gap-3">
+                        <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400 mt-0.5" />
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-green-900 dark:text-green-100 mb-1">Review Your Workout</h4>
+                          <p className="text-sm text-green-700 dark:text-green-300">
+                            Double-check your exercise selection and adjust sets/reps if needed before creating your workout.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      <div>
+                        <Label className="text-sm text-muted-foreground">Workout Type</Label>
+                        <p className="font-medium capitalize">{workoutTemplates[workoutGoal as keyof typeof workoutTemplates]?.name || "Custom"}</p>
+                      </div>
+                      <div>
+                        <Label className="text-sm text-muted-foreground">Title</Label>
+                        <p className="font-medium">{workoutTitle || "Untitled Workout"}</p>
+                      </div>
+                      <div>
+                        <Label className="text-sm text-muted-foreground">Difficulty</Label>
+                        <Badge className={difficultyColors[workoutDifficulty as keyof typeof difficultyColors]}>{workoutDifficulty}</Badge>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h4 className="font-semibold mb-2">Selected Exercises ({selectedExercises.length})</h4>
+                      <ScrollArea className="h-[250px] border rounded-md p-4">
+                        <div className="space-y-2">
+                          {selectedExercises.map((item, index) => (
+                            <Card key={index} className="p-3">
+                              <div className="space-y-2">
+                                <div className="flex items-start justify-between">
+                                  <div className="flex-1">
+                                    <h5 className="font-medium">{index + 1}. {item.exercise.name}</h5>
+                                    <p className="text-xs text-muted-foreground mt-1">{item.exercise.description}</p>
+                                  </div>
+                                </div>
+                                <div className="flex gap-4 text-sm">
+                                  <div>
+                                    <span className="text-muted-foreground">Sets:</span>
+                                    <span className="ml-2 font-medium">{item.sets}</span>
+                                  </div>
+                                  <div>
+                                    <span className="text-muted-foreground">Reps:</span>
+                                    <span className="ml-2 font-medium">{item.reps}</span>
+                                  </div>
+                                  <div>
+                                    <Badge variant="outline" className="text-xs">{item.exercise.category}</Badge>
+                                  </div>
+                                </div>
+                              </div>
+                            </Card>
+                          ))}
+                        </div>
+                      </ScrollArea>
+                    </div>
+
+                    {/* Final muscle balance check */}
+                    <Card className="p-4 bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">
+                        <Target className="h-4 w-4" />
+                        Muscle Group Coverage
+                      </h4>
+                      <div className="flex gap-2 flex-wrap">
+                        {Object.entries(getMuscleGroupBalance(selectedExercises)).map(([muscle, count]) => (
+                          count > 0 && (
+                            <Badge key={muscle} variant="secondary" className="capitalize">
+                              {muscle}: {count}
+                            </Badge>
+                          )
+                        ))}
+                      </div>
+                    </Card>
+                  </div>
+                )}
+
+                {/* Navigation Buttons */}
+                <div className="flex justify-between pt-4 border-t">
+                  <Button
+                    variant="outline"
+                    onClick={() => setWizardStep(prev => Math.max(0, prev - 1))}
+                    disabled={wizardStep === 0}
+                    data-testid="button-wizard-back"
+                  >
+                    <ChevronLeft className="h-4 w-4 mr-2" />
+                    Back
+                  </Button>
+                  
+                  {wizardStep < 2 ? (
+                    <Button
+                      onClick={() => {
+                        if (wizardStep === 0 && !workoutGoal) {
+                          toast({
+                            title: "Select a workout type",
+                            description: "Please choose a template to continue",
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+                        if (wizardStep === 1 && selectedExercises.length === 0) {
+                          toast({
+                            title: "Add exercises",
+                            description: "Please select at least one exercise",
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+                        setWizardStep(prev => prev + 1);
+                      }}
+                      data-testid="button-wizard-next"
+                    >
+                      Next
+                      <ChevronRight className="h-4 w-4 ml-2" />
+                    </Button>
+                  ) : (
+                    <Button
+                      onClick={() => createCustomWorkoutMutation.mutate(selectedExercises)}
+                      disabled={createCustomWorkoutMutation.isPending || selectedExercises.length === 0}
+                      data-testid="button-wizard-create"
+                    >
+                      <CheckCircle2 className="h-4 w-4 mr-2" />
+                      {createCustomWorkoutMutation.isPending ? "Creating..." : "Create Workout"}
+                    </Button>
+                  )}
+                </div>
               </div>
 
               {/* Exercise Detail Dialog */}
