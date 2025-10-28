@@ -402,7 +402,7 @@ export default function Profile() {
                       name="weight"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Current Weight (lbs)</FormLabel>
+                          <FormLabel>Current Weight (kg or lbs)</FormLabel>
                           <FormControl>
                             <Input type="number" {...field} data-testid="input-weight" />
                           </FormControl>
@@ -415,7 +415,7 @@ export default function Profile() {
                       name="height"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Height (inches)</FormLabel>
+                          <FormLabel>Height (inches or feet)</FormLabel>
                           <FormControl>
                             <Input type="number" {...field} data-testid="input-height" />
                           </FormControl>
@@ -428,7 +428,7 @@ export default function Profile() {
                       name="goalWeight"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Goal Weight (lbs)</FormLabel>
+                          <FormLabel>Goal Weight (kg or lbs)</FormLabel>
                           <FormControl>
                             <Input type="number" {...field} data-testid="input-goal-weight" />
                           </FormControl>
@@ -658,13 +658,13 @@ export default function Profile() {
             <div>
               <p className="text-sm text-muted-foreground mb-1">Current Weight</p>
               <p className="font-mono font-semibold text-xl">
-                <PrivateData>{healthMetrics.weight} lbs</PrivateData>
+                <PrivateData>{healthMetrics.weight} kg or lbs</PrivateData>
               </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground mb-1">Goal Weight</p>
               <p className="font-mono font-semibold text-xl">
-                <PrivateData>{healthMetrics.goalWeight || 'Not set'} lbs</PrivateData>
+                <PrivateData>{healthMetrics.goalWeight || 'Not set'} kg or lbs</PrivateData>
               </p>
             </div>
             <div>
