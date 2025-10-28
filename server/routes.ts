@@ -3314,13 +3314,14 @@ Return the response as a JSON object with this structure:
         'Shoulder Rehab - Day 1: Shoulder Activation',
         'Shoulder Rehab - Day 2: Lower Body & Shoulder Rotations',
         'Shoulder Rehab - Day 3: LISS Cardio',
-        'Shoulder Rehab - Day 4: Upper Body Push/Pull'
+        'Shoulder Rehab - Day 4: Upper Body Push/Pull',
+        'Shoulder Rehab - Day 5: Lower Body Power'
       ];
       
       const existingTitles = new Set(existingShoulderRehabPlans.map(p => p.title));
       const allPlansExist = expectedTitles.every(title => existingTitles.has(title));
       
-      if (allPlansExist && existingShoulderRehabPlans.length === 4) {
+      if (allPlansExist && existingShoulderRehabPlans.length === 5) {
         return res.json({ success: true, workouts: existingShoulderRehabPlans, count: existingShoulderRehabPlans.length });
       }
 
@@ -3591,6 +3592,88 @@ Return the response as a JSON object with this structure:
           totalDuration: 50,
           difficulty: "beginner",
           focus: "upper body push/pull with shoulder-friendly exercises"
+        },
+
+        // DAY 5: Lower Body Power
+        {
+          title: "Shoulder Rehab - Day 5: Lower Body Power",
+          exercises: [
+            { 
+              name: "Goblet Squats", 
+              description: "Hold a dumbbell or kettlebell at chest level and perform deep squats. Keep chest up and core tight. Great beginner-friendly squat variation.", 
+              sets: 4, 
+              reps: "12", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes", "core"], 
+              movementPattern: "squat", 
+              difficulty: "beginner", 
+              restTime: "90 seconds", 
+              equipment: "dumbbell or kettlebell" 
+            },
+            { 
+              name: "Walking Lunges", 
+              description: "Forward walking lunges alternating legs. Keep front knee behind toes and back knee close to ground. Builds single-leg strength and balance.", 
+              sets: 3, 
+              reps: "10 each leg", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes", "hamstrings"], 
+              movementPattern: "lunge", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "dumbbells (optional)" 
+            },
+            { 
+              name: "Leg Press", 
+              description: "Machine leg press with feet shoulder-width apart. Push through heels and don't lock out knees at the top. Great for overall leg development.", 
+              sets: 4, 
+              reps: "15", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads", "glutes", "hamstrings"], 
+              movementPattern: "squat", 
+              difficulty: "beginner", 
+              restTime: "90 seconds", 
+              equipment: "leg press machine" 
+            },
+            { 
+              name: "Romanian Deadlifts", 
+              description: "Hip hinge movement with slight knee bend. Lower weight by pushing hips back, feel stretch in hamstrings. Keep back neutral throughout.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["legs", "back"], 
+              muscleSubcategories: ["hamstrings", "glutes", "lower back"], 
+              movementPattern: "hinge", 
+              difficulty: "beginner", 
+              restTime: "90 seconds", 
+              equipment: "dumbbells or barbell" 
+            },
+            { 
+              name: "Standing Calf Raises", 
+              description: "Rise up on toes, hold briefly, then lower with control. Focus on full range of motion and muscle contraction.", 
+              sets: 4, 
+              reps: "15-20", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["calves"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "calf raise machine or dumbbells" 
+            },
+            { 
+              name: "Glute Bridges", 
+              description: "Lie on back with knees bent, feet flat. Lift hips by squeezing glutes, hold at top. Excellent for glute activation and hip mobility.", 
+              sets: 3, 
+              reps: "15", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["glutes", "hamstrings"], 
+              movementPattern: "hinge", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "bodyweight or barbell" 
+            }
+          ],
+          totalDuration: 50,
+          difficulty: "beginner",
+          focus: "comprehensive lower body strength and power"
         }
       ];
 
