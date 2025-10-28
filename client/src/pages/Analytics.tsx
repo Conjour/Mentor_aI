@@ -194,6 +194,18 @@ export default function Analytics() {
     ? Math.round((last30Therapies.reduce((sum: number, s: any) => sum + (s.recoveryImpact || 0), 0) / last30Therapies.length) * 10) / 10
     : 0;
 
+  // Calculate sessions per day for therapy sessions
+  const therapySessionsPerDay = (() => {
+    if (!therapySessions || therapySessions.length === 0) return 0;
+    
+    const dates = therapySessions.map((s: any) => new Date(s.date).getTime());
+    const minDate = Math.min(...dates);
+    const maxDate = Math.max(...dates);
+    const daysDiff = Math.floor((maxDate - minDate) / (1000 * 60 * 60 * 24)) + 1;
+    
+    return daysDiff > 0 ? (therapySessions.length / daysDiff).toFixed(2) : 0;
+  })();
+
   // Therapy type breakdown
   const therapyTypeData = ['ice_bath', 'cold_shower', 'sauna', 'hot_tub', 'contrast'].map(type => {
     const count = (therapySessions || []).filter((s: any) => s.type === type).length;
@@ -413,7 +425,7 @@ export default function Analytics() {
         </TabsContent>
 
         <TabsContent value="biohacking" className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Fasts</CardTitle>
@@ -433,6 +445,17 @@ export default function Analytics() {
               <CardContent>
                 <div className="text-2xl font-bold">{avgFastDuration}h</div>
                 <p className="text-xs text-muted-foreground">Longest: {Math.round(longestFast)}h</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Therapy Sessions/Day</CardTitle>
+                <Droplet className="h-4 w-4 text-teal-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold" data-testid="text-sessions-per-day">{therapySessionsPerDay}</div>
+                <p className="text-xs text-muted-foreground">Average frequency</p>
               </CardContent>
             </Card>
 
