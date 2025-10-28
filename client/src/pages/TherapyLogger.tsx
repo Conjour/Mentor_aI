@@ -254,20 +254,18 @@ export default function TherapyLogger() {
 
     const sessions = [];
     
-    // Distribute sessions evenly across the date range
-    const sessionsPerDay = numSessions / daysDiff;
-    let remainingSessions = numSessions;
+    // Distribute sessions evenly across the date range using floor + remainder distribution
+    const baseSessionsPerDay = Math.floor(numSessions / daysDiff);
+    const remainderSessions = numSessions % daysDiff;
     
-    for (let i = 0; i < daysDiff && remainingSessions > 0; i++) {
+    for (let i = 0; i < daysDiff; i++) {
       const sessionDate = new Date(bulkFormData.startDate);
       sessionDate.setDate(sessionDate.getDate() + i);
       
-      // Calculate how many sessions for this day
-      const sessionsForThisDay = Math.min(
-        Math.ceil(sessionsPerDay),
-        remainingSessions
-      );
+      // Calculate sessions for this day: base amount + 1 if this day gets a remainder session
+      const sessionsForThisDay = baseSessionsPerDay + (i < remainderSessions ? 1 : 0);
       
+      // Create all sessions for this day
       for (let j = 0; j < sessionsForThisDay; j++) {
         sessions.push({
           type: bulkFormData.type,
@@ -280,7 +278,6 @@ export default function TherapyLogger() {
           recoveryImpact: bulkFormData.recoveryImpact || null,
           notes: bulkFormData.notes || null,
         });
-        remainingSessions--;
       }
     }
 
@@ -478,13 +475,25 @@ export default function TherapyLogger() {
                   const start = new Date(bulkFormData.startDate);
                   const end = new Date(bulkFormData.endDate);
                   const days = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-                  const sessionsPerDay = parseInt(bulkFormData.numberOfSessions) / days;
+                  const numSessions = parseInt(bulkFormData.numberOfSessions);
+                  const baseSessionsPerDay = Math.floor(numSessions / days);
+                  const remainderSessions = numSessions % days;
+                  
                   return days > 0 && end >= start ? (
                     <div className="p-3 bg-muted rounded-md">
                       <p className="text-sm font-medium">Distribution Summary</p>
                       <p className="text-xs text-muted-foreground mt-1">
-                        {days} day{days !== 1 ? 's' : ''} • {sessionsPerDay.toFixed(2)} sessions per day
+                        {days} day{days !== 1 ? 's' : ''} • Average: {(numSessions / days).toFixed(2)} sessions/day
                       </p>
+                      {remainderSessions > 0 ? (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {baseSessionsPerDay + 1} sessions on first {remainderSessions} day{remainderSessions !== 1 ? 's' : ''}, {baseSessionsPerDay} on remaining days
+                        </p>
+                      ) : (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {baseSessionsPerDay} session{baseSessionsPerDay !== 1 ? 's' : ''} per day
+                        </p>
+                      )}
                     </div>
                   ) : null;
                 })()}
