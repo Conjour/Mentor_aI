@@ -11,9 +11,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Snowflake, Flame as FlameIcon, Thermometer, Clock, TrendingUp, Plus, BarChart3, Calendar } from "lucide-react";
+import { Snowflake, Flame as FlameIcon, Thermometer, Clock, TrendingUp, Plus, BarChart3, Calendar, ListPlus } from "lucide-react";
 import { format, parseISO, startOfWeek, startOfMonth, isWithinInterval, subDays, subWeeks, subMonths } from "date-fns";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { useToast } from "@/hooks/use-toast";
 
 const THERAPY_TYPES = [
   { value: "ice_bath", label: "Ice Bath", icon: Snowflake, color: "text-blue-500" },
@@ -28,7 +29,9 @@ const MOOD_OPTIONS = ["invigorated", "relaxed", "painful", "energized", "calm", 
 
 export default function TherapyLogger() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [showBulkDialog, setShowBulkDialog] = useState(false);
   const [selectedType, setSelectedType] = useState<string>("");
   const [filterType, setFilterType] = useState<string>("all");
   const [insightsTab, setInsightsTab] = useState<string>("weekly");
@@ -44,6 +47,20 @@ export default function TherapyLogger() {
     notes: "",
   });
 
+  // Bulk logging state
+  const [bulkFormData, setBulkFormData] = useState({
+    type: "ice_bath",
+    temperature: "",
+    duration: "",
+    startDate: format(new Date(), "yyyy-MM-dd"),
+    sessionTime: format(new Date(), "HH:mm"),
+    intensity: "moderate",
+    mood: "",
+    recoveryImpact: 5,
+    notes: "",
+    numberOfSessions: "1",
+  });
+
   const { data: sessions = [], isLoading } = useQuery({
     queryKey: [`/api/users/${user?.id}/therapy-sessions`],
     enabled: !!user?.id,
@@ -56,6 +73,32 @@ export default function TherapyLogger() {
       queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/therapy-sessions`] });
       setShowAddDialog(false);
       resetForm();
+    },
+  });
+
+  const bulkCreateMutation = useMutation({
+    mutationFn: async (sessions: any[]) => {
+      // Create all sessions sequentially
+      const promises = sessions.map(session =>
+        apiRequest("POST", `/api/users/${user?.id}/therapy-sessions`, session)
+      );
+      return Promise.all(promises);
+    },
+    onSuccess: (_, sessions) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/therapy-sessions`] });
+      setShowBulkDialog(false);
+      resetBulkForm();
+      toast({
+        title: "Success",
+        description: `Created ${sessions.length} therapy sessions`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create therapy sessions",
+        variant: "destructive",
+      });
     },
   });
 
@@ -81,6 +124,21 @@ export default function TherapyLogger() {
     });
   };
 
+  const resetBulkForm = () => {
+    setBulkFormData({
+      type: "ice_bath",
+      temperature: "",
+      duration: "",
+      startDate: format(new Date(), "yyyy-MM-dd"),
+      sessionTime: format(new Date(), "HH:mm"),
+      intensity: "moderate",
+      mood: "",
+      recoveryImpact: 5,
+      notes: "",
+      numberOfSessions: "1",
+    });
+  };
+
   const handleSubmit = () => {
     createMutation.mutate({
       ...formData,
@@ -88,6 +146,90 @@ export default function TherapyLogger() {
       duration: parseInt(formData.duration),
       recoveryImpact: formData.recoveryImpact || null,
     });
+  };
+
+  const handleBulkSubmit = () => {
+    // Validate number of sessions
+    const numSessions = parseInt(bulkFormData.numberOfSessions);
+    if (!numSessions || numSessions < 1 || numSessions > 30) {
+      toast({
+        title: "Invalid number of sessions",
+        description: "Please enter a number between 1 and 30",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate required fields
+    if (!bulkFormData.duration) {
+      toast({
+        title: "Duration required",
+        description: "Please enter a duration for the therapy sessions",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const duration = parseInt(bulkFormData.duration);
+    if (isNaN(duration) || duration < 1) {
+      toast({
+        title: "Invalid duration",
+        description: "Please enter a valid duration in minutes",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!bulkFormData.startDate) {
+      toast({
+        title: "Start date required",
+        description: "Please select a start date for the sessions",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!bulkFormData.sessionTime) {
+      toast({
+        title: "Session time required",
+        description: "Please select a time for the sessions",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate start date is valid
+    const startDate = new Date(bulkFormData.startDate);
+    if (isNaN(startDate.getTime())) {
+      toast({
+        title: "Invalid start date",
+        description: "Please select a valid start date",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const sessions = [];
+    
+    // Generate individual sessions
+    for (let i = 0; i < numSessions; i++) {
+      const sessionDate = new Date(bulkFormData.startDate);
+      sessionDate.setDate(sessionDate.getDate() + i);
+      
+      sessions.push({
+        type: bulkFormData.type,
+        temperature: bulkFormData.temperature ? parseFloat(bulkFormData.temperature) : null,
+        duration: duration,
+        date: format(sessionDate, "yyyy-MM-dd"),
+        sessionTime: bulkFormData.sessionTime,
+        intensity: bulkFormData.intensity,
+        mood: bulkFormData.mood || null,
+        recoveryImpact: bulkFormData.recoveryImpact || null,
+        notes: bulkFormData.notes || null,
+      });
+    }
+
+    bulkCreateMutation.mutate(sessions);
   };
 
   const getTypeStats = (type: string) => {
@@ -212,14 +354,172 @@ export default function TherapyLogger() {
           <h1 className="text-3xl font-bold mb-2">Cold/Heat Therapy Logger</h1>
           <p className="text-muted-foreground">Track ice baths, cold showers, saunas, and recovery impact</p>
         </div>
-        <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-add-session">
-              <Plus className="w-4 h-4 mr-2" />
-              Log Session
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md" data-testid="dialog-add-session">
+        <div className="flex gap-2">
+          <Dialog open={showBulkDialog} onOpenChange={setShowBulkDialog}>
+            <DialogTrigger asChild>
+              <Button variant="outline" data-testid="button-bulk-log">
+                <ListPlus className="w-4 h-4 mr-2" />
+                Bulk Log
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md" data-testid="dialog-bulk-log">
+              <DialogHeader>
+                <DialogTitle>Bulk Log Sessions</DialogTitle>
+                <DialogDescription>Log multiple therapy sessions with the same settings</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label htmlFor="bulk-type">Therapy Type</Label>
+                  <Select value={bulkFormData.type} onValueChange={(value) => setBulkFormData({ ...bulkFormData, type: value })}>
+                    <SelectTrigger id="bulk-type" data-testid="select-bulk-type">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {THERAPY_TYPES.map(type => (
+                        <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="bulk-sessions">Number of Sessions</Label>
+                  <Input
+                    id="bulk-sessions"
+                    type="number"
+                    min="1"
+                    max="30"
+                    placeholder="e.g., 7"
+                    value={bulkFormData.numberOfSessions}
+                    onChange={(e) => setBulkFormData({ ...bulkFormData, numberOfSessions: e.target.value })}
+                    data-testid="input-bulk-sessions"
+                  />
+                  <p className="text-xs text-muted-foreground">Sessions will be created on consecutive days starting from the date below</p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="bulk-start-date">Start Date</Label>
+                  <Input
+                    id="bulk-start-date"
+                    type="date"
+                    value={bulkFormData.startDate}
+                    onChange={(e) => setBulkFormData({ ...bulkFormData, startDate: e.target.value })}
+                    data-testid="input-bulk-start-date"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="bulk-time">Session Time</Label>
+                  <Input
+                    id="bulk-time"
+                    type="time"
+                    value={bulkFormData.sessionTime}
+                    onChange={(e) => setBulkFormData({ ...bulkFormData, sessionTime: e.target.value })}
+                    data-testid="input-bulk-time"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="bulk-duration">Duration (minutes)</Label>
+                    <Input
+                      id="bulk-duration"
+                      type="number"
+                      min="1"
+                      placeholder="e.g., 3"
+                      value={bulkFormData.duration}
+                      onChange={(e) => setBulkFormData({ ...bulkFormData, duration: e.target.value })}
+                      data-testid="input-bulk-duration"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="bulk-temperature">Temperature (°C)</Label>
+                    <Input
+                      id="bulk-temperature"
+                      type="number"
+                      step="0.1"
+                      placeholder="e.g., 4.0"
+                      value={bulkFormData.temperature}
+                      onChange={(e) => setBulkFormData({ ...bulkFormData, temperature: e.target.value })}
+                      data-testid="input-bulk-temperature"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="bulk-intensity">Intensity</Label>
+                  <Select value={bulkFormData.intensity} onValueChange={(value) => setBulkFormData({ ...bulkFormData, intensity: value })}>
+                    <SelectTrigger id="bulk-intensity" data-testid="select-bulk-intensity">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {INTENSITY_OPTIONS.map(intensity => (
+                        <SelectItem key={intensity} value={intensity}>{intensity}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="bulk-mood">Mood After Session</Label>
+                  <Select value={bulkFormData.mood} onValueChange={(value) => setBulkFormData({ ...bulkFormData, mood: value })}>
+                    <SelectTrigger id="bulk-mood" data-testid="select-bulk-mood">
+                      <SelectValue placeholder="Select mood" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MOOD_OPTIONS.map(mood => (
+                        <SelectItem key={mood} value={mood}>{mood}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="bulk-recovery">Recovery Impact: {bulkFormData.recoveryImpact}/10</Label>
+                  <Input
+                    id="bulk-recovery"
+                    type="range"
+                    min="1"
+                    max="10"
+                    value={bulkFormData.recoveryImpact}
+                    onChange={(e) => setBulkFormData({ ...bulkFormData, recoveryImpact: parseInt(e.target.value) })}
+                    data-testid="input-bulk-recovery"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="bulk-notes">Notes (optional)</Label>
+                  <Textarea
+                    id="bulk-notes"
+                    placeholder="Common notes for all sessions"
+                    value={bulkFormData.notes}
+                    onChange={(e) => setBulkFormData({ ...bulkFormData, notes: e.target.value })}
+                    data-testid="input-bulk-notes"
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setShowBulkDialog(false)} data-testid="button-bulk-cancel">
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={handleBulkSubmit} 
+                  disabled={!bulkFormData.duration || !bulkFormData.numberOfSessions || parseInt(bulkFormData.numberOfSessions) < 1 || bulkCreateMutation.isPending} 
+                  data-testid="button-bulk-submit"
+                >
+                  {bulkCreateMutation.isPending ? "Creating..." : `Log ${parseInt(bulkFormData.numberOfSessions) > 0 ? bulkFormData.numberOfSessions : '0'} Session${parseInt(bulkFormData.numberOfSessions) !== 1 ? 's' : ''}`}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+            <DialogTrigger asChild>
+              <Button data-testid="button-add-session">
+                <Plus className="w-4 h-4 mr-2" />
+                Log Session
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md" data-testid="dialog-add-session">
             <DialogHeader>
               <DialogTitle>Log Therapy Session</DialogTitle>
               <DialogDescription>Record your cold or heat therapy session</DialogDescription>
@@ -351,6 +651,7 @@ export default function TherapyLogger() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {/* Therapy Type Stats */}
