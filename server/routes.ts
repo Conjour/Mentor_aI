@@ -3305,6 +3305,240 @@ Return the response as a JSON object with this structure:
     }
   });
 
+  app.post("/api/users/:userId/workout-plans/shoulder-rehab", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const existingPlans = await storage.getWorkoutPlans(req.params.userId);
+      const existingShoulderRehabPlans = existingPlans.filter(p => p.title?.startsWith('Shoulder Rehab'));
+      
+      const expectedTitles = [
+        'Shoulder Rehab - Day 2: Lower Body & Shoulder Rotations',
+        'Shoulder Rehab - Day 3: LISS Cardio',
+        'Shoulder Rehab - Day 4: Upper Body Push/Pull'
+      ];
+      
+      const existingTitles = new Set(existingShoulderRehabPlans.map(p => p.title));
+      const allPlansExist = expectedTitles.every(title => existingTitles.has(title));
+      
+      if (allPlansExist && existingShoulderRehabPlans.length === 3) {
+        return res.json({ success: true, workouts: existingShoulderRehabPlans, count: existingShoulderRehabPlans.length });
+      }
+
+      const workouts = [
+        // DAY 2: Lower Body & Shoulder Rotations
+        {
+          title: "Shoulder Rehab - Day 2: Lower Body & Shoulder Rotations",
+          exercises: [
+            { 
+              name: "Hip Abductions", 
+              description: "Hip abductions for glute medius activation. Control the movement on both concentric and eccentric phases.", 
+              sets: 3, 
+              reps: "20", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["glutes", "hip abductors"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "cable machine or resistance band" 
+            },
+            { 
+              name: "Hyperextensions", 
+              description: "Back extensions for lower back and glute strength. Controlled tempo with squeeze at top.", 
+              sets: 3, 
+              reps: "20", 
+              muscleGroups: ["back", "legs"], 
+              muscleSubcategories: ["lower back", "glutes", "hamstrings"], 
+              movementPattern: "hinge", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "hyperextension bench" 
+            },
+            { 
+              name: "Leg Extensions", 
+              description: "Quad isolation exercise. Full extension with controlled negative.", 
+              sets: 3, 
+              reps: "15", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["quads"], 
+              movementPattern: "extension", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "leg extension machine" 
+            },
+            { 
+              name: "Laying Leg Curls", 
+              description: "Hamstring isolation. Control the weight on both phases, don't let momentum take over.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["legs"], 
+              muscleSubcategories: ["hamstrings"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "leg curl machine" 
+            },
+            { 
+              name: "Circular Motion Shoulder Rotations", 
+              description: "Gentle shoulder mobility exercise with circular motions. 6 reps each direction per arm. Focus on full range of motion without pain.", 
+              sets: 3, 
+              reps: "6 each arm", 
+              muscleGroups: ["shoulders"], 
+              muscleSubcategories: ["rotator cuff", "deltoids"], 
+              movementPattern: "rotation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "bodyweight or light dumbbells" 
+            },
+            { 
+              name: "Plate Curls", 
+              description: "Bicep curls using a weight plate. Controlled movement with full range of motion. 15 reps per arm.", 
+              sets: 3, 
+              reps: "15 each arm", 
+              muscleGroups: ["arms"], 
+              muscleSubcategories: ["biceps", "forearms"], 
+              movementPattern: "pull", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "weight plate" 
+            }
+          ],
+          totalDuration: 45,
+          difficulty: "beginner",
+          focus: "lower body strength with shoulder mobility"
+        },
+
+        // DAY 3: LISS Cardio
+        {
+          title: "Shoulder Rehab - Day 3: LISS Cardio",
+          exercises: [
+            { 
+              name: "Stair Master / Treadmill Max Incline LISS", 
+              description: "Low Intensity Steady State cardio. Use stair master or treadmill at maximum incline with slow, steady pace. Maintain heart rate at 60-70% max. Duration: 20-30 minutes.", 
+              sets: 1, 
+              reps: "20-30 min", 
+              muscleGroups: ["cardiovascular", "legs"], 
+              muscleSubcategories: ["heart", "lungs", "glutes", "hamstrings", "calves"], 
+              movementPattern: "cardio", 
+              difficulty: "beginner", 
+              restTime: "none", 
+              equipment: "stair master or treadmill" 
+            }
+          ],
+          totalDuration: 30,
+          difficulty: "beginner",
+          focus: "cardiovascular conditioning and recovery"
+        },
+
+        // DAY 4: Upper Body Push/Pull
+        {
+          title: "Shoulder Rehab - Day 4: Upper Body Push/Pull",
+          exercises: [
+            { 
+              name: "Wide Hand Wall Pushups", 
+              description: "Wall pushups with wide hand placement. Modified pushup variation that's shoulder-friendly. Perform 15 reps.", 
+              sets: 4, 
+              reps: "15", 
+              muscleGroups: ["chest", "shoulders", "triceps"], 
+              muscleSubcategories: ["chest", "front delts", "triceps"], 
+              movementPattern: "push", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "wall" 
+            },
+            { 
+              name: "Close Hand Wall Pushups", 
+              description: "Wall pushups with close hand placement (hands together). Emphasizes triceps. Perform 15 reps.", 
+              sets: 4, 
+              reps: "15", 
+              muscleGroups: ["chest", "triceps", "shoulders"], 
+              muscleSubcategories: ["inner chest", "triceps", "front delts"], 
+              movementPattern: "push", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "wall" 
+            },
+            { 
+              name: "Machine Pec Flys", 
+              description: "Chest fly on machine for pec isolation. Controlled movement with focus on stretch and contraction.", 
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["chest"], 
+              muscleSubcategories: ["middle chest", "inner chest"], 
+              movementPattern: "fly", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "pec deck machine" 
+            },
+            { 
+              name: "Tricep Extension", 
+              description: "Overhead or cable tricep extensions. Focus on full range of motion without shoulder discomfort.", 
+              sets: 3, 
+              reps: "10", 
+              muscleGroups: ["arms"], 
+              muscleSubcategories: ["triceps"], 
+              movementPattern: "push", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "cable machine or dumbbells" 
+            },
+            { 
+              name: "Around the Worlds", 
+              description: "Shoulder mobility exercise with light dumbbells. Controlled circular motion around the body. Great for shoulder health and mobility.", 
+              sets: 3, 
+              reps: "20", 
+              muscleGroups: ["shoulders"], 
+              muscleSubcategories: ["deltoids", "rotator cuff"], 
+              movementPattern: "rotation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "light dumbbells" 
+            },
+            { 
+              name: "Reverse Grip Pulldowns", 
+              description: "Lat pulldowns with reverse (supinated) grip. Emphasizes biceps and lower lats. Control the weight, don't use momentum.", 
+              sets: 3, 
+              reps: "12", 
+              muscleGroups: ["back", "arms"], 
+              muscleSubcategories: ["lats", "biceps"], 
+              movementPattern: "pull", 
+              difficulty: "intermediate", 
+              restTime: "60 seconds", 
+              equipment: "cable lat pulldown machine" 
+            }
+          ],
+          totalDuration: 50,
+          difficulty: "beginner",
+          focus: "upper body push/pull with shoulder-friendly exercises"
+        }
+      ];
+
+      const allWorkouts = [];
+      
+      for (const workout of workouts) {
+        if (!existingTitles.has(workout.title)) {
+          const created = await storage.createWorkoutPlan({
+            userId: req.params.userId,
+            title: workout.title,
+            exercises: workout.exercises,
+            totalDuration: workout.totalDuration,
+            difficulty: workout.difficulty,
+            focus: workout.focus
+          });
+          allWorkouts.push(created);
+        } else {
+          const existing = existingShoulderRehabPlans.find(p => p.title === workout.title);
+          if (existing) {
+            allWorkouts.push(existing);
+          }
+        }
+      }
+
+      res.json({ success: true, workouts: allWorkouts, count: allWorkouts.length });
+    } catch (error) {
+      console.error("Seed Shoulder Rehab program error:", error);
+      res.status(500).json({ error: "Failed to seed Shoulder Rehab program" });
+    }
+  });
+
   app.post("/api/users/:userId/workout-plans/generate", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
       const metrics = await storage.getHealthMetrics(req.params.userId);

@@ -436,6 +436,27 @@ export default function WorkoutPlans() {
     },
   });
 
+  const loadShoulderRehabMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", `/api/users/${user?.id}/workout-plans/shoulder-rehab`);
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/workout-plans`] });
+      setCurrentPlanIndex(0);
+      toast({
+        title: "Success",
+        description: `Loaded ${data.count} workouts from Shoulder Rehabilitation Program!`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load Shoulder Rehab Program",
+        variant: "destructive",
+      });
+    },
+  });
+
   const currentPlan = plans && plans.length > 0 ? plans[currentPlanIndex] : null;
   const exercises = currentPlan?.exercises as Exercise[] | undefined;
 
@@ -923,6 +944,15 @@ export default function WorkoutPlans() {
           >
             <Activity className="h-4 w-4 mr-2" />
             {loadForTheLadiesAdvancedMutation.isPending ? "Loading..." : "Load For The Ladies - Advanced"}
+          </Button>
+          <Button 
+            variant="outline"
+            onClick={() => loadShoulderRehabMutation.mutate()}
+            disabled={loadShoulderRehabMutation.isPending}
+            data-testid="button-load-shoulder-rehab"
+          >
+            <Activity className="h-4 w-4 mr-2" />
+            {loadShoulderRehabMutation.isPending ? "Loading..." : "Load Shoulder Rehabilitation"}
           </Button>
           <Button 
             onClick={() => generatePlanMutation.mutate()}
