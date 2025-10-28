@@ -53,6 +53,7 @@ export default function TherapyLogger() {
     temperature: "",
     duration: "",
     startDate: format(new Date(), "yyyy-MM-dd"),
+    endDate: format(new Date(), "yyyy-MM-dd"),
     sessionTime: format(new Date(), "HH:mm"),
     intensity: "moderate",
     mood: "",
@@ -130,6 +131,7 @@ export default function TherapyLogger() {
       temperature: "",
       duration: "",
       startDate: format(new Date(), "yyyy-MM-dd"),
+      endDate: format(new Date(), "yyyy-MM-dd"),
       sessionTime: format(new Date(), "HH:mm"),
       intensity: "moderate",
       mood: "",
@@ -151,10 +153,10 @@ export default function TherapyLogger() {
   const handleBulkSubmit = () => {
     // Validate number of sessions
     const numSessions = parseInt(bulkFormData.numberOfSessions);
-    if (!numSessions || numSessions < 1 || numSessions > 30) {
+    if (!numSessions || numSessions < 1 || numSessions > 100) {
       toast({
         title: "Invalid number of sessions",
-        description: "Please enter a number between 1 and 30",
+        description: "Please enter a number between 1 and 100",
         variant: "destructive",
       });
       return;
@@ -189,6 +191,15 @@ export default function TherapyLogger() {
       return;
     }
 
+    if (!bulkFormData.endDate) {
+      toast({
+        title: "End date required",
+        description: "Please select an end date for the sessions",
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (!bulkFormData.sessionTime) {
       toast({
         title: "Session time required",
@@ -198,8 +209,10 @@ export default function TherapyLogger() {
       return;
     }
 
-    // Validate start date is valid
+    // Validate dates
     const startDate = new Date(bulkFormData.startDate);
+    const endDate = new Date(bulkFormData.endDate);
+    
     if (isNaN(startDate.getTime())) {
       toast({
         title: "Invalid start date",
@@ -209,24 +222,66 @@ export default function TherapyLogger() {
       return;
     }
 
+    if (isNaN(endDate.getTime())) {
+      toast({
+        title: "Invalid end date",
+        description: "Please select a valid end date",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (endDate < startDate) {
+      toast({
+        title: "Invalid date range",
+        description: "End date must be on or after start date",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Calculate the number of days in the range (inclusive)
+    const daysDiff = Math.floor((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+    
+    if (numSessions > daysDiff * 5) {
+      toast({
+        title: "Too many sessions",
+        description: `For a ${daysDiff}-day range, maximum ${daysDiff * 5} sessions recommended`,
+        variant: "destructive",
+      });
+      return;
+    }
+
     const sessions = [];
     
-    // Generate individual sessions
-    for (let i = 0; i < numSessions; i++) {
+    // Distribute sessions evenly across the date range
+    const sessionsPerDay = numSessions / daysDiff;
+    let remainingSessions = numSessions;
+    
+    for (let i = 0; i < daysDiff && remainingSessions > 0; i++) {
       const sessionDate = new Date(bulkFormData.startDate);
       sessionDate.setDate(sessionDate.getDate() + i);
       
-      sessions.push({
-        type: bulkFormData.type,
-        temperature: bulkFormData.temperature ? parseFloat(bulkFormData.temperature) : null,
-        duration: duration,
-        date: format(sessionDate, "yyyy-MM-dd"),
-        sessionTime: bulkFormData.sessionTime,
-        intensity: bulkFormData.intensity,
-        mood: bulkFormData.mood || null,
-        recoveryImpact: bulkFormData.recoveryImpact || null,
-        notes: bulkFormData.notes || null,
-      });
+      // Calculate how many sessions for this day
+      const sessionsForThisDay = Math.min(
+        Math.ceil(sessionsPerDay),
+        remainingSessions
+      );
+      
+      for (let j = 0; j < sessionsForThisDay; j++) {
+        sessions.push({
+          type: bulkFormData.type,
+          temperature: bulkFormData.temperature ? parseFloat(bulkFormData.temperature) : null,
+          duration: duration,
+          date: format(sessionDate, "yyyy-MM-dd"),
+          sessionTime: bulkFormData.sessionTime,
+          intensity: bulkFormData.intensity,
+          mood: bulkFormData.mood || null,
+          recoveryImpact: bulkFormData.recoveryImpact || null,
+          notes: bulkFormData.notes || null,
+        });
+        remainingSessions--;
+      }
     }
 
     bulkCreateMutation.mutate(sessions);
@@ -388,25 +443,51 @@ export default function TherapyLogger() {
                     id="bulk-sessions"
                     type="number"
                     min="1"
-                    max="30"
-                    placeholder="e.g., 7"
+                    max="100"
+                    placeholder="e.g., 14"
                     value={bulkFormData.numberOfSessions}
                     onChange={(e) => setBulkFormData({ ...bulkFormData, numberOfSessions: e.target.value })}
                     data-testid="input-bulk-sessions"
                   />
-                  <p className="text-xs text-muted-foreground">Sessions will be created on consecutive days starting from the date below</p>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="bulk-start-date">Start Date</Label>
-                  <Input
-                    id="bulk-start-date"
-                    type="date"
-                    value={bulkFormData.startDate}
-                    onChange={(e) => setBulkFormData({ ...bulkFormData, startDate: e.target.value })}
-                    data-testid="input-bulk-start-date"
-                  />
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="bulk-start-date">Start Date</Label>
+                    <Input
+                      id="bulk-start-date"
+                      type="date"
+                      value={bulkFormData.startDate}
+                      onChange={(e) => setBulkFormData({ ...bulkFormData, startDate: e.target.value })}
+                      data-testid="input-bulk-start-date"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="bulk-end-date">End Date</Label>
+                    <Input
+                      id="bulk-end-date"
+                      type="date"
+                      value={bulkFormData.endDate}
+                      onChange={(e) => setBulkFormData({ ...bulkFormData, endDate: e.target.value })}
+                      data-testid="input-bulk-end-date"
+                    />
+                  </div>
                 </div>
+
+                {bulkFormData.startDate && bulkFormData.endDate && parseInt(bulkFormData.numberOfSessions) > 0 && (() => {
+                  const start = new Date(bulkFormData.startDate);
+                  const end = new Date(bulkFormData.endDate);
+                  const days = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+                  const sessionsPerDay = parseInt(bulkFormData.numberOfSessions) / days;
+                  return days > 0 && end >= start ? (
+                    <div className="p-3 bg-muted rounded-md">
+                      <p className="text-sm font-medium">Distribution Summary</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {days} day{days !== 1 ? 's' : ''} • {sessionsPerDay.toFixed(2)} sessions per day
+                      </p>
+                    </div>
+                  ) : null;
+                })()}
 
                 <div className="space-y-2">
                   <Label htmlFor="bulk-time">Session Time</Label>
