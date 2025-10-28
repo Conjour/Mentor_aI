@@ -3708,13 +3708,13 @@ Return the response as a JSON object with this structure:
   app.post("/api/users/:userId/workout-plans/postpartum-recovery", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
       const existingPlans = await storage.getWorkoutPlans(req.params.userId);
-      const existingPostpartumPlans = existingPlans.filter(p => p.title?.startsWith('Postpartum Recovery'));
+      const existingPostpartumPlans = existingPlans.filter(p => p.title?.startsWith('Nurture & Rebuild: Core Restoration Program'));
       
       const expectedTitles = [
-        'Postpartum Recovery - Week 1-2: Gentle Foundation',
-        'Postpartum Recovery - Week 3-4: Core Rebuilding',
-        'Postpartum Recovery - Week 5-6: Strength Building',
-        'Postpartum Recovery - Week 7-8: Confidence Builder'
+        'Nurture & Rebuild: Core Restoration Program - Week 1-2: Gentle Foundation',
+        'Nurture & Rebuild: Core Restoration Program - Week 3-4: Core Rebuilding',
+        'Nurture & Rebuild: Core Restoration Program - Week 5-6: Strength Building',
+        'Nurture & Rebuild: Core Restoration Program - Week 7-8: Confidence Builder'
       ];
       
       const existingTitles = new Set(existingPostpartumPlans.map(p => p.title));
@@ -3727,7 +3727,7 @@ Return the response as a JSON object with this structure:
       const workouts = [
         // WEEK 1-2: Gentle Foundation (Days 1-14 postpartum, after medical clearance)
         {
-          title: "Postpartum Recovery - Week 1-2: Gentle Foundation",
+          title: "Nurture & Rebuild: Core Restoration Program - Week 1-2: Gentle Foundation",
           exercises: [
             { 
               name: "Diaphragmatic Breathing", 
@@ -3809,7 +3809,7 @@ Return the response as a JSON object with this structure:
 
         // WEEK 3-4: Core Rebuilding
         {
-          title: "Postpartum Recovery - Week 3-4: Core Rebuilding",
+          title: "Nurture & Rebuild: Core Restoration Program - Week 3-4: Core Rebuilding",
           exercises: [
             { 
               name: "Dead Bug Exercise", 
@@ -3903,7 +3903,7 @@ Return the response as a JSON object with this structure:
 
         // WEEK 5-6: Strength Building
         {
-          title: "Postpartum Recovery - Week 5-6: Strength Building",
+          title: "Nurture & Rebuild: Core Restoration Program - Week 5-6: Strength Building",
           exercises: [
             { 
               name: "Goblet Squats", 
@@ -3997,7 +3997,7 @@ Return the response as a JSON object with this structure:
 
         // WEEK 7-8: Confidence Builder (Gym-Ready)
         {
-          title: "Postpartum Recovery - Week 7-8: Confidence Builder",
+          title: "Nurture & Rebuild: Core Restoration Program - Week 7-8: Confidence Builder",
           exercises: [
             { 
               name: "Dumbbell Chest Press", 
@@ -4125,8 +4125,8 @@ Return the response as a JSON object with this structure:
 
       res.json({ success: true, workouts: allWorkouts, count: allWorkouts.length });
     } catch (error) {
-      console.error("Seed Postpartum Recovery program error:", error);
-      res.status(500).json({ error: "Failed to seed Postpartum Recovery program" });
+      console.error("Seed Nurture & Rebuild program error:", error);
+      res.status(500).json({ error: "Failed to seed Nurture & Rebuild: Core Restoration Program" });
     }
   });
 

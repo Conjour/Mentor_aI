@@ -983,7 +983,7 @@ export default function WorkoutPlans() {
             data-testid="button-load-postpartum-recovery"
           >
             <Activity className="h-4 w-4 mr-2" />
-            {loadPostpartumRecoveryMutation.isPending ? "Loading..." : "Load Postpartum Recovery"}
+            {loadPostpartumRecoveryMutation.isPending ? "Loading..." : "Load Core Restoration"}
           </Button>
           <Button 
             onClick={() => generatePlanMutation.mutate()}
@@ -1633,7 +1633,8 @@ export default function WorkoutPlans() {
                     <Activity className="h-4 w-4 mr-2" />
                     Shuffle Plan
                   </Button>
-                  {currentProgramName?.toLowerCase().includes('postpartum') && (
+                  {(currentProgramName?.toLowerCase().includes('postpartum') || 
+                    currentProgramName?.toLowerCase().includes('core restoration')) && (
                     <PostpartumNutritionGuide />
                   )}
                   <Dialog open={scheduleDialogOpen} onOpenChange={setScheduleDialogOpen}>
