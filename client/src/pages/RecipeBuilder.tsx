@@ -37,7 +37,7 @@ export default function RecipeBuilder() {
   const [ingredients, setIngredients] = useState([{ name: "", amount: "", unit: "", calories: "", protein: "", carbs: "", fat: "" }]);
   const [instructions, setInstructions] = useState([{ stepNumber: 1, instruction: "" }]);
 
-  const { data: recipes = [], isLoading } = useQuery<Recipe[]>({
+  const { data: recipes = [], isLoading, error: recipesError } = useQuery<Recipe[]>({
     queryKey: ["/api/users", user?.id, "recipes"],
     enabled: !!user?.id,
   });
@@ -356,7 +356,18 @@ export default function RecipeBuilder() {
         </TabsList>
 
         <TabsContent value="my-recipes" className="space-y-4">
-          {isLoading ? (
+          {recipesError ? (
+            <Card>
+              <CardContent className="py-8 text-center">
+                <XCircle className="w-12 h-12 mx-auto mb-4 text-destructive opacity-50" />
+                <p className="text-destructive font-semibold mb-2">Failed to load recipes</p>
+                <p className="text-sm text-muted-foreground mb-4">{recipesError.message || 'Please try refreshing the page'}</p>
+                <Button onClick={() => window.location.reload()} variant="outline">
+                  Refresh Page
+                </Button>
+              </CardContent>
+            </Card>
+          ) : isLoading ? (
             <div className="text-center py-8 text-muted-foreground">Loading recipes...</div>
           ) : recipes.length === 0 ? (
             <Card>
