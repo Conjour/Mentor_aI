@@ -81,11 +81,15 @@ export function GPSCircuitTracker({ onComplete, onCancel }: GPSCircuitTrackerPro
     let gain = 0;
     let loss = 0;
     for (let i = 1; i < waypoints.length; i++) {
-      const prev = waypoints[i - 1].elevation || 0;
-      const curr = waypoints[i].elevation || 0;
+      const prev = waypoints[i - 1].elevation;
+      const curr = waypoints[i].elevation;
+      
+      // Skip segments where either waypoint has null/missing altitude
+      if (prev === null || curr === null) continue;
+      
       const diff = curr - prev;
       if (diff > 0) gain += diff;
-      else loss += Math.abs(diff);
+      else if (diff < 0) loss += Math.abs(diff);
     }
     return { gain: Math.round(gain), loss: Math.round(loss) };
   };

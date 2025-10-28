@@ -624,7 +624,7 @@ const PHYSIOTHERAPY_LIBRARY: PhysioTechnique[] = [
     ],
     procedure: [
       "Phase 1 (Weeks 0-6): Protection & pain modulation - Pendulum exercises, scapular clock (posterior tilt focus), isometric holds at 'balloon pressure' level, limit abduction to 45°, avoid external rotation beyond 30°",
-      "Phase 2 (Weeks 6-12): Controlled ROM & early activation - Side-lying 'empty can' (0-30° elevation), banded external rotation at 45° abduction, wall slides with scapular control, quadruped weight shifts, warm water noodle exercises",
+      "Phase 2 (Weeks 6-12): Controlled ROM & early activation - Side-lying 'empty can' (0-30° elevation), banded external rotation at 45° abduction, wall slides with scapular control, quadruped weight shifts, warm water noodle exercises. OPTIONAL PROGRESSION (weeks 10-12, for confident users with adequate strength AND therapist clearance only): Overhead stick press (3x8-10, PVC pipe or light bar) OR Smith machine press (3x8, minimal load 10-20lb) - only if pain-free throughout range, ≤2/10 pain at rest, and cleared by physical therapist",
       "Phase 3 (Weeks 12-20): Progressive strengthening - Incline external rotation, eccentric 'full can' (2s up, 4s down), scapular plane abduction (15-45°), single-arm landmine press, resistance paddle work in pool",
       "Phase 4 (Weeks 20-32+): Advanced strengthening & return to activity - Eccentric-focused external rotation (3s eccentric), medicine ball rotational throws, plyometric push-ups (modified), sport-specific banded movements",
       "Critical Constraints: External rotation load reduced to 50% of standard protocol, abduction limited to 70° until Phase 3, eccentric loading delayed until Week 12, plyometrics delayed until Week 24",
@@ -656,7 +656,9 @@ const PHYSIOTHERAPY_LIBRARY: PhysioTechnique[] = [
       "Cable/pulley system",
       "Pool noodles & resistance paddles",
       "Medicine ball",
-      "Wand for ROM exercises"
+      "Wand for ROM exercises",
+      "PVC pipe or light bar (optional Phase 2 progression)",
+      "Smith machine (optional Phase 2 progression)"
     ]
   }
 ];
