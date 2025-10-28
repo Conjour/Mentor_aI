@@ -3311,6 +3311,7 @@ Return the response as a JSON object with this structure:
       const existingShoulderRehabPlans = existingPlans.filter(p => p.title?.startsWith('Shoulder Rehab'));
       
       const expectedTitles = [
+        'Shoulder Rehab - Day 1: Shoulder Activation',
         'Shoulder Rehab - Day 2: Lower Body & Shoulder Rotations',
         'Shoulder Rehab - Day 3: LISS Cardio',
         'Shoulder Rehab - Day 4: Upper Body Push/Pull'
@@ -3319,11 +3320,93 @@ Return the response as a JSON object with this structure:
       const existingTitles = new Set(existingShoulderRehabPlans.map(p => p.title));
       const allPlansExist = expectedTitles.every(title => existingTitles.has(title));
       
-      if (allPlansExist && existingShoulderRehabPlans.length === 3) {
+      if (allPlansExist && existingShoulderRehabPlans.length === 4) {
         return res.json({ success: true, workouts: existingShoulderRehabPlans, count: existingShoulderRehabPlans.length });
       }
 
       const workouts = [
+        // DAY 1: Shoulder Activation
+        {
+          title: "Shoulder Rehab - Day 1: Shoulder Activation",
+          exercises: [
+            { 
+              name: "Bent Over Lateral Raises", 
+              description: "Bent over lateral raises for rear deltoid activation. Lean forward at 45 degrees and raise dumbbells to the side with controlled motion.", 
+              sets: 3, 
+              reps: "12-15", 
+              muscleGroups: ["shoulders"], 
+              muscleSubcategories: ["rear delts", "middle delts"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "dumbbells" 
+            },
+            { 
+              name: "Overhead Stick Press", 
+              description: "Overhead press using a stick or light bar. Focus on shoulder mobility and range of motion. Great for warming up the shoulders.", 
+              sets: 4, 
+              reps: "15", 
+              muscleGroups: ["shoulders"], 
+              muscleSubcategories: ["front delts", "middle delts", "rotator cuff"], 
+              movementPattern: "push", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "stick or light bar" 
+            },
+            { 
+              name: "Plate Holds", 
+              description: "Isometric hold with weight plate. Hold plate with arms extended in front. Builds shoulder endurance and stability.", 
+              sets: 3, 
+              reps: "15 seconds", 
+              muscleGroups: ["shoulders", "core"], 
+              muscleSubcategories: ["front delts", "middle delts", "core"], 
+              movementPattern: "isometric hold", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "weight plate" 
+            },
+            { 
+              name: "Reverse Flys", 
+              description: "Reverse flys for rear deltoid development. Use cables or dumbbells. Focus on squeezing shoulder blades together.", 
+              sets: 3, 
+              reps: "15", 
+              muscleGroups: ["shoulders", "back"], 
+              muscleSubcategories: ["rear delts", "upper back"], 
+              movementPattern: "fly", 
+              difficulty: "beginner", 
+              restTime: "60 seconds", 
+              equipment: "dumbbells or cables" 
+            },
+            { 
+              name: "Scapular Raises", 
+              description: "Scapular elevation exercise for upper trap and scapular stability. Raise shoulders up toward ears in controlled motion.", 
+              sets: 3, 
+              reps: "12-15", 
+              muscleGroups: ["shoulders", "back"], 
+              muscleSubcategories: ["upper traps", "scapular stabilizers"], 
+              movementPattern: "isolation", 
+              difficulty: "beginner", 
+              restTime: "45 seconds", 
+              equipment: "dumbbells or bodyweight" 
+            },
+            { 
+              name: "Treadmill LISS", 
+              description: "Low Intensity Steady State cardio on treadmill. Maintain steady pace at comfortable incline. Duration: 10-15 minutes.", 
+              sets: 1, 
+              reps: "10-15 min", 
+              muscleGroups: ["cardiovascular", "legs"], 
+              muscleSubcategories: ["heart", "lungs", "calves"], 
+              movementPattern: "cardio", 
+              difficulty: "beginner", 
+              restTime: "none", 
+              equipment: "treadmill" 
+            }
+          ],
+          totalDuration: 40,
+          difficulty: "beginner",
+          focus: "shoulder activation and mobility"
+        },
+
         // DAY 2: Lower Body & Shoulder Rotations
         {
           title: "Shoulder Rehab - Day 2: Lower Body & Shoulder Rotations",
