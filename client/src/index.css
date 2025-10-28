@@ -616,3 +616,136 @@ body {
     padding: 0.75rem; /* Larger touch targets */
   }
 }
+
+/* Enhanced Mobile Tab Optimization */
+@media screen and (max-width: 640px) {
+  /* Make tabs scrollable on mobile */
+  [role="tablist"] {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
+  }
+  
+  [role="tablist"]::-webkit-scrollbar {
+    display: none; /* Chrome/Safari */
+  }
+  
+  /* Ensure tab content is full width */
+  [role="tabpanel"] {
+    width: 100%;
+    overflow-x: hidden;
+  }
+}
+
+/* Mobile Grid Stacking */
+@media screen and (max-width: 768px) {
+  /* Force single column on mobile for better readability */
+  .md\:grid-cols-2,
+  .md\:grid-cols-3,
+  .lg\:grid-cols-2,
+  .lg\:grid-cols-3,
+  .lg\:grid-cols-4 {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Mobile Table Scrolling */
+@media screen and (max-width: 640px) {
+  /* Ensure table wrapper allows horizontal scrolling while preserving table layout */
+  .overflow-x-auto {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  /* Keep table layout intact but allow parent to scroll */
+  .overflow-x-auto > table {
+    min-width: 100%;
+  }
+}
+
+/* Mobile Card Optimization */
+@media screen and (max-width: 640px) {
+  /* Reduce card padding on mobile */
+  [class*="CardHeader"],
+  [class*="CardContent"],
+  [class*="CardFooter"] {
+    padding: 1rem;
+  }
+  
+  /* Ensure cards don't overflow */
+  [class*="Card"] {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+}
+
+/* Mobile Button Groups */
+@media screen and (max-width: 640px) {
+  /* Allow buttons to wrap and shrink on mobile */
+  .flex.gap-2 > button,
+  .flex.gap-4 > button {
+    flex: 1 1 auto;
+    min-width: 120px;
+  }
+}
+
+/* Mobile Dialog Content Padding */
+@media screen and (max-width: 640px) {
+  [role="dialog"] > div,
+  [data-radix-dialog-content] {
+    margin: 0.5rem;
+    max-width: calc(100vw - 1rem) !important;
+    max-height: calc(100vh - 1rem) !important;
+  }
+}
+
+/* Mobile Sidebar Optimization */
+@media screen and (max-width: 768px) {
+  /* Ensure sidebar doesn't overflow on mobile */
+  [data-sidebar] {
+    max-width: 80vw;
+  }
+}
+
+/* Mobile Text Wrapping */
+@media screen and (max-width: 640px) {
+  /* Ensure long text wraps on mobile */
+  h1, h2, h3, h4, h5, h6, p, span, div {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  
+  /* Prevent code/pre from overflowing */
+  code, pre {
+    overflow-x: auto;
+    max-width: 100%;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+  }
+}
+
+/* Mobile ScrollArea Optimization */
+@media screen and (max-width: 640px) {
+  [data-radix-scroll-area-viewport] {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+}
+
+/* Mobile Chart Responsiveness */
+@media screen and (max-width: 640px) {
+  /* Ensure charts are responsive */
+  .recharts-wrapper,
+  .recharts-surface {
+    max-width: 100% !important;
+  }
+  
+  /* Make chart containers scrollable if needed */
+  .recharts-responsive-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
