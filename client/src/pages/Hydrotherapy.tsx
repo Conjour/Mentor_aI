@@ -1,16 +1,28 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, Volume2, VolumeX, Droplets, Thermometer, Heart, Timer, AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Droplets, Thermometer, Snowflake, Flame, Heart, Activity,
+  AlertTriangle, CheckCircle, Info, Timer, Target, Waves, Wind, Sparkles,
+  AlertCircle, Zap, XCircle
+} from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { SpeakButton } from "@/components/SpeakButton";
 
-type HydroTherapy = {
+interface HydroTherapy {
   id: string;
   name: string;
-  category: string;
+  category: 'cryotherapy' | 'thermotherapy' | 'contrast' | 'active' | 'passive' | 'specialized';
+  effectiveness: 'high' | 'moderate' | 'emerging';
   waterTemp: string;
   tempRange: string;
   description: string;
@@ -20,1044 +32,1314 @@ type HydroTherapy = {
   frequency: string;
   indications: string[];
   contraindications: string[];
-  equipment: string[];
   physiologicalEffects: string[];
+  evidenceLevel: string;
+  scientificRationale: string;
+  icon: any;
+  color: string;
   videoUrl?: string;
-};
+}
 
-const HYDROTHERAPY_LIBRARY: HydroTherapy[] = [
+interface TherapyBenefit {
+  id: string;
+  category: string;
+  title: string;
+  description: string;
+  therapies: string[];
+  mechanism: string;
+  evidence: string;
+  icon: any;
+}
+
+interface SafetyGuideline {
+  id: string;
+  title: string;
+  description: string;
+  severity: 'critical' | 'important' | 'caution';
+  conditions: string[];
+  recommendations: string[];
+  icon: any;
+}
+
+const hydroTherapies: HydroTherapy[] = [
   {
-    id: "contrast-bath",
-    name: "Contrast Bath Therapy",
-    category: "Temperature Contrast",
-    waterTemp: "Hot & Cold Alternating",
-    tempRange: "Hot: 38-44°C, Cold: 10-18°C",
-    description: "Alternating immersion between hot and cold water to create a vascular pumping action. Promotes circulation, reduces inflammation, and accelerates healing through thermal contrast.",
-    videoUrl: "https://www.youtube.com/embed/VWgwJmbTFkI",
+    id: 'cold-water-immersion',
+    name: 'Cold Water Immersion (Ice Bath)',
+    category: 'cryotherapy',
+    effectiveness: 'high',
+    waterTemp: 'Very Cold',
+    tempRange: '10-15°C (50-59°F)',
+    description: 'Full or partial body immersion in very cold water to reduce inflammation, muscle soreness, and accelerate recovery. Powerful tool for post-exercise recovery and inflammation management.',
     benefits: [
-      "Enhances circulation through vasodilation and vasoconstriction",
-      "Reduces swelling and edema",
-      "Decreases pain and muscle soreness",
-      "Accelerates metabolic waste removal",
-      "Improves tissue healing",
-      "Reduces chronic inflammation"
+      'Reduces delayed onset muscle soreness (DOMS) by 20-25%',
+      'Decreases inflammation and swelling rapidly',
+      'Accelerates recovery between training sessions',
+      'Provides analgesic (pain-relieving) effect',
+      'May enhance subsequent performance',
+      'Mental toughness and stress adaptation'
     ],
     procedure: [
-      "Prepare two containers: hot water (38-44°C) and cold (10-18°C)",
-      "Begin with hot immersion for 3-4 minutes",
-      "Switch to cold immersion for 30-60 seconds",
-      "Repeat cycle 3-5 times",
-      "Always end with cold immersion",
-      "Dry and elevate affected area",
-      "Monitor skin response throughout"
+      'Prepare ice bath at 10-15°C using ice and water',
+      'Wear appropriate clothing (shorts recommended)',
+      'Enter gradually - don\'t jump in',
+      'Immerse to waist or chest level',
+      'Stay for 10-15 minutes maximum',
+      'Focus on breathing - slow and controlled',
+      'Exit carefully and warm up gradually',
+      'Dry off and put on warm, dry clothing'
     ],
-    duration: "15-20 minutes total",
-    frequency: "1-2 times daily",
+    duration: '10-15 minutes',
+    frequency: 'Post-training or competition (2-4x per week)',
     indications: [
-      "Chronic inflammation",
-      "Sports injuries (after acute phase)",
-      "Arthritis",
-      "Muscle soreness",
-      "Peripheral vascular disease (with caution)",
-      "Post-exercise recovery"
+      'Post-exercise recovery (especially high-intensity)',
+      'Acute soft tissue injuries (after activity)',
+      'Delayed onset muscle soreness',
+      'Athletic training recovery',
+      'Heat-related fatigue',
+      'Overtraining symptoms'
     ],
     contraindications: [
-      "Acute inflammation (first 48 hours)",
-      "Open wounds",
-      "Severe peripheral vascular disease",
-      "Raynaud's disease",
-      "Cold sensitivity",
-      "Impaired sensation"
+      'Raynaud\'s disease or cold sensitivity',
+      'Cardiovascular disease (consult doctor first)',
+      'Hypertension (uncontrolled)',
+      'Open wounds or infections',
+      'Peripheral neuropathy',
+      'Recent surgery (without clearance)'
     ],
-    equipment: ["Two large basins or tubs", "Thermometer", "Timer", "Towels"],
     physiologicalEffects: [
-      "Alternating vasodilation and vasoconstriction",
-      "Enhanced local circulation",
-      "Reduced inflammatory mediators",
-      "Pain gate mechanism activation",
-      "Metabolic rate increase"
-    ]
+      'Vasoconstriction reduces blood flow and inflammation',
+      'Decreased nerve conduction velocity (reduces pain)',
+      'Reduced metabolic rate and tissue damage',
+      'Blunted inflammatory response',
+      'Post-immersion reactive hyperemia (increased blood flow)'
+    ],
+    evidenceLevel: 'Grade A - Strong evidence for reducing soreness and accelerating recovery. May blunt training adaptation if used immediately after strength training.',
+    scientificRationale: 'Cold water causes vasoconstriction, reducing inflammatory mediator accumulation. Post-immersion vasodilation enhances waste removal. Temperature drop slows cellular metabolism, limiting secondary tissue damage. Note: May interfere with muscle hypertrophy if used immediately post-resistance training.',
+    icon: Snowflake,
+    color: 'text-cyan-400',
+    videoUrl: 'https://www.youtube.com/embed/pq6WHJzOkno'
   },
   {
-    id: "whirlpool-therapy",
-    name: "Whirlpool Bath",
-    category: "Hydrotherapy with Agitation",
-    waterTemp: "Warm to Hot",
-    tempRange: "35-40°C",
-    description: "Immersion in agitated warm water using mechanical jets. Combines thermal effects with massage-like mechanical stimulation to relax muscles, improve circulation, and facilitate movement.",
+    id: 'contrast-therapy',
+    name: 'Contrast Bath Therapy',
+    category: 'contrast',
+    effectiveness: 'high',
+    waterTemp: 'Hot & Cold Alternating',
+    tempRange: 'Hot: 38-44°C, Cold: 10-18°C',
+    description: 'Alternating immersion between hot and cold water creates a vascular pumping action. Excellent for circulation, reducing inflammation, and accelerating healing through thermal contrast.',
     benefits: [
-      "Provides gentle mechanical massage",
-      "Reduces muscle tension and spasms",
-      "Improves joint range of motion",
-      "Enhances tissue extensibility",
-      "Promotes relaxation and pain relief",
-      "Facilitates underwater exercise"
+      'Creates vascular pumping - enhanced circulation',
+      'Reduces swelling and edema effectively',
+      'Decreases pain and muscle soreness',
+      'Accelerates metabolic waste removal',
+      'Improves tissue healing rate',
+      'Reduces chronic inflammation'
     ],
     procedure: [
-      "Fill whirlpool to appropriate depth",
-      "Adjust water temperature (35-40°C)",
-      "Set agitation intensity (start low)",
-      "Immerse affected area or whole body",
-      "Position comfortably with adequate support",
-      "Monitor patient tolerance and vital signs",
-      "Session typically 15-20 minutes",
-      "Assist patient out safely and dry thoroughly"
+      'Prepare two containers: hot (38-44°C) and cold (10-18°C)',
+      'Always begin with hot immersion (3-4 minutes)',
+      'Switch to cold immersion (30-60 seconds)',
+      'Repeat cycle 3-5 times',
+      'ALWAYS end with cold immersion',
+      'Dry and elevate affected area',
+      'Monitor skin response throughout'
     ],
-    duration: "15-20 minutes",
-    frequency: "3-5 times per week",
+    duration: '15-20 minutes total (including all cycles)',
+    frequency: '1-2 times daily for acute issues',
     indications: [
-      "Chronic muscle tension",
-      "Joint stiffness",
-      "Arthritis",
-      "Post-surgical rehabilitation",
-      "Wound healing (clean wounds)",
-      "Chronic pain conditions"
+      'Chronic inflammation',
+      'Sports injuries (after acute phase - 48+ hours)',
+      'Arthritis and joint stiffness',
+      'Muscle soreness and tension',
+      'Peripheral circulation issues (with medical clearance)',
+      'Post-exercise recovery'
     ],
     contraindications: [
-      "Acute inflammation",
-      "Fever",
-      "Incontinence",
-      "Unhealed wounds or infections",
-      "Severe cardiovascular disease",
-      "Pregnancy (hot temperatures)"
+      'Acute inflammation (first 48 hours)',
+      'Open wounds or active infection',
+      'Severe peripheral vascular disease',
+      'Raynaud\'s disease',
+      'Impaired sensation (diabetes neuropathy)',
+      'Unstable cardiovascular conditions'
     ],
-    equipment: ["Whirlpool tub", "Thermometer", "Timer", "Step stool", "Towels", "Cleaning supplies"],
     physiologicalEffects: [
-      "Thermal vasodilation",
-      "Mechanical stimulation of sensory nerves",
-      "Muscle relaxation via heat",
-      "Buoyancy reduces weight-bearing stress",
-      "Hydrostatic pressure reduces edema"
-    ]
+      'Alternating vasodilation and vasoconstriction',
+      'Enhanced local and systemic circulation',
+      'Reduced inflammatory mediator accumulation',
+      'Pain gate mechanism activation',
+      'Increased metabolic rate and healing'
+    ],
+    evidenceLevel: 'Grade B - Good evidence for reducing swelling and improving circulation. Very effective for subacute injuries and chronic conditions.',
+    scientificRationale: 'Alternating temperatures create a "vascular pump" effect. Hot water causes vasodilation (blood vessels expand), cold causes vasoconstriction (vessels contract). This alternation flushes metabolic waste and brings fresh nutrients and oxygen to tissues.',
+    icon: Waves,
+    color: 'text-blue-400',
+    videoUrl: 'https://www.youtube.com/embed/VWgwJmbTFkI'
   },
   {
-    id: "aquatic-therapy",
-    name: "Aquatic Exercise Therapy",
-    category: "Active Hydrotherapy",
-    waterTemp: "Neutral to Warm",
-    tempRange: "32-35°C",
-    description: "Therapeutic exercises performed in water, utilizing buoyancy, resistance, and hydrostatic pressure. Ideal for patients with weight-bearing limitations, balance issues, or those requiring gentle progression.",
+    id: 'hot-bath',
+    name: 'Hot Bath Immersion',
+    category: 'thermotherapy',
+    effectiveness: 'high',
+    waterTemp: 'Hot',
+    tempRange: '38-42°C (100-108°F)',
+    description: 'Therapeutic hot water immersion promoting deep relaxation, muscle tension release, and improved sleep quality. One of the most accessible and effective recovery tools.',
     benefits: [
-      "Reduces joint stress through buoyancy",
-      "Provides 360-degree resistance",
-      "Improves cardiovascular fitness",
-      "Enhances balance and coordination",
-      "Increases strength and flexibility",
-      "Safe environment for fall-risk patients"
+      'Deep muscle relaxation and tension relief',
+      'Significantly improved sleep quality (if timed correctly)',
+      'Reduced chronic pain and stiffness',
+      'Enhanced circulation and nutrient delivery',
+      'Stress and anxiety relief',
+      'Improved tissue extensibility for stretching'
     ],
     procedure: [
-      "Assess patient swimming ability and water confidence",
-      "Begin in shallow water progressing to deeper",
-      "Start with gentle warm-up exercises",
-      "Perform prescribed exercises using water resistance",
-      "Use buoyancy aids if needed",
-      "Progress intensity gradually",
-      "Cool down with gentle movements",
-      "Monitor fatigue and vital signs"
+      'Fill bath with hot water at 38-42°C',
+      'Test temperature before entry',
+      'Enter slowly and sit comfortably',
+      'Immerse body up to shoulders',
+      'Relax for 15-20 minutes',
+      'Stay hydrated - drink water before and after',
+      'Exit slowly to prevent dizziness',
+      'Cool down gradually, then rest'
     ],
-    duration: "30-45 minutes",
-    frequency: "2-3 times per week",
+    duration: '15-20 minutes',
+    frequency: 'Daily for chronic conditions, 3-4x weekly for general wellness',
     indications: [
-      "Arthritis (osteoarthritis, rheumatoid)",
-      "Post-joint replacement",
-      "Chronic back pain",
-      "Fibromyalgia",
-      "Multiple sclerosis",
-      "Parkinson's disease",
-      "Obesity-related joint stress"
+      'Chronic muscle tension and spasm',
+      'Insomnia and sleep disorders',
+      'Stress, anxiety, and mental fatigue',
+      'Fibromyalgia and chronic pain',
+      'Chronic back and joint pain',
+      'General relaxation and recovery'
     ],
     contraindications: [
-      "Open wounds or infections",
-      "Uncontrolled epilepsy",
-      "Severe cardiac conditions",
-      "Incontinence",
-      "Fear of water (aquaphobia)",
-      "Chlorine allergy"
+      'Pregnancy (consult doctor - especially first trimester)',
+      'Cardiovascular disease (consult doctor)',
+      'Hypotension (low blood pressure)',
+      'Fever or acute infection',
+      'Diabetes with neuropathy',
+      'Multiple sclerosis (heat sensitivity)'
     ],
-    equipment: ["Pool (heated)", "Flotation devices", "Water dumbbells", "Pool noodles", "Kickboards", "Ankle weights"],
     physiologicalEffects: [
-      "Buoyancy offloads body weight (up to 90% in neck-deep water)",
-      "Hydrostatic pressure improves venous return",
-      "Water resistance strengthens muscles",
-      "Warmth promotes muscle relaxation",
-      "Proprioceptive challenge enhances balance"
-    ]
+      'Vasodilation increases blood flow dramatically',
+      'Reduced muscle spindle activity (relaxation)',
+      'Decreased pain perception via gate control',
+      'Activation of heat shock proteins (cellular protection)',
+      'Parasympathetic nervous system activation (rest mode)'
+    ],
+    evidenceLevel: 'Grade A - Excellent evidence for sleep improvement, pain reduction, and relaxation. Taking a hot bath 90 minutes before bed can improve deep sleep by 10-15%.',
+    scientificRationale: 'Hot water raises core body temperature. Upon exiting, the subsequent cooling mimics the natural temperature drop that signals sleep onset. Heat also activates heat shock proteins, which protect cells and reduce inflammation. Vasodilation improves nutrient delivery to tissues.',
+    icon: Flame,
+    color: 'text-orange-500',
+    videoUrl: 'https://www.youtube.com/embed/xS0xu70RoGk'
   },
   {
-    id: "cold-plunge",
-    videoUrl: "https://www.youtube.com/embed/pq6WHJzOkno",
-    name: "Cold Water Immersion (Ice Bath)",
-    category: "Cryotherapy",
-    waterTemp: "Very Cold",
-    tempRange: "10-15°C",
-    description: "Full or partial body immersion in very cold water to reduce inflammation, muscle soreness, and accelerate recovery after intense exercise. Popular among athletes for post-training recovery.",
+    id: 'aquatic-exercise',
+    name: 'Aquatic Exercise Therapy',
+    category: 'active',
+    effectiveness: 'high',
+    waterTemp: 'Neutral to Warm',
+    tempRange: '32-35°C (90-95°F)',
+    description: 'Therapeutic exercises performed in water, utilizing buoyancy, resistance, and hydrostatic pressure. Ideal for rehabilitation with reduced joint stress.',
     benefits: [
-      "Reduces delayed onset muscle soreness (DOMS)",
-      "Decreases inflammation and swelling",
-      "Accelerates recovery after intense exercise",
-      "Reduces metabolic activity and tissue damage",
-      "Provides analgesic effect",
-      "May enhance subsequent performance"
+      'Reduces joint stress by up to 90% in chest-deep water',
+      'Provides 360-degree resistance for strength',
+      'Improves cardiovascular fitness safely',
+      'Enhances balance and coordination',
+      'Increases strength and flexibility',
+      'Safe environment for fall-risk individuals'
     ],
     procedure: [
-      "Prepare ice bath (10-15°C) using ice and water",
-      "Wear appropriate clothing (shorts for lower body immersion)",
-      "Enter gradually and sit in water",
-      "Immerse affected areas or body up to waist",
-      "Stay for 10-15 minutes maximum",
-      "Monitor for excessive shivering or discomfort",
-      "Exit carefully and warm up gradually",
-      "Dry off and put on warm clothing"
+      'Assess swimming ability and water comfort',
+      'Begin in shallow water, progress to deeper',
+      'Start with 5-10 minute warm-up',
+      'Perform prescribed exercises using water resistance',
+      'Use buoyancy aids if needed',
+      'Progress intensity gradually over weeks',
+      'Cool down with gentle stretching',
+      'Monitor fatigue and vital signs'
     ],
-    duration: "10-15 minutes",
-    frequency: "Post-training or competition",
+    duration: '30-45 minutes',
+    frequency: '2-3 times per week',
     indications: [
-      "Post-exercise recovery",
-      "Acute soft tissue injuries (after activity)",
-      "Delayed onset muscle soreness",
-      "Athletic training recovery",
-      "Heat-related fatigue"
+      'Arthritis (osteoarthritis, rheumatoid)',
+      'Post-joint replacement surgery',
+      'Chronic back pain',
+      'Fibromyalgia',
+      'Multiple sclerosis',
+      'Parkinson\'s disease',
+      'Obesity-related joint stress',
+      'General conditioning with joint limitations'
     ],
     contraindications: [
-      "Raynaud's disease",
-      "Cold urticaria or allergy",
-      "Cardiovascular disease",
-      "Hypertension",
-      "Peripheral neuropathy",
-      "Open wounds"
+      'Open wounds or infections',
+      'Uncontrolled epilepsy',
+      'Severe cardiac conditions (unstable)',
+      'Incontinence',
+      'Fear of water (aquaphobia)',
+      'Chlorine allergy'
     ],
-    equipment: ["Large tub or ice bath", "Ice", "Thermometer", "Timer", "Towels", "Warm blanket"],
     physiologicalEffects: [
-      "Vasoconstriction reduces blood flow",
-      "Decreased nerve conduction velocity (pain reduction)",
-      "Reduced metabolic rate",
-      "Decreased inflammation cascade",
-      "Post-immersion reactive hyperemia"
-    ]
+      'Buoyancy offloads 50-90% of body weight depending on depth',
+      'Hydrostatic pressure improves venous return',
+      'Water resistance strengthens muscles safely',
+      'Warmth promotes muscle relaxation',
+      'Proprioceptive challenge enhances balance and body awareness'
+    ],
+    evidenceLevel: 'Grade A - Strong evidence for arthritis, chronic pain, and post-surgical rehabilitation. Superior to land-based exercise for many joint conditions.',
+    scientificRationale: 'Buoyancy reduces gravitational forces on joints, allowing pain-free movement. Water provides consistent resistance in all directions, strengthening muscles without impact. Hydrostatic pressure compresses tissues, reducing swelling and improving circulation.',
+    icon: Activity,
+    color: 'text-teal-400'
   },
   {
-    id: "hot-bath-therapy",
-    videoUrl: "https://www.youtube.com/embed/xS0xu70RoGk",
-    name: "Hot Bath Immersion",
-    category: "Thermotherapy",
-    waterTemp: "Hot",
-    tempRange: "38-42°C",
-    description: "Immersion in hot water to promote relaxation, reduce muscle tension, and improve circulation. Often used before bedtime or for chronic pain management.",
+    id: 'steam-therapy',
+    name: 'Steam Bath / Sauna Therapy',
+    category: 'thermotherapy',
+    effectiveness: 'moderate',
+    waterTemp: 'Hot Humid Air',
+    tempRange: '40-50°C (104-122°F) with high humidity',
+    description: 'Exposure to hot, humid air promoting profuse sweating, cardiovascular benefits, and deep relaxation. Combines heat and humidity for therapeutic effects.',
     benefits: [
-      "Deep muscle relaxation",
-      "Improved sleep quality",
-      "Reduced chronic pain",
-      "Enhanced circulation",
-      "Stress and anxiety relief",
-      "Improved tissue extensibility"
+      'Deep muscle relaxation',
+      'Improved cardiovascular function (mimics moderate exercise)',
+      'Enhanced detoxification through profuse sweating',
+      'Respiratory benefits - opens airways',
+      'Significant stress reduction',
+      'Improved skin health and circulation'
     ],
     procedure: [
-      "Fill bath with hot water (38-42°C)",
-      "Test temperature before entry",
-      "Enter slowly and sit comfortably",
-      "Immerse body up to shoulders",
-      "Relax for 15-20 minutes",
-      "Stay hydrated (drink water before/after)",
-      "Exit slowly to avoid dizziness",
-      "Cool down gradually"
+      'Shower before entering (remove oils and lotions)',
+      'Enter steam room and find comfortable position',
+      'Start with 10-15 minutes for first session',
+      'Hydrate well before and after',
+      'Exit immediately if dizzy or uncomfortable',
+      'Cool down gradually with lukewarm shower',
+      'Rehydrate with water or electrolyte drink',
+      'Rest for 15-30 minutes post-session'
     ],
-    duration: "15-20 minutes",
-    frequency: "Daily or as needed",
+    duration: '10-20 minutes',
+    frequency: '2-3 times per week',
     indications: [
-      "Chronic muscle tension",
-      "Insomnia",
-      "Stress and anxiety",
-      "Fibromyalgia",
-      "Chronic back pain",
-      "General relaxation"
+      'Chronic muscle tension',
+      'Arthritis pain',
+      'Stress and anxiety',
+      'Mild respiratory congestion',
+      'General wellness and recovery',
+      'Cardiovascular conditioning (with clearance)'
     ],
     contraindications: [
-      "Pregnancy",
-      "Cardiovascular disease",
-      "Hypotension",
-      "Fever or acute infection",
-      "Diabetes with neuropathy",
-      "Multiple sclerosis (heat sensitivity)"
+      'Cardiovascular disease (unstable)',
+      'Pregnancy (consult doctor)',
+      'Hypotension (low blood pressure)',
+      'Fever or acute infection',
+      'Dehydration',
+      'Recent alcohol consumption'
     ],
-    equipment: ["Bathtub", "Thermometer", "Non-slip mat", "Towels", "Water"],
     physiologicalEffects: [
-      "Vasodilation increases blood flow",
-      "Reduced muscle spindle activity",
-      "Decreased pain perception",
-      "Activation of heat shock proteins",
-      "Parasympathetic nervous system activation"
-    ]
+      'Profuse sweating and toxin elimination',
+      'Increased heart rate (20-30 bpm) and cardiac output',
+      'Systemic vasodilation improving circulation',
+      'Respiratory tract moisture and mucus clearance',
+      'Heat shock protein activation (cellular protection)'
+    ],
+    evidenceLevel: 'Grade B - Good evidence for cardiovascular health and relaxation. Regular sauna use (4-7x per week) associated with 50% reduction in cardiovascular disease mortality.',
+    scientificRationale: 'Heat stress mimics moderate cardiovascular exercise, improving endothelial function and arterial compliance. Sweating eliminates metabolic waste. Heat shock proteins protect against cellular damage and reduce inflammation. Humidity opens airways and improves breathing.',
+    icon: Wind,
+    color: 'text-purple-400'
   },
   {
-    id: "sitz-bath",
-    name: "Sitz Bath",
-    category: "Localized Hydrotherapy",
-    waterTemp: "Warm",
-    tempRange: "37-40°C",
-    description: "Shallow bath for hips and buttocks, used to relieve pain and inflammation in the pelvic and perineal regions. Commonly prescribed for postpartum healing, hemorrhoids, and pelvic floor conditions.",
+    id: 'watsu',
+    name: 'Watsu (Water Shiatsu)',
+    category: 'passive',
+    effectiveness: 'moderate',
+    waterTemp: 'Warm',
+    tempRange: '34-36°C (93-97°F)',
+    description: 'Passive aquatic bodywork combining massage, joint mobilization, and gentle stretching while supported in warm water. Profound relaxation and therapeutic benefits.',
     benefits: [
-      "Reduces perineal pain and swelling",
-      "Promotes healing after childbirth or surgery",
-      "Relieves hemorrhoid discomfort",
-      "Cleanses perineal area gently",
-      "Improves blood flow to pelvic region",
-      "Provides soothing relief"
+      'Profound relaxation and stress relief',
+      'Releases deep chronic muscle tension',
+      'Improves flexibility and joint mobility',
+      'Reduces pain perception significantly',
+      'Emotional release and mindfulness',
+      'Enhanced body awareness and connection'
     ],
     procedure: [
-      "Fill sitz bath basin or shallow tub (37-40°C)",
-      "Add any prescribed additives (Epsom salt, etc.)",
-      "Position basin over toilet or use bathtub",
-      "Sit so water covers hips and buttocks",
-      "Soak for 15-20 minutes",
-      "Pat dry gently (don't rub)",
-      "Repeat 2-4 times daily as prescribed"
+      'Pool heated to 34-36°C for optimal comfort',
+      'Patient continuously supported by trained practitioner',
+      'Gentle rocking, stretching, and massage movements',
+      'Continuous support ensures safety and deep relaxation',
+      'Focus on breathing and present moment',
+      'Session flows through various positions smoothly',
+      'Gradual return to standing and full awareness',
+      'Rest period recommended post-session'
     ],
-    duration: "15-20 minutes",
-    frequency: "2-4 times daily",
+    duration: '45-60 minutes',
+    frequency: 'Weekly or bi-weekly for therapeutic effect',
     indications: [
-      "Postpartum perineal healing",
-      "Hemorrhoids",
-      "Anal fissures",
-      "Pelvic floor dysfunction",
-      "Post-surgical healing (perineal, rectal)",
-      "Prostatitis"
+      'Chronic pain syndromes',
+      'Fibromyalgia',
+      'Stress and anxiety disorders',
+      'PTSD and trauma recovery',
+      'Chronic muscle tension and spasm',
+      'Limited mobility and stiffness'
     ],
     contraindications: [
-      "Severe bleeding",
-      "Unhealed surgical wounds (early post-op)",
-      "Active infection (severe)",
-      "Extreme pain requiring medical evaluation"
+      'Fear of water (aquaphobia)',
+      'Uncontrolled epilepsy',
+      'Incontinence',
+      'Severe psychiatric conditions (unstable)',
+      'Active infectious diseases',
+      'Pregnancy (first trimester - consult doctor)'
     ],
-    equipment: ["Sitz bath basin", "Thermometer", "Towels", "Optional: Epsom salt"],
     physiologicalEffects: [
-      "Local vasodilation",
-      "Reduced muscle spasm",
-      "Enhanced tissue healing",
-      "Gentle cleansing action",
-      "Pain gate activation"
-    ]
+      'Parasympathetic nervous system activation (deep rest mode)',
+      'Significantly reduced cortisol (stress hormone)',
+      'Muscle relaxation via warmth, support, and gentle movement',
+      'Enhanced proprioceptive and interoceptive awareness',
+      'Meditative brainwave state induction (alpha waves)'
+    ],
+    evidenceLevel: 'Grade C - Emerging evidence for chronic pain and psychological benefits. Strong anecdotal support and growing clinical interest.',
+    scientificRationale: 'Warm water combined with gentle, supported movement triggers deep parasympathetic activation. The cradling effect creates a safe environment for nervous system regulation. Buoyancy allows pain-free stretching and mobilization impossible on land.',
+    icon: Sparkles,
+    color: 'text-pink-400'
   },
   {
-    id: "hubbard-tank",
-    name: "Hubbard Tank Therapy",
-    category: "Full Body Immersion",
-    waterTemp: "Neutral to Warm",
-    tempRange: "33-37°C",
-    description: "Large tank allowing full body immersion with turbine agitation. Used for extensive wounds, burns, or when full-body hydrotherapy is needed. Allows for underwater exercise and wound care.",
+    id: 'sitz-bath',
+    name: 'Sitz Bath',
+    category: 'specialized',
+    effectiveness: 'high',
+    waterTemp: 'Warm',
+    tempRange: '37-40°C (99-104°F)',
+    description: 'Shallow bath for hips and buttocks targeting pelvic and perineal regions. Highly effective for specific conditions affecting the pelvic area.',
     benefits: [
-      "Facilitates wound debridement",
-      "Reduces pain during wound care",
-      "Allows full body exercise with minimal stress",
-      "Provides comprehensive hydrotherapy",
-      "Enhances circulation to large areas",
-      "Supports rehabilitation of multiple body regions"
+      'Reduces perineal pain and swelling',
+      'Promotes healing after childbirth or surgery',
+      'Relieves hemorrhoid discomfort',
+      'Gently cleanses perineal area',
+      'Improves blood flow to pelvic region',
+      'Provides soothing, immediate relief'
     ],
     procedure: [
-      "Fill tank to appropriate level (33-37°C)",
-      "Ensure water quality and cleanliness",
-      "Assist patient into tank safely",
-      "Activate turbines at appropriate level",
-      "Perform wound care or exercises as prescribed",
-      "Monitor patient comfort and vital signs",
-      "Complete session (20-30 minutes typically)",
-      "Assist patient out and dry thoroughly"
+      'Fill sitz bath basin or shallow tub (37-40°C)',
+      'Add prescribed additives if recommended (Epsom salt, etc.)',
+      'Position basin over toilet or use bathtub',
+      'Sit so water covers hips and buttocks',
+      'Soak for 15-20 minutes',
+      'Pat dry gently - never rub',
+      'Repeat 2-4 times daily as prescribed',
+      'Keep area clean and dry between sessions'
     ],
-    duration: "20-30 minutes",
-    frequency: "3-5 times per week",
+    duration: '15-20 minutes',
+    frequency: '2-4 times daily for acute conditions',
     indications: [
-      "Extensive burn wounds",
-      "Multiple traumatic injuries",
-      "Severe arthritis affecting multiple joints",
-      "Extensive skin conditions",
-      "Comprehensive rehabilitation needs"
+      'Postpartum perineal healing',
+      'Hemorrhoids (internal and external)',
+      'Anal fissures',
+      'Pelvic floor dysfunction',
+      'Post-surgical healing (perineal, rectal)',
+      'Prostatitis'
     ],
     contraindications: [
-      "Uncontrolled infection",
-      "Severe cardiovascular instability",
-      "Incontinence",
-      "Fear of water",
-      "Severe open wounds (if water quality cannot be maintained)"
+      'Severe active bleeding',
+      'Unhealed surgical wounds (immediate post-op)',
+      'Severe active infection (consult doctor)',
+      'Extreme pain requiring immediate medical evaluation'
     ],
-    equipment: ["Hubbard tank", "Turbine system", "Lift or transfer equipment", "Thermometer", "Water treatment system"],
     physiologicalEffects: [
-      "Full body buoyancy support",
-      "Comprehensive thermal effects",
-      "Mechanical stimulation via turbulence",
-      "Hydrostatic pressure benefits",
-      "Facilitated movement and exercise"
-    ]
+      'Local vasodilation increases blood flow',
+      'Reduced pelvic floor muscle spasm',
+      'Enhanced tissue healing through improved circulation',
+      'Gentle cleansing action',
+      'Pain gate activation reducing discomfort'
+    ],
+    evidenceLevel: 'Grade B - Well-established practice with strong clinical support for postpartum healing and hemorrhoids. Recommended by medical organizations worldwide.',
+    scientificRationale: 'Warm water increases blood flow to pelvic region, delivering oxygen and nutrients for healing. Heat reduces muscle spasm and activates pain gate mechanisms. Gentle immersion cleanses without irritation.',
+    icon: Heart,
+    color: 'text-rose-400'
   },
   {
-    id: "steam-therapy",
-    name: "Steam Bath / Sauna Therapy",
-    category: "Heat and Humidity",
-    waterTemp: "Hot Humid Air",
-    tempRange: "40-50°C with high humidity",
-    description: "Exposure to hot, humid air to promote sweating, improve circulation, and provide deep heat penetration. Combines thermal and humidity effects for muscle relaxation and detoxification.",
+    id: 'underwater-treadmill',
+    name: 'Underwater Treadmill Therapy',
+    category: 'active',
+    effectiveness: 'high',
+    waterTemp: 'Neutral',
+    tempRange: '32-34°C (90-93°F)',
+    description: 'Walking or running on treadmill while partially submerged. Combines land-based exercise benefits with buoyancy support for safe rehabilitation.',
     benefits: [
-      "Deep muscle relaxation",
-      "Improved cardiovascular function",
-      "Enhanced detoxification through sweating",
-      "Respiratory benefits (opens airways)",
-      "Stress reduction",
-      "Improved skin health"
+      'Reduces joint loading by 50-90% depending on depth',
+      'Improves walking pattern and gait mechanics',
+      'Builds cardiovascular endurance safely',
+      'Strengthens lower extremity muscles',
+      'Enhances proprioception and balance',
+      'Allows earlier return to walking post-injury'
     ],
     procedure: [
-      "Shower before entering steam room",
-      "Enter steam room and find comfortable position",
-      "Start with 10-15 minutes for first session",
-      "Stay hydrated (drink water before/after)",
-      "Exit if feeling dizzy or uncomfortable",
-      "Cool down gradually with lukewarm shower",
-      "Rehydrate with water or electrolyte drink",
-      "Rest for 15-30 minutes post-session"
+      'Fill tank to desired depth (waist to chest typically)',
+      'Adjust water temperature to 32-34°C',
+      'Patient enters tank and positions on treadmill',
+      'Start treadmill at very slow speed (0.5 mph)',
+      'Gradually increase speed as tolerated',
+      'Monitor gait pattern, form, and pain level',
+      'Progress depth and speed over multiple sessions',
+      'Cool down and exit safely'
     ],
-    duration: "10-20 minutes",
-    frequency: "2-3 times per week",
+    duration: '15-30 minutes',
+    frequency: '3-5 times per week during rehab phase',
     indications: [
-      "Chronic muscle tension",
-      "Arthritis pain",
-      "Stress and anxiety",
-      "Respiratory congestion (mild)",
-      "General wellness and recovery",
-      "Improved circulation"
+      'Post-joint replacement rehabilitation',
+      'Fracture recovery (progressive weight-bearing)',
+      'Gait abnormalities and training',
+      'Arthritis with pain during land walking',
+      'Obesity with excessive joint stress',
+      'Athletic conditioning and injury recovery'
     ],
     contraindications: [
-      "Cardiovascular disease",
-      "Pregnancy",
-      "Hypotension",
-      "Fever or acute infection",
-      "Dehydration",
-      "Recent alcohol consumption"
+      'Open wounds',
+      'Uncontrolled cardiac conditions',
+      'Severe balance deficits (without harness)',
+      'Incontinence',
+      'Fear of water'
     ],
-    equipment: ["Steam room", "Towels", "Water for hydration", "Timer"],
     physiologicalEffects: [
-      "Profuse sweating and detoxification",
-      "Increased heart rate and cardiac output",
-      "Vasodilation and improved circulation",
-      "Respiratory tract moisture and clearance",
-      "Heat shock protein activation"
-    ]
-  },
-  {
-    id: "water-walking",
-    name: "Underwater Treadmill Therapy",
-    category: "Active Hydrotherapy",
-    waterTemp: "Neutral",
-    tempRange: "32-34°C",
-    description: "Walking or running on a treadmill while partially submerged in water. Combines benefits of land-based exercise with buoyancy support, ideal for weight-bearing rehabilitation and gait training.",
-    benefits: [
-      "Reduces joint loading during gait",
-      "Improves walking pattern and mechanics",
-      "Builds cardiovascular endurance safely",
-      "Strengthens lower extremity muscles",
-      "Enhances proprioception and balance",
-      "Allows earlier return to walking post-injury"
+      'Buoyancy reduces effective body weight dramatically',
+      'Water resistance increases muscle activation compared to land',
+      'Hydrostatic pressure reduces lower extremity edema',
+      'Cardiovascular challenge without impact stress',
+      'Enhanced proprioceptive training through water turbulence'
     ],
-    procedure: [
-      "Fill tank to desired depth (typically waist to chest)",
-      "Adjust water temperature (32-34°C)",
-      "Patient enters tank and positions on treadmill",
-      "Start treadmill at slow speed",
-      "Gradually increase speed as tolerated",
-      "Monitor gait pattern and quality",
-      "Session typically 15-30 minutes",
-      "Cool down and exit safely"
-    ],
-    duration: "15-30 minutes",
-    frequency: "3-5 times per week",
-    indications: [
-      "Post-joint replacement rehabilitation",
-      "Fracture recovery (weight-bearing progression)",
-      "Gait abnormalities",
-      "Arthritis with pain on land walking",
-      "Obesity with joint stress",
-      "Athletic conditioning and recovery"
-    ],
-    contraindications: [
-      "Open wounds",
-      "Uncontrolled cardiac conditions",
-      "Severe balance deficits",
-      "Incontinence",
-      "Fear of water"
-    ],
-    equipment: ["Underwater treadmill tank", "Safety harness", "Depth adjustment system", "Speed controls"],
-    physiologicalEffects: [
-      "Buoyancy reduces effective body weight",
-      "Water resistance increases muscle activation",
-      "Hydrostatic pressure reduces edema",
-      "Cardiovascular challenge without impact",
-      "Proprioceptive training"
-    ]
-  },
-  {
-    id: "watsu-therapy",
-    name: "Watsu (Water Shiatsu)",
-    category: "Passive Aquatic Therapy",
-    waterTemp: "Warm",
-    tempRange: "34-36°C",
-    description: "Gentle, passive aquatic bodywork combining elements of massage, joint mobilization, and stretching while being supported in warm water. Promotes deep relaxation and releases muscle tension.",
-    benefits: [
-      "Profound relaxation and stress relief",
-      "Releases chronic muscle tension",
-      "Improves flexibility and joint mobility",
-      "Reduces pain perception",
-      "Emotional release and mindfulness",
-      "Enhances body awareness"
-    ],
-    procedure: [
-      "Pool heated to 34-36°C for comfort",
-      "Patient supported by trained practitioner",
-      "Gentle rocking, stretching, and massage movements",
-      "Continuous support ensures safety and relaxation",
-      "Focus on breathing and present moment awareness",
-      "Session flows through various positions and movements",
-      "Gradual return to standing and awareness",
-      "Rest period post-session"
-    ],
-    duration: "45-60 minutes",
-    frequency: "Weekly or bi-weekly",
-    indications: [
-      "Chronic pain syndromes",
-      "Fibromyalgia",
-      "Stress and anxiety disorders",
-      "PTSD",
-      "Muscle tension and spasm",
-      "Limited mobility"
-    ],
-    contraindications: [
-      "Fear of water",
-      "Uncontrolled epilepsy",
-      "Incontinence",
-      "Severe psychiatric conditions",
-      "Infectious diseases",
-      "Pregnancy (first trimester)"
-    ],
-    equipment: ["Heated pool", "Trained Watsu practitioner", "Quiet environment", "Nose clips (optional)"],
-    physiologicalEffects: [
-      "Parasympathetic nervous system activation",
-      "Reduced cortisol levels",
-      "Muscle relaxation via warmth and support",
-      "Enhanced proprioceptive awareness",
-      "Meditative state induction"
-    ]
-  },
-  {
-    id: "halliwick-method",
-    name: "Halliwick Aquatic Therapy",
-    category: "Neurological Aquatic Rehabilitation",
-    waterTemp: "Neutral to Warm",
-    tempRange: "32-34°C",
-    description: "Specialized aquatic therapy approach focusing on independence, balance, and swimming skills for individuals with physical disabilities, particularly neurological conditions.",
-    benefits: [
-      "Develops water confidence and independence",
-      "Improves trunk control and balance",
-      "Enhances motor learning and coordination",
-      "Builds cardiovascular fitness",
-      "Social participation and enjoyment",
-      "Functional independence in water"
-    ],
-    procedure: [
-      "Assess patient's water comfort and abilities",
-      "Teach mental adjustment to water environment",
-      "Progress through 10-point program systematically",
-      "Focus on sagittal, transverse, and longitudinal rotation control",
-      "Reduce therapist support as balance improves",
-      "Encourage independent movement and swimming",
-      "Incorporate play and social interaction",
-      "Celebrate achievements and progress"
-    ],
-    duration: "30-45 minutes",
-    frequency: "2-3 times per week",
-    indications: [
-      "Cerebral palsy",
-      "Stroke",
-      "Multiple sclerosis",
-      "Spinal cord injury",
-      "Developmental delays",
-      "Balance and coordination disorders"
-    ],
-    contraindications: [
-      "Severe aquaphobia",
-      "Uncontrolled seizures",
-      "Tracheostomy without appropriate seal",
-      "Open wounds or infections",
-      "Severe behavioral issues compromising safety"
-    ],
-    equipment: ["Pool (ideally with varying depths)", "Flotation devices (minimal)", "Pool toys for engagement"],
-    physiologicalEffects: [
-      "Enhanced vestibular input and integration",
-      "Improved postural control through buoyancy challenges",
-      "Neuromuscular re-education in supportive environment",
-      "Cardiovascular and respiratory training",
-      "Increased self-efficacy and confidence"
-    ]
-  },
-  {
-    id: "ai-chi",
-    name: "Ai Chi Aquatic Therapy",
-    category: "Mind-Body Aquatic Practice",
-    waterTemp: "Warm",
-    tempRange: "33-35°C",
-    description: "Tai Chi-inspired aquatic exercise combining slow, flowing movements with deep breathing and mindfulness. Promotes balance, flexibility, and mental-physical integration in warm water.",
-    benefits: [
-      "Improves balance and coordination",
-      "Enhances flexibility and range of motion",
-      "Reduces stress and promotes relaxation",
-      "Strengthens core and extremities",
-      "Improves breathing patterns",
-      "Mind-body integration"
-    ],
-    procedure: [
-      "Begin in chest-deep warm water (33-35°C)",
-      "Start with centering breath work",
-      "Progress through series of named movements",
-      "Coordinate movement with breathing",
-      "Move slowly and mindfully through each posture",
-      "Maintain awareness of body position and balance",
-      "End with integration and relaxation",
-      "Exit mindfully with awareness"
-    ],
-    duration: "30-45 minutes",
-    frequency: "2-4 times per week",
-    indications: [
-      "Chronic pain conditions",
-      "Balance deficits",
-      "Stress and anxiety",
-      "Arthritis",
-      "Parkinson's disease",
-      "General wellness"
-    ],
-    contraindications: [
-      "Severe balance deficits requiring constant support",
-      "Acute injuries",
-      "Uncontrolled medical conditions",
-      "Incontinence"
-    ],
-    equipment: ["Warm pool", "Quiet environment", "Optional: soft music"],
-    physiologicalEffects: [
-      "Parasympathetic activation through slow movement",
-      "Enhanced proprioception and kinesthesia",
-      "Core muscle activation in unstable environment",
-      "Respiratory muscle strengthening",
-      "Mental focus and present-moment awareness"
-    ]
-  },
-  {
-    id: "epsom-salt-bath",
-    name: "Epsom Salt (Magnesium Sulfate) Bath",
-    category: "Mineral Bath Therapy",
-    waterTemp: "Warm",
-    tempRange: "37-40°C",
-    description: "Immersion in warm water with dissolved Epsom salt (magnesium sulfate) to promote muscle relaxation, reduce inflammation, and potentially increase magnesium absorption through skin.",
-    benefits: [
-      "Reduces muscle soreness and tension",
-      "May increase magnesium levels",
-      "Promotes relaxation and sleep",
-      "Draws out toxins and reduces inflammation",
-      "Softens skin",
-      "Relieves joint and arthritis pain"
-    ],
-    procedure: [
-      "Fill bathtub with warm water (37-40°C)",
-      "Add 1-2 cups of Epsom salt and dissolve",
-      "Enter bath and immerse body",
-      "Soak for 15-20 minutes",
-      "Relax and allow salt to absorb",
-      "Rinse off with fresh water after",
-      "Stay hydrated",
-      "Pat dry and rest"
-    ],
-    duration: "15-20 minutes",
-    frequency: "2-3 times per week",
-    indications: [
-      "Muscle soreness and tension",
-      "Magnesium deficiency",
-      "Insomnia and poor sleep",
-      "Arthritis pain",
-      "Sports recovery",
-      "General relaxation"
-    ],
-    contraindications: [
-      "Pregnancy (consult physician)",
-      "Cardiovascular disease",
-      "Diabetes with open wounds",
-      "Severe kidney disease",
-      "Dehydration"
-    ],
-    equipment: ["Bathtub", "Epsom salt (magnesium sulfate)", "Thermometer", "Towels"],
-    physiologicalEffects: [
-      "Possible transdermal magnesium absorption",
-      "Osmotic effect may reduce swelling",
-      "Thermal relaxation effects",
-      "Mineral-skin interaction",
-      "Placebo effect may enhance relaxation"
-    ]
+    evidenceLevel: 'Grade A - Excellent evidence for post-surgical rehabilitation and gait training. Allows earlier mobilization and faster recovery than land-based therapy alone.',
+    scientificRationale: 'Water depth determines percentage of body weight support. Chest-deep water reduces load by ~80%, allowing pain-free gait practice. Water resistance provides strength training while walking. Gradual progression from deeper to shallower water bridges gap to full weight-bearing.',
+    icon: Target,
+    color: 'text-emerald-400'
   }
 ];
 
-const CATEGORIES = [
-  "All",
-  "Temperature Contrast",
-  "Hydrotherapy with Agitation",
-  "Active Hydrotherapy",
-  "Cryotherapy",
-  "Thermotherapy",
-  "Localized Hydrotherapy",
-  "Full Body Immersion",
-  "Heat and Humidity",
-  "Passive Aquatic Therapy",
-  "Neurological Aquatic Rehabilitation",
-  "Mind-Body Aquatic Practice",
-  "Mineral Bath Therapy"
+const therapyBenefits: TherapyBenefit[] = [
+  {
+    id: 'pain-relief',
+    category: 'Pain Management',
+    title: 'Pain Reduction & Management',
+    description: 'Hydrotherapy provides powerful pain relief through multiple mechanisms, often rivaling medication in effectiveness.',
+    therapies: ['Cold Water Immersion', 'Hot Bath', 'Contrast Therapy', 'Watsu', 'Aquatic Exercise'],
+    mechanism: 'Cold reduces inflammation and nerve conduction. Heat activates pain gate mechanisms and promotes endorphin release. Water buoyancy reduces mechanical stress on painful joints and tissues.',
+    evidence: 'Grade A - Multiple systematic reviews show hydrotherapy reduces pain by 20-40% across various conditions including arthritis, fibromyalgia, and chronic back pain.',
+    icon: Heart
+  },
+  {
+    id: 'muscle-recovery',
+    category: 'Athletic Recovery',
+    title: 'Accelerated Muscle Recovery',
+    description: 'Reduces muscle soreness, speeds recovery between training sessions, and enhances performance readiness.',
+    therapies: ['Cold Water Immersion', 'Contrast Therapy', 'Hot Bath', 'Aquatic Exercise'],
+    mechanism: 'Cold reduces inflammatory response and metabolic demand. Contrast therapy creates vascular pumping effect removing metabolic waste. Heat improves blood flow delivering nutrients for repair.',
+    evidence: 'Grade A - Consistent evidence that cold water immersion reduces DOMS by 20-25% and improves recovery markers. Most effective when used strategically (not immediately after hypertrophy training).',
+    icon: Activity
+  },
+  {
+    id: 'circulation',
+    category: 'Cardiovascular Health',
+    title: 'Enhanced Circulation',
+    description: 'Improves blood flow, reduces swelling, and supports cardiovascular health through temperature-induced vascular changes.',
+    therapies: ['Contrast Therapy', 'Hot Bath', 'Steam Therapy', 'Aquatic Exercise'],
+    mechanism: 'Heat causes vasodilation (vessel expansion) increasing blood flow. Cold causes vasoconstriction (vessel contraction). Alternating creates pumping action. Hydrostatic pressure improves venous return.',
+    evidence: 'Grade A - Well-established. Regular sauna use reduces cardiovascular mortality by up to 50%. Contrast therapy significantly reduces edema and improves circulation markers.',
+    icon: Heart
+  },
+  {
+    id: 'stress-reduction',
+    category: 'Mental Health',
+    title: 'Stress Reduction & Relaxation',
+    description: 'Activates parasympathetic nervous system, reduces cortisol, and promotes deep mental relaxation.',
+    therapies: ['Hot Bath', 'Steam Therapy', 'Watsu', 'Aquatic Exercise'],
+    mechanism: 'Warm water activates parasympathetic (rest and digest) nervous system. Reduces cortisol and adrenaline. Buoyancy creates supportive, womb-like environment. Mindful movement enhances relaxation response.',
+    evidence: 'Grade B - Strong evidence that hydrotherapy reduces anxiety, depression, and stress markers. Hot bathing before bed significantly improves sleep quality.',
+    icon: Sparkles
+  },
+  {
+    id: 'inflammation',
+    category: 'Inflammation Control',
+    title: 'Inflammation Reduction',
+    description: 'Reduces acute and chronic inflammation, supporting healing and reducing disease risk.',
+    therapies: ['Cold Water Immersion', 'Contrast Therapy', 'Hot Bath (chronic only)'],
+    mechanism: 'Cold directly reduces inflammatory mediator release and cellular metabolic rate. Heat (chronic inflammation only) improves circulation and activates heat shock proteins which are anti-inflammatory.',
+    evidence: 'Grade A - Cold therapy is gold standard for acute inflammation. Contrast therapy effective for chronic inflammation. Hot therapy contraindicated for acute inflammation but beneficial for chronic.',
+    icon: Flame
+  },
+  {
+    id: 'joint-health',
+    category: 'Joint & Arthritis',
+    title: 'Joint Health & Arthritis Relief',
+    description: 'Reduces joint pain, improves mobility, and slows arthritis progression through reduced mechanical stress and improved circulation.',
+    therapies: ['Aquatic Exercise', 'Hot Bath', 'Contrast Therapy', 'Underwater Treadmill'],
+    mechanism: 'Buoyancy offloads joints by 50-90%. Warmth reduces stiffness and improves tissue extensibility. Gentle exercise maintains cartilage health without impact stress. Hydrostatic pressure reduces swelling.',
+    evidence: 'Grade A - Strongest evidence of any intervention for arthritis. Aquatic therapy superior to land-based for pain reduction and function improvement in osteoarthritis and rheumatoid arthritis.',
+    icon: Target
+  }
+];
+
+const safetyGuidelines: SafetyGuideline[] = [
+  {
+    id: 'cardiovascular',
+    title: 'Cardiovascular Precautions',
+    description: 'Temperature extremes stress the cardiovascular system. Take precautions if you have heart conditions.',
+    severity: 'critical',
+    conditions: [
+      'Heart disease (any type)',
+      'Uncontrolled hypertension',
+      'Recent heart attack or stroke',
+      'Arrhythmias',
+      'Severe atherosclerosis'
+    ],
+    recommendations: [
+      'Get medical clearance before starting any hydrotherapy program',
+      'Avoid extreme temperature contrasts',
+      'Start with shorter durations and moderate temperatures',
+      'Never use hot therapy immediately after cold therapy without cooling period',
+      'Monitor heart rate and stop if it exceeds safe limits',
+      'Stay well-hydrated',
+      'Have someone nearby, especially for first sessions'
+    ],
+    icon: Heart
+  },
+  {
+    id: 'temperature-safety',
+    title: 'Temperature Guidelines',
+    description: 'Proper temperature ranges prevent burns, hypothermia, and maximize therapeutic benefits.',
+    severity: 'important',
+    conditions: [
+      'Cold therapy: 10-15°C (50-59°F)',
+      'Contrast cold: 10-18°C (50-65°F)',
+      'Neutral therapy: 32-35°C (90-95°F)',
+      'Warm therapy: 37-40°C (99-104°F)',
+      'Hot therapy: 38-42°C (100-108°F)',
+      'Steam/Sauna: 40-50°C (104-122°F)'
+    ],
+    recommendations: [
+      'Always test water temperature before full immersion',
+      'Use thermometer for accuracy - don\'t guess',
+      'Gradual entry - don\'t jump into extreme temperatures',
+      'Monitor skin for excessive redness or numbness',
+      'Reduce temperature if experiencing dizziness or nausea',
+      'Exit immediately if experiencing chest pain or severe discomfort',
+      'Cool down gradually from hot therapy'
+    ],
+    icon: Thermometer
+  },
+  {
+    id: 'timing-acute-injury',
+    title: 'Acute Injury Protocol',
+    description: 'Timing matters critically for acute injuries. Wrong therapy at wrong time can worsen injury.',
+    severity: 'critical',
+    conditions: [
+      'Fresh injury (0-48 hours)',
+      'Acute inflammation',
+      'New swelling',
+      'Recent trauma',
+      'Post-surgical (first week)'
+    ],
+    recommendations: [
+      'First 48-72 hours: ONLY use cold therapy',
+      'Never use heat on acute injuries - it increases swelling',
+      'Cold: 15-20 minutes every 2-3 hours',
+      'Elevate injured area above heart when possible',
+      'After 48-72 hours: Can begin contrast therapy',
+      'Wait 5-7 days before hot therapy on injuries',
+      'Always consult healthcare provider for severe injuries'
+    ],
+    icon: AlertTriangle
+  },
+  {
+    id: 'pregnancy',
+    title: 'Pregnancy Considerations',
+    description: 'Pregnant women must avoid hyperthermia and extreme temperature changes.',
+    severity: 'critical',
+    conditions: [
+      'Any trimester of pregnancy',
+      'Trying to conceive',
+      'Recently postpartum (consult doctor)'
+    ],
+    recommendations: [
+      'Avoid hot tubs, saunas, and hot baths over 40°C (104°F)',
+      'Limit bath temperature to 37-38°C (99-100°F)',
+      'Limit hot water exposure to 10-15 minutes',
+      'Exit immediately if feeling overheated or dizzy',
+      'Cold therapy generally safe but avoid full-body immersion',
+      'Aquatic exercise excellent for pregnancy (with clearance)',
+      'Always consult OB/GYN before starting any hydrotherapy'
+    ],
+    icon: Heart
+  },
+  {
+    id: 'medication-interactions',
+    title: 'Medication & Supplement Interactions',
+    description: 'Certain medications interact with temperature therapies. Know your medications.',
+    severity: 'important',
+    conditions: [
+      'Blood pressure medications',
+      'Blood thinners',
+      'Diuretics',
+      'Diabetes medications',
+      'Sedatives or muscle relaxants'
+    ],
+    recommendations: [
+      'Inform healthcare provider before starting hydrotherapy',
+      'Blood pressure meds: Monitor for dizziness, especially with heat',
+      'Blood thinners: Avoid aggressive cold (increased bleeding risk)',
+      'Diuretics: Increased dehydration risk - hydrate well',
+      'Diabetes meds: Monitor blood sugar before and after',
+      'Be extra cautious combining sedatives with heat (drowsiness)',
+      'Keep medication list updated and share with therapists'
+    ],
+    icon: AlertTriangle
+  },
+  {
+    id: 'hydration',
+    title: 'Hydration Requirements',
+    description: 'All hydrotherapy causes fluid shifts. Proper hydration is essential for safety and effectiveness.',
+    severity: 'important',
+    conditions: [
+      'All hot water therapy',
+      'Steam and sauna',
+      'Extended aquatic exercise',
+      'Multiple daily sessions',
+      'Exercising in water'
+    ],
+    recommendations: [
+      'Drink 16-20 oz water 1-2 hours before session',
+      'Sip water during longer sessions (bring water bottle)',
+      'Drink 16-24 oz water within 30 minutes after session',
+      'Monitor urine color - should be pale yellow',
+      'Add electrolytes for sessions over 30 minutes',
+      'Avoid alcohol before and immediately after hydrotherapy',
+      'Watch for signs of dehydration: dark urine, dizziness, headache'
+    ],
+    icon: Droplets
+  }
 ];
 
 export default function Hydrotherapy() {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedTherapy, setSelectedTherapy] = useState<HydroTherapy | null>(null);
-  const [speakingId, setSpeakingId] = useState<string | null>(null);
-  const [speechSupported, setSpeechSupported] = useState(false);
+  const [selectedBenefit, setSelectedBenefit] = useState<TherapyBenefit | null>(null);
+  const [selectedSafety, setSelectedSafety] = useState<SafetyGuideline | null>(null);
 
-  useEffect(() => {
-    if ('speechSynthesis' in window) {
-      setSpeechSupported(true);
-    }
-  }, []);
-
-  const filteredTherapies = HYDROTHERAPY_LIBRARY.filter((therapy) => {
-    const matchesSearch = therapy.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         therapy.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         therapy.category.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === "All" || therapy.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
-
-  const speakText = (text: string, id: string) => {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      setSpeakingId(id);
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.9;
-      utterance.pitch = 1;
-      utterance.onend = () => setSpeakingId(null);
-      utterance.onerror = () => setSpeakingId(null);
-      window.speechSynthesis.speak(utterance);
+  const getEffectivenessColor = (effectiveness: string) => {
+    switch (effectiveness) {
+      case 'high':
+        return 'bg-green-500';
+      case 'moderate':
+        return 'bg-yellow-500';
+      case 'emerging':
+        return 'bg-blue-500';
+      default:
+        return 'bg-gray-500';
     }
   };
 
-  const stopSpeaking = () => {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      setSpeakingId(null);
+  const getSeverityColor = (severity: string) => {
+    switch (severity) {
+      case 'critical':
+        return 'bg-red-500';
+      case 'important':
+        return 'bg-orange-500';
+      case 'caution':
+        return 'bg-yellow-500';
+      default:
+        return 'bg-gray-500';
     }
   };
 
-  const speakTherapyDetails = (therapy: HydroTherapy) => {
-    const fullText = `
-      ${therapy.name}. 
-      Category: ${therapy.category}.
-      Water temperature: ${therapy.waterTemp}, ${therapy.tempRange}.
-      ${therapy.description}.
-      Benefits: ${therapy.benefits.join('. ')}.
-      Procedure: ${therapy.procedure.join('. ')}.
-      Duration: ${therapy.duration}.
-      Frequency: ${therapy.frequency}.
-      Indications: ${therapy.indications.join('. ')}.
-      Contraindications: ${therapy.contraindications.join('. ')}.
-    `;
-    speakText(fullText, therapy.id);
+  const TherapyCard = ({ therapy }: { therapy: HydroTherapy }) => {
+    const Icon = therapy.icon;
+    return (
+      <Card 
+        className="p-4 cursor-pointer hover-elevate active-elevate-2 transition-all"
+        onClick={() => setSelectedTherapy(therapy)}
+        data-testid={`card-therapy-${therapy.id}`}
+        role="button"
+        tabIndex={0}
+      >
+        <div className="flex items-start gap-3">
+          <Icon className={`h-6 w-6 ${therapy.color} flex-shrink-0`} />
+          <div className="flex-1">
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <h3 className="font-semibold text-lg">{therapy.name}</h3>
+              <Badge className={getEffectivenessColor(therapy.effectiveness)}>
+                {therapy.effectiveness}
+              </Badge>
+            </div>
+            <p className="text-sm text-muted-foreground mb-3">{therapy.description}</p>
+            
+            <div className="grid grid-cols-2 gap-2 text-xs mb-3">
+              <div>
+                <span className="text-muted-foreground">Temperature:</span>
+                <div className="font-medium">{therapy.waterTemp}</div>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Duration:</span>
+                <div className="font-medium">{therapy.duration}</div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1">
+              <Badge variant="outline" className="text-xs">
+                {therapy.category}
+              </Badge>
+              {therapy.videoUrl && (
+                <Badge variant="outline" className="text-xs">
+                  Video Available
+                </Badge>
+              )}
+            </div>
+          </div>
+        </div>
+      </Card>
+    );
+  };
+
+  const BenefitCard = ({ benefit }: { benefit: TherapyBenefit }) => {
+    const Icon = benefit.icon;
+    return (
+      <Card 
+        className="p-4 cursor-pointer hover-elevate active-elevate-2 transition-all"
+        onClick={() => setSelectedBenefit(benefit)}
+        data-testid={`card-benefit-${benefit.id}`}
+        role="button"
+        tabIndex={0}
+      >
+        <div className="flex items-start gap-3">
+          <Icon className="h-6 w-6 text-primary flex-shrink-0" />
+          <div className="flex-1">
+            <div className="mb-2">
+              <Badge variant="secondary" className="text-xs mb-2">
+                {benefit.category}
+              </Badge>
+              <h3 className="font-semibold text-lg">{benefit.title}</h3>
+            </div>
+            <p className="text-sm text-muted-foreground mb-3">{benefit.description}</p>
+            
+            <div className="text-xs text-muted-foreground">
+              <strong>Best therapies:</strong> {benefit.therapies.slice(0, 2).join(', ')}
+              {benefit.therapies.length > 2 && ` +${benefit.therapies.length - 2} more`}
+            </div>
+          </div>
+        </div>
+      </Card>
+    );
+  };
+
+  const SafetyCard = ({ safety }: { safety: SafetyGuideline }) => {
+    const Icon = safety.icon;
+    return (
+      <Card 
+        className="p-4 cursor-pointer hover-elevate active-elevate-2 transition-all"
+        onClick={() => setSelectedSafety(safety)}
+        data-testid={`card-safety-${safety.id}`}
+        role="button"
+        tabIndex={0}
+      >
+        <div className="flex items-start gap-3">
+          <Icon className="h-6 w-6 text-destructive flex-shrink-0" />
+          <div className="flex-1">
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <h3 className="font-semibold text-lg">{safety.title}</h3>
+              <Badge className={getSeverityColor(safety.severity)}>
+                {safety.severity}
+              </Badge>
+            </div>
+            <p className="text-sm text-muted-foreground mb-3">{safety.description}</p>
+            
+            <div className="text-xs text-muted-foreground">
+              <strong>Key conditions:</strong> {safety.conditions.slice(0, 2).join(', ')}
+              {safety.conditions.length > 2 && ` +${safety.conditions.length - 2} more`}
+            </div>
+          </div>
+        </div>
+      </Card>
+    );
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-6">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex items-center justify-between flex-wrap gap-4">
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-serif font-bold">Hydrotherapy Library</h1>
+        <p className="text-muted-foreground mt-1">Evidence-based water therapy protocols for healing, recovery, and wellness</p>
+      </div>
+
+      <Alert>
+        <Info className="h-4 w-4" />
+        <AlertDescription>
+          Hydrotherapy uses water temperature and pressure for therapeutic effects. From ancient civilizations to modern medicine, water remains one of the most powerful healing tools available.
+        </AlertDescription>
+      </Alert>
+
+      <Tabs defaultValue="therapies" className="w-full">
+        <TabsList className="grid w-full grid-cols-4" data-testid="tabs-hydrotherapy">
+          <TabsTrigger value="therapies" data-testid="tab-therapies">Therapies</TabsTrigger>
+          <TabsTrigger value="benefits" data-testid="tab-benefits">Benefits & Uses</TabsTrigger>
+          <TabsTrigger value="protocols" data-testid="tab-protocols">Protocols</TabsTrigger>
+          <TabsTrigger value="safety" data-testid="tab-safety">Safety</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="therapies" className="space-y-4 mt-4">
           <div>
-            <h1 className="text-4xl font-bold" data-testid="heading-hydrotherapy">Hydrotherapy Library</h1>
-            <p className="text-muted-foreground mt-1">
-              Water-based therapeutic protocols and evidence-based aquatic interventions
+            <h2 className="text-xl font-semibold mb-2">Water-Based Therapies</h2>
+            <p className="text-sm text-muted-foreground">
+              Click any therapy to view detailed protocols, scientific rationale, and evidence levels
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="gap-2">
-              <Droplets className="h-3 w-3" />
-              {HYDROTHERAPY_LIBRARY.length} Therapies
-            </Badge>
-            {speechSupported && (
-              <Badge variant="outline" className="gap-2">
-                <Volume2 className="h-3 w-3" />
-                TTS Enabled
-              </Badge>
-            )}
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {hydroTherapies.map((therapy) => (
+              <TherapyCard key={therapy.id} therapy={therapy} />
+            ))}
           </div>
-        </div>
+        </TabsContent>
 
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search therapies, temperature, conditions..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-              data-testid="input-search-hydrotherapy"
-            />
+        <TabsContent value="benefits" className="space-y-4 mt-4">
+          <div>
+            <h2 className="text-xl font-semibold mb-2">Therapeutic Benefits</h2>
+            <p className="text-sm text-muted-foreground">
+              Understand the mechanisms and evidence behind hydrotherapy's healing effects
+            </p>
           </div>
-        </div>
 
-        <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="w-full">
-          <ScrollArea className="w-full">
-            <TabsList className="inline-flex w-max">
-              {CATEGORIES.map((category) => (
-                <TabsTrigger
-                  key={category}
-                  value={category}
-                  data-testid={`tab-${category.toLowerCase().replace(/\s+/g, '-')}`}
-                >
-                  {category}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </ScrollArea>
+          <div className="grid gap-4 md:grid-cols-2">
+            {therapyBenefits.map((benefit) => (
+              <BenefitCard key={benefit.id} benefit={benefit} />
+            ))}
+          </div>
+        </TabsContent>
 
-          <TabsContent value={selectedCategory} className="mt-6">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {filteredTherapies.map((therapy) => (
-                <Card
-                  key={therapy.id}
-                  className="hover-elevate cursor-pointer"
-                  onClick={() => setSelectedTherapy(therapy)}
-                  data-testid={`card-therapy-${therapy.id}`}
-                >
-                  <CardHeader>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1">
-                        <CardTitle className="text-lg mb-2">{therapy.name}</CardTitle>
-                        <div className="flex items-center gap-2 mb-1">
-                          <Thermometer className="h-3 w-3 text-primary" />
-                          <span className="text-xs text-muted-foreground">{therapy.waterTemp}</span>
-                        </div>
-                      </div>
-                      {speechSupported && speakingId !== therapy.id && (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            speakTherapyDetails(therapy);
-                          }}
-                          data-testid={`button-speak-${therapy.id}`}
-                        >
-                          <Volume2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                      {speakingId === therapy.id && (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            stopSpeaking();
-                          }}
-                          data-testid="button-stop-speaking"
-                        >
-                          <VolumeX className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                    <CardDescription>{therapy.category}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground line-clamp-3">
-                      {therapy.description}
-                    </p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+        <TabsContent value="protocols" className="space-y-4 mt-4">
+          <div>
+            <h2 className="text-xl font-semibold mb-4">Treatment Protocols by Condition</h2>
+          </div>
 
-            {filteredTherapies.length === 0 && (
-              <div className="text-center py-12">
-                <Droplets className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-                <h3 className="text-lg font-semibold mb-1">No therapies found</h3>
-                <p className="text-muted-foreground">
-                  Try adjusting your search or category filter
-                </p>
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
-
-        {selectedTherapy && (
-          <Card className="border-primary/50">
-            <CardHeader>
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1">
-                  <CardTitle className="text-2xl mb-2">{selectedTherapy.name}</CardTitle>
-                  <div className="flex flex-wrap gap-2 mb-3">
-                    <Badge variant="default">{selectedTherapy.category}</Badge>
-                    <Badge variant="outline" className="gap-1">
-                      <Thermometer className="h-3 w-3" />
-                      {selectedTherapy.tempRange}
-                    </Badge>
-                  </div>
-                  <CardDescription className="text-base">
-                    {selectedTherapy.description}
-                  </CardDescription>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSelectedTherapy(null)}
-                  data-testid="button-close-detail"
-                >
-                  Close
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {selectedTherapy.videoUrl && (
+          <div className="space-y-4">
+            <Card className="p-6">
+              <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+                <Activity className="h-5 w-5 text-primary" />
+                Post-Exercise Recovery
+              </h3>
+              <div className="space-y-3 text-sm">
                 <div>
-                  <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
-                    <Droplets className="h-5 w-5 text-primary" />
-                    Video Demonstration
-                  </h3>
-                  <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-muted">
+                  <p className="font-medium">Immediately Post-Workout (0-30 min):</p>
+                  <p className="text-muted-foreground">Cold Water Immersion (10-15°C) for 10-15 minutes. Reduces inflammation and accelerates recovery.</p>
+                </div>
+                <div>
+                  <p className="font-medium">Evening Same Day:</p>
+                  <p className="text-muted-foreground">Hot Bath (38-40°C) for 15-20 minutes. Promotes relaxation and sleep quality.</p>
+                </div>
+                <div>
+                  <p className="font-medium">Next Day:</p>
+                  <p className="text-muted-foreground">Contrast Therapy or Aquatic Exercise. Reduces soreness and maintains mobility.</p>
+                </div>
+                <Alert className="mt-3">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription className="text-xs">
+                    <strong>Important:</strong> Avoid cold therapy immediately after strength training if muscle growth is the goal. Wait 3-4 hours or save cold therapy for non-hypertrophy days.
+                  </AlertDescription>
+                </Alert>
+              </div>
+            </Card>
+
+            <Card className="p-6">
+              <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+                <Heart className="h-5 w-5 text-primary" />
+                Chronic Pain Management
+              </h3>
+              <div className="space-y-3 text-sm">
+                <div>
+                  <p className="font-medium">Daily Foundation:</p>
+                  <p className="text-muted-foreground">Hot Bath (38-42°C) for 15-20 minutes daily, ideally before bed. Reduces pain and improves sleep.</p>
+                </div>
+                <div>
+                  <p className="font-medium">Flare-Up Management:</p>
+                  <p className="text-muted-foreground">Contrast Therapy 2x daily during flare-ups. Reduces inflammation while maintaining circulation.</p>
+                </div>
+                <div>
+                  <p className="font-medium">Long-term Management:</p>
+                  <p className="text-muted-foreground">Aquatic Exercise 2-3x weekly. Builds strength and function without impact stress.</p>
+                </div>
+                <div className="text-xs text-muted-foreground mt-3">
+                  <SpeakButton text="For chronic pain: consistency is more important than intensity. Daily gentle heat therapy often superior to occasional intensive treatments." />
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-6">
+              <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+                <Target className="h-5 w-5 text-primary" />
+                Acute Injury (First 72 Hours)
+              </h3>
+              <div className="space-y-3 text-sm">
+                <div>
+                  <p className="font-medium">First 48-72 Hours:</p>
+                  <p className="text-muted-foreground">Cold therapy ONLY. 15-20 minutes every 2-3 hours. Reduces swelling and tissue damage.</p>
+                </div>
+                <Alert className="mt-3">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription className="text-xs">
+                    <strong>Critical:</strong> NO heat therapy during acute phase. Heat increases inflammation and swelling, worsening injury.
+                  </AlertDescription>
+                </Alert>
+                <div>
+                  <p className="font-medium">After 72 Hours:</p>
+                  <p className="text-muted-foreground">Can begin gentle Contrast Therapy. Promotes healing while managing inflammation.</p>
+                </div>
+                <div>
+                  <p className="font-medium">After 5-7 Days:</p>
+                  <p className="text-muted-foreground">Hot therapy safe once swelling controlled. Improves circulation for healing.</p>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-6">
+              <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-primary" />
+                Stress & Sleep Optimization
+              </h3>
+              <div className="space-y-3 text-sm">
+                <div>
+                  <p className="font-medium">Evening Routine (90 min before bed):</p>
+                  <p className="text-muted-foreground">Hot Bath (38-40°C) for 20 minutes. Body cooling afterward signals sleep onset.</p>
+                </div>
+                <div>
+                  <p className="font-medium">Weekly Deep Relaxation:</p>
+                  <p className="text-muted-foreground">Steam/Sauna 2-3x weekly. Profound stress reduction and cardiovascular benefits.</p>
+                </div>
+                <div>
+                  <p className="font-medium">Therapeutic Option:</p>
+                  <p className="text-muted-foreground">Watsu weekly or bi-weekly. Deep nervous system regulation for chronic stress or trauma.</p>
+                </div>
+                <div className="text-xs text-muted-foreground mt-3">
+                  <SpeakButton text="Hot bathing 90 minutes before bed can improve deep sleep by 10-15%. The subsequent cooling mimics natural sleep preparation." />
+                </div>
+              </div>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="safety" className="space-y-4 mt-4">
+          <div>
+            <h2 className="text-xl font-semibold mb-2">Safety Guidelines & Contraindications</h2>
+            <p className="text-sm text-muted-foreground">
+              Essential safety information for safe and effective hydrotherapy practice
+            </p>
+          </div>
+
+          <Alert variant="destructive">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              <strong>Medical Clearance Required:</strong> If you have cardiovascular disease, pregnancy, or any serious medical condition, consult your healthcare provider before starting hydrotherapy.
+            </AlertDescription>
+          </Alert>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {safetyGuidelines.map((safety) => (
+              <SafetyCard key={safety.id} safety={safety} />
+            ))}
+          </div>
+
+          <Card className="p-6 border-orange-500/50">
+            <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 text-orange-500" />
+              When to Stop Immediately
+            </h3>
+            <ul className="space-y-2 text-sm">
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <span>Chest pain, severe shortness of breath, or heart palpitations</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <span>Severe dizziness, nausea, or feeling faint</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <span>Excessive shivering or inability to warm up after cold therapy</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <span>Burning sensation, excessive redness, or blistering from heat</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <span>Numbness, tingling, or loss of sensation from cold</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <span>Severe headache or confusion</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <span>Any unexpected severe pain or discomfort</span>
+              </li>
+            </ul>
+            <p className="text-xs text-muted-foreground mt-4">
+              Exit the water immediately and seek medical attention if experiencing any of these symptoms.
+            </p>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Therapy Detail Dialog */}
+      <Dialog open={!!selectedTherapy} onOpenChange={() => setSelectedTherapy(null)}>
+        <DialogContent className="max-w-3xl max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {selectedTherapy && <selectedTherapy.icon className={`h-6 w-6 ${selectedTherapy.color}`} />}
+              {selectedTherapy?.name}
+            </DialogTitle>
+            <DialogDescription>
+              {selectedTherapy?.description}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <ScrollArea className="max-h-[calc(90vh-120px)] pr-4">
+            {selectedTherapy && (
+              <div className="space-y-6">
+                {selectedTherapy.videoUrl && (
+                  <div className="aspect-video rounded-md overflow-hidden">
                     <iframe
+                      width="100%"
+                      height="100%"
                       src={selectedTherapy.videoUrl}
-                      title={`${selectedTherapy.name} demonstration`}
-                      className="absolute inset-0 w-full h-full"
+                      title={selectedTherapy.name}
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowFullScreen
-                      data-testid="video-demonstration"
                     />
                   </div>
-                </div>
-              )}
+                )}
 
-              <div>
-                <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
-                  <Heart className="h-5 w-5 text-primary" />
-                  Benefits
-                </h3>
-                <ul className="space-y-1 ml-7">
-                  {selectedTherapy.benefits.map((benefit, idx) => (
-                    <li key={idx} className="text-sm list-disc">
-                      {benefit}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div>
-                <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
-                  <Droplets className="h-5 w-5 text-primary" />
-                  Procedure
-                </h3>
-                <ol className="space-y-2 ml-7">
-                  {selectedTherapy.procedure.map((step, idx) => (
-                    <li key={idx} className="text-sm list-decimal">
-                      {step}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <h3 className="font-semibold mb-2 flex items-center gap-2">
-                    <Timer className="h-4 w-4 text-primary" />
-                    Duration & Frequency
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    <strong>Duration:</strong> {selectedTherapy.duration}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    <strong>Frequency:</strong> {selectedTherapy.frequency}
-                  </p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm font-medium mb-1">Temperature Range</p>
+                    <p className="text-sm text-muted-foreground">{selectedTherapy.tempRange}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium mb-1">Duration</p>
+                    <p className="text-sm text-muted-foreground">{selectedTherapy.duration}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium mb-1">Frequency</p>
+                    <p className="text-sm text-muted-foreground">{selectedTherapy.frequency}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium mb-1">Effectiveness</p>
+                    <Badge className={getEffectivenessColor(selectedTherapy.effectiveness)}>
+                      {selectedTherapy.effectiveness}
+                    </Badge>
+                  </div>
                 </div>
 
                 <div>
-                  <h3 className="font-semibold mb-2 flex items-center gap-2">
-                    <AlertCircle className="h-4 w-4 text-primary" />
-                    Equipment Needed
-                  </h3>
-                  <div className="flex flex-wrap gap-1">
-                    {selectedTherapy.equipment.map((item, idx) => (
-                      <Badge key={idx} variant="secondary" className="text-xs">
-                        {item}
-                      </Badge>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">Scientific Rationale</h4>
+                    <SpeakButton text={selectedTherapy.scientificRationale} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">{selectedTherapy.scientificRationale}</p>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">Evidence Level</h4>
+                    <SpeakButton text={selectedTherapy.evidenceLevel} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">{selectedTherapy.evidenceLevel}</p>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">Benefits</h4>
+                    <SpeakButton text={`Benefits include: ${selectedTherapy.benefits.join('. ')}`} />
+                  </div>
+                  <ul className="space-y-2">
+                    {selectedTherapy.benefits.map((benefit, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                        <span>{benefit}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">Procedure</h4>
+                    <SpeakButton text={`Step-by-step procedure: ${selectedTherapy.procedure.join('. Then, ')}`} />
+                  </div>
+                  <ol className="space-y-2">
+                    {selectedTherapy.procedure.map((step, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <span className="font-medium text-primary">{i + 1}.</span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+
+                <div>
+                  <h4 className="font-semibold mb-2">Physiological Effects</h4>
+                  <ul className="space-y-2">
+                    {selectedTherapy.physiologicalEffects.map((effect, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <Zap className="h-4 w-4 text-yellow-500 flex-shrink-0 mt-0.5" />
+                        <span>{effect}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <h4 className="font-semibold mb-2">Indications (Best For)</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedTherapy.indications.map((indication, i) => (
+                      <Badge key={i} variant="secondary">{indication}</Badge>
                     ))}
                   </div>
                 </div>
-              </div>
 
-              <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
-                <h3 className="font-semibold mb-2 text-primary">
-                  Physiological Effects
-                </h3>
-                <ul className="space-y-1 ml-5">
-                  {selectedTherapy.physiologicalEffects.map((effect, idx) => (
-                    <li key={idx} className="text-sm list-disc">
-                      {effect}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4">
-                <h3 className="font-semibold mb-2 text-green-700 dark:text-green-400">
-                  ✓ Indications
-                </h3>
-                <ul className="space-y-1 ml-5">
-                  {selectedTherapy.indications.map((indication, idx) => (
-                    <li key={idx} className="text-sm list-disc text-green-700 dark:text-green-400">
-                      {indication}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4">
-                <h3 className="font-semibold mb-2 text-red-700 dark:text-red-400">
-                  🚫 Contraindications
-                </h3>
-                <ul className="space-y-1 ml-5">
-                  {selectedTherapy.contraindications.map((contraindication, idx) => (
-                    <li key={idx} className="text-sm list-disc text-red-700 dark:text-red-400">
-                      {contraindication}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {speechSupported && (
-                <div className="flex gap-2">
-                  <Button
-                    onClick={() => speakTherapyDetails(selectedTherapy)}
-                    disabled={speakingId === selectedTherapy.id}
-                    data-testid="button-read-aloud"
-                  >
-                    <Volume2 className="h-4 w-4 mr-2" />
-                    Read Aloud
-                  </Button>
-                  {speakingId === selectedTherapy.id && (
-                    <Button
-                      variant="outline"
-                      onClick={stopSpeaking}
-                      data-testid="button-stop-reading"
-                    >
-                      <VolumeX className="h-4 w-4 mr-2" />
-                      Stop
-                    </Button>
-                  )}
+                <div>
+                  <h4 className="font-semibold mb-2 flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 text-red-500" />
+                    Contraindications (Do Not Use If)
+                  </h4>
+                  <ul className="space-y-2">
+                    {selectedTherapy.contraindications.map((contra, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <XCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                        <span>{contra}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
-      </div>
+              </div>
+            )}
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
+
+      {/* Benefit Detail Dialog */}
+      <Dialog open={!!selectedBenefit} onOpenChange={() => setSelectedBenefit(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {selectedBenefit && <selectedBenefit.icon className="h-6 w-6 text-primary" />}
+              {selectedBenefit?.title}
+            </DialogTitle>
+            <DialogDescription>
+              {selectedBenefit?.description}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <ScrollArea className="max-h-[calc(90vh-120px)] pr-4">
+            {selectedBenefit && (
+              <div className="space-y-6">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">How It Works</h4>
+                    <SpeakButton text={selectedBenefit.mechanism} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">{selectedBenefit.mechanism}</p>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">Scientific Evidence</h4>
+                    <SpeakButton text={selectedBenefit.evidence} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">{selectedBenefit.evidence}</p>
+                </div>
+
+                <div>
+                  <h4 className="font-semibold mb-3">Recommended Therapies</h4>
+                  <div className="space-y-2">
+                    {selectedBenefit.therapies.map((therapyName, i) => {
+                      const therapy = hydroTherapies.find(t => t.name === therapyName);
+                      return therapy ? (
+                        <div 
+                          key={i}
+                          className="flex items-center justify-between p-3 border rounded-md hover-elevate cursor-pointer"
+                          onClick={() => {
+                            setSelectedBenefit(null);
+                            setSelectedTherapy(therapy);
+                          }}
+                        >
+                          <div className="flex items-center gap-2">
+                            <therapy.icon className={`h-5 w-5 ${therapy.color}`} />
+                            <span className="font-medium text-sm">{therapy.name}</span>
+                          </div>
+                          <Badge className={getEffectivenessColor(therapy.effectiveness)} variant="outline">
+                            {therapy.effectiveness}
+                          </Badge>
+                        </div>
+                      ) : null;
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
+
+      {/* Safety Detail Dialog */}
+      <Dialog open={!!selectedSafety} onOpenChange={() => setSelectedSafety(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {selectedSafety && <selectedSafety.icon className="h-6 w-6 text-destructive" />}
+              {selectedSafety?.title}
+            </DialogTitle>
+            <DialogDescription>
+              {selectedSafety?.description}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <ScrollArea className="max-h-[calc(90vh-120px)] pr-4">
+            {selectedSafety && (
+              <div className="space-y-6">
+                <Alert variant={selectedSafety.severity === 'critical' ? 'destructive' : 'default'}>
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription>
+                    <strong>Severity Level:</strong> {selectedSafety.severity.toUpperCase()}
+                  </AlertDescription>
+                </Alert>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">Affected Conditions</h4>
+                    <SpeakButton text={`Conditions include: ${selectedSafety.conditions.join('. ')}`} />
+                  </div>
+                  <ul className="space-y-2">
+                    {selectedSafety.conditions.map((condition, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <AlertCircle className="h-4 w-4 text-orange-500 flex-shrink-0 mt-0.5" />
+                        <span>{condition}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">Safety Recommendations</h4>
+                    <SpeakButton text={`Recommendations: ${selectedSafety.recommendations.join('. ')}`} />
+                  </div>
+                  <ul className="space-y-2">
+                    {selectedSafety.recommendations.map((rec, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                        <span>{rec}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

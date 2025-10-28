@@ -1,22 +1,28 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, Volume2, VolumeX, Heart, Brain, Zap, Users, Activity, Timer } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Activity, Brain, Heart, Zap, Users, Timer, Dumbbell, Wind, Target,
+  AlertTriangle, CheckCircle, Info, Sparkles, Stethoscope, Shield, 
+  AlertCircle, XCircle, TrendingUp, BookOpen
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { SpeakButton } from "@/components/SpeakButton";
 
-type PhysioTechnique = {
+interface PhysioTechnique {
   id: string;
   name: string;
-  category: string;
+  category: 'manual-therapy' | 'exercise' | 'electrotherapy' | 'neuro-rehab' | 'sports-rehab' | 'pain-management';
+  effectiveness: 'high' | 'moderate' | 'emerging';
   bodyPart: string[];
   description: string;
   benefits: string[];
@@ -25,990 +31,1357 @@ type PhysioTechnique = {
   frequency: string;
   precautions: string[];
   contraindications: string[];
-  equipment: string[];
+  physiologicalEffects: string[];
+  evidenceLevel: string;
+  scientificRationale: string;
+  icon: any;
+  color: string;
   videoUrl?: string;
-};
+}
 
-const PHYSIOTHERAPY_LIBRARY: PhysioTechnique[] = [
+interface ClinicalApplication {
+  id: string;
+  condition: string;
+  category: string;
+  description: string;
+  recommendedTechniques: string[];
+  protocol: string;
+  expectedOutcomes: string[];
+  timeframe: string;
+  evidence: string;
+  icon: any;
+}
+
+interface SafetyGuideline {
+  id: string;
+  title: string;
+  description: string;
+  severity: 'critical' | 'important' | 'caution';
+  conditions: string[];
+  recommendations: string[];
+  icon: any;
+}
+
+const physioTechniques: PhysioTechnique[] = [
   {
-    id: "manual-therapy-joint-mob",
-    name: "Joint Mobilization",
-    category: "Manual Therapy",
-    bodyPart: ["Spine", "Shoulders", "Hips", "Knees", "Ankles"],
-    description: "Passive movement of skeletal joints using skilled, graded forces to improve joint mobility and reduce pain. Involves gentle oscillatory movements at various grades based on patient tolerance.",
+    id: 'joint-mobilization',
+    name: 'Joint Mobilization',
+    category: 'manual-therapy',
+    effectiveness: 'high',
+    bodyPart: ['Spine', 'Shoulders', 'Hips', 'Knees', 'Ankles'],
+    description: 'Skilled passive movement of skeletal joints using graded forces to restore motion, reduce pain, and improve function. One of the most effective manual therapy techniques.',
     benefits: [
-      "Reduces joint pain and stiffness",
-      "Improves range of motion",
-      "Decreases muscle guarding",
-      "Enhances synovial fluid circulation",
-      "Promotes tissue healing"
+      'Reduces joint pain by 30-50% in most conditions',
+      'Improves range of motion significantly',
+      'Decreases muscle guarding and spasm',
+      'Enhances synovial fluid circulation',
+      'Promotes cartilage health',
+      'Reduces need for pain medication'
     ],
     procedure: [
-      "Position patient comfortably with joint accessible",
-      "Stabilize proximal segment of joint",
-      "Apply graded mobilization force to distal segment",
-      "Use rhythmic oscillations (Grades I-IV based on resistance)",
-      "Monitor patient response and adjust intensity",
-      "Perform 30-60 second bouts with rest intervals"
+      'Position patient comfortably with target joint accessible',
+      'Stabilize proximal segment firmly but comfortably',
+      'Apply graded oscillatory force to distal segment',
+      'Use Maitland Grades I-IV based on tissue resistance and pain',
+      'Grade I-II for pain relief (small amplitude, early range)',
+      'Grade III-IV for stiffness (larger amplitude, end range)',
+      'Perform 30-60 second bouts with brief rest intervals',
+      'Monitor patient response continuously and adjust'
     ],
-    duration: "10-15 minutes per joint",
-    frequency: "2-3 times per week",
-    precautions: ["Acute inflammation", "Fracture sites", "Hypermobility", "Severe osteoporosis"],
-    contraindications: ["Unstable fractures", "Active infection", "Malignancy", "Vascular disorders"],
-    equipment: ["Treatment table", "Pillows for positioning", "Wedges"],
-    videoUrl: "https://www.youtube.com/embed/x-xTttimcNk"
+    duration: '10-15 minutes per joint',
+    frequency: '2-3 times per week for 4-6 weeks',
+    precautions: ['Acute inflammation', 'Healing fractures', 'Hypermobility syndromes', 'Osteoporosis (use lower grades)'],
+    contraindications: ['Unstable fractures', 'Active infection', 'Malignancy in area', 'Severe vascular disorders', 'Cauda equina syndrome'],
+    physiologicalEffects: [
+      'Mechanoreceptor stimulation gates pain signals',
+      'Improved synovial fluid exchange nourishes cartilage',
+      'Reduced muscle guarding via reflex inhibition',
+      'Enhanced proprioceptive input',
+      'Neurophysiological pain modulation'
+    ],
+    evidenceLevel: 'Grade A - Excellent evidence for spinal and peripheral joints. Meta-analyses show consistent pain reduction and mobility improvement for various musculoskeletal conditions.',
+    scientificRationale: 'Joint mobilization works through multiple mechanisms: mechanical (breaking adhesions, improving fluid dynamics), neurophysiological (pain gate activation, descending pain inhibition), and psychological (reduced fear-avoidance). Graded oscillations provide different therapeutic effects based on amplitude and position in range.',
+    icon: Target,
+    color: 'text-blue-500',
+    videoUrl: 'https://www.youtube.com/embed/x-xTttimcNk'
   },
   {
-    id: "manual-therapy-soft-tissue",
-    name: "Soft Tissue Mobilization",
-    category: "Manual Therapy",
-    bodyPart: ["Full Body", "Back", "Neck", "Legs", "Arms"],
-    description: "Manual techniques targeting muscles, fascia, and connective tissue to reduce restrictions, improve circulation, and decrease pain. Includes massage, myofascial release, and trigger point therapy.",
+    id: 'soft-tissue-mobilization',
+    name: 'Soft Tissue Mobilization & Myofascial Release',
+    category: 'manual-therapy',
+    effectiveness: 'high',
+    bodyPart: ['Full Body', 'Back', 'Neck', 'Legs', 'Arms'],
+    description: 'Manual techniques targeting muscles, fascia, and connective tissue to reduce restrictions, improve circulation, and restore optimal tissue mechanics.',
     benefits: [
-      "Reduces muscle tension and spasms",
-      "Improves tissue flexibility",
-      "Enhances blood flow and lymphatic drainage",
-      "Breaks down scar tissue adhesions",
-      "Relieves trigger point pain"
+      'Reduces muscle tension and trigger points',
+      'Improves tissue flexibility and extensibility',
+      'Enhances blood flow and lymphatic drainage',
+      'Breaks down scar tissue and adhesions',
+      'Relieves referred pain patterns',
+      'Restores optimal muscle length-tension relationships'
     ],
     procedure: [
-      "Identify areas of restriction or tenderness",
-      "Apply sustained pressure or rhythmic strokes",
-      "Use techniques: effleurage, petrissage, friction",
-      "Progress from superficial to deep tissue work",
-      "Monitor patient tolerance and tissue response",
-      "End with gentle strokes to calm nervous system"
+      'Assess tissue quality - identify restrictions, trigger points, adhesions',
+      'Apply sustained pressure to myofascial restrictions',
+      'Use progressive techniques: effleurage → petrissage → friction → trigger point',
+      'Hold sustained pressure on trigger points 30-90 seconds',
+      'Apply cross-fiber friction to break adhesions',
+      'Progress from superficial to deep tissue work',
+      'Integrate active movement with mobilization',
+      'End with gentle soothing strokes'
     ],
-    duration: "15-30 minutes",
-    frequency: "1-3 times per week",
-    videoUrl: "https://www.youtube.com/embed/FcxsgZGK2o8",
-    precautions: ["Recent injury", "Bruising tendency", "Skin conditions", "Varicose veins"],
-    contraindications: ["DVT", "Open wounds", "Acute inflammation", "Tumors"],
-    equipment: ["Massage oil/lotion", "Treatment table", "Hot/cold packs"]
+    duration: '15-30 minutes',
+    frequency: '1-3 times per week',
+    precautions: ['Recent trauma', 'Bruising tendency', 'Anticoagulant use', 'Skin conditions', 'Varicose veins'],
+    contraindications: ['Deep vein thrombosis', 'Open wounds', 'Acute inflammation', 'Tumors', 'Severe atherosclerosis'],
+    physiologicalEffects: [
+      'Increased local blood flow and oxygen delivery',
+      'Enhanced waste product removal',
+      'Reduced muscle tone via reflex mechanisms',
+      'Fascial restriction release',
+      'Trigger point deactivation',
+      'Improved tissue compliance'
+    ],
+    evidenceLevel: 'Grade B - Good evidence for chronic pain, muscle tension, and range of motion. Most effective when combined with active exercise and patient education.',
+    scientificRationale: 'Manual pressure creates mechanical deformation of tissues, stimulating mechanoreceptors and affecting fascial ground substance viscosity. Sustained pressure on trigger points causes local ischemia followed by reactive hyperemia, flushing metabolic waste. Cross-fiber friction disrupts pathological adhesions.',
+    icon: Activity,
+    color: 'text-purple-500',
+    videoUrl: 'https://www.youtube.com/embed/FcxsgZGK2o8'
   },
   {
-    id: "therapeutic-exercise-strengthening",
-    name: "Progressive Resistance Training",
-    category: "Therapeutic Exercise",
-    bodyPart: ["Full Body", "Upper Extremity", "Lower Extremity", "Core"],
-    description: "Systematic strength training using gradually increasing resistance to improve muscle power, endurance, and functional capacity. Progresses from isometric to isotonic to functional movements.",
+    id: 'progressive-resistance',
+    name: 'Progressive Resistance Training',
+    category: 'exercise',
+    effectiveness: 'high',
+    bodyPart: ['Full Body', 'Upper Extremity', 'Lower Extremity', 'Core'],
+    description: 'Systematic strength training using progressively increasing resistance. The gold standard for building strength, improving function, and preventing disability.',
     benefits: [
-      "Increases muscle strength and power",
-      "Improves bone density",
-      "Enhances functional performance",
-      "Prevents muscle atrophy",
-      "Supports joint stability"
+      'Increases muscle strength by 25-100% depending on baseline',
+      'Improves bone mineral density (reduces osteoporosis risk)',
+      'Enhances functional performance and independence',
+      'Prevents muscle atrophy and sarcopenia',
+      'Supports joint stability and injury prevention',
+      'Improves metabolic health and insulin sensitivity'
     ],
     procedure: [
-      "Assess baseline strength and functional goals",
-      "Start with pain-free range of motion",
-      "Begin with low resistance, high repetitions",
-      "Progress resistance by 5-10% when able",
-      "Incorporate 3 sets of 8-12 repetitions",
-      "Allow 48 hours recovery between sessions",
-      "Advance to functional movement patterns"
+      'Assess baseline strength using 1-rep max or functional testing',
+      'Determine functional goals and target muscles',
+      'Start with pain-free range of motion only',
+      'Begin at 40-60% 1RM for 12-15 reps (endurance)',
+      'Progress to 60-80% 1RM for 8-12 reps (hypertrophy)',
+      'Advance to 80-90% 1RM for 3-6 reps (strength/power)',
+      'Increase resistance 5-10% when completing target reps',
+      'Allow minimum 48 hours recovery between sessions',
+      'Progress to functional, multi-joint patterns'
     ],
-    duration: "30-45 minutes",
-    frequency: "2-3 times per week",
-    precautions: ["Acute pain", "Recent surgery", "Cardiac conditions", "Joint instability"],
-    contraindications: ["Unhealed fractures", "Severe inflammation", "Unstable angina"],
-    equipment: ["Resistance bands", "Free weights", "Cable machines", "Body weight"]
+    duration: '30-45 minutes',
+    frequency: '2-3 times per week (muscle groups)',
+    precautions: ['Acute pain or inflammation', 'Recent surgery (without clearance)', 'Cardiac conditions (monitor vitals)', 'Joint instability'],
+    contraindications: ['Unhealed fractures', 'Severe acute inflammation', 'Unstable angina', 'Uncontrolled hypertension', 'Acute myocardial infarction'],
+    physiologicalEffects: [
+      'Muscle fiber hypertrophy (increased size)',
+      'Neural adaptations (improved recruitment)',
+      'Enhanced bone remodeling and density',
+      'Increased tendon and ligament strength',
+      'Improved metabolic function',
+      'Elevated growth hormone and testosterone'
+    ],
+    evidenceLevel: 'Grade A - Strongest evidence in all of physiotherapy. Proven effective for virtually all musculoskeletal conditions, aging, chronic disease, and functional improvement.',
+    scientificRationale: 'Resistance training creates mechanical tension, metabolic stress, and muscle damage - the three primary drivers of adaptation. Progressive overload ensures continued adaptation. Resistance exercise is the only intervention proven to reverse sarcopenia and prevent age-related functional decline.',
+    icon: Dumbbell,
+    color: 'text-orange-500'
   },
   {
-    id: "therapeutic-exercise-stretching",
-    name: "Flexibility and Stretching Program",
-    category: "Therapeutic Exercise",
-    bodyPart: ["Full Body", "Hamstrings", "Hip Flexors", "Shoulders", "Calves"],
-    description: "Systematic stretching protocols to improve tissue extensibility, joint range of motion, and muscle flexibility. Includes static, dynamic, and proprioceptive neuromuscular facilitation (PNF) techniques.",
-    videoUrl: "https://www.youtube.com/embed/dgiLn-6KhT8",
+    id: 'flexibility-stretching',
+    name: 'Flexibility & Stretching Protocols',
+    category: 'exercise',
+    effectiveness: 'moderate',
+    bodyPart: ['Full Body', 'Hamstrings', 'Hip Flexors', 'Shoulders', 'Calves', 'Spine'],
+    description: 'Systematic stretching to improve tissue extensibility, joint range of motion, and muscle flexibility. Essential for maintaining mobility and preventing injury.',
     benefits: [
-      "Increases range of motion",
-      "Reduces muscle tension",
-      "Improves posture and alignment",
-      "Decreases injury risk",
-      "Enhances athletic performance"
+      'Increases range of motion 15-30% with consistent practice',
+      'Reduces muscle tension and stiffness',
+      'Improves posture and alignment',
+      'Decreases injury risk (when part of comprehensive program)',
+      'Enhances athletic and functional performance',
+      'Reduces pain in chronic conditions'
     ],
     procedure: [
-      "Warm up tissues with light activity (5-10 min)",
-      "Stretch to point of mild tension, not pain",
-      "Hold static stretches for 30-60 seconds",
-      "Perform 2-4 repetitions per muscle group",
-      "Use PNF: contract-relax technique for greater gains",
-      "Include dynamic stretches for pre-activity",
-      "Cool down with gentle movements"
+      'Warm up tissues with light activity (5-10 minutes)',
+      'Static stretching: Hold position of mild tension 30-60 seconds',
+      'Do NOT stretch into pain - mild tension only',
+      'Perform 2-4 repetitions per muscle group',
+      'PNF technique: Contract muscle against resistance 6 sec, then stretch',
+      'Dynamic stretching for pre-activity warm-up',
+      'Breathe normally - do not hold breath',
+      'Cool down with gentle movement'
     ],
-    duration: "15-30 minutes",
-    frequency: "Daily or 5-6 times per week",
-    precautions: ["Hypermobility", "Acute muscle strains", "Recent surgery"],
-    contraindications: ["Joint instability", "Fractures", "Acute inflammation"],
-    equipment: ["Stretching strap", "Foam roller", "Yoga mat"]
+    duration: '15-30 minutes',
+    frequency: 'Daily or 5-6 times per week for best results',
+    precautions: ['Hypermobility syndromes', 'Acute muscle strains', 'Recent surgery', 'Joint effusion'],
+    contraindications: ['Joint instability', 'Acute fractures', 'Acute inflammation', 'Hematoma'],
+    physiologicalEffects: [
+      'Increased muscle compliance and extensibility',
+      'Enhanced tendon flexibility',
+      'Improved sarcomere length and flexibility',
+      'Reduced muscle tone via stretch reflex modulation',
+      'Enhanced parasympathetic activity (relaxation)'
+    ],
+    evidenceLevel: 'Grade B - Good evidence for improving flexibility. Mixed evidence for injury prevention (most effective when combined with strengthening). Very effective for chronic pain and mobility limitations.',
+    scientificRationale: 'Sustained stretch increases sarcomere compliance and reduces neural tone. PNF techniques use reciprocal inhibition and autogenic inhibition to achieve greater gains. Regular stretching induces long-term adaptations in muscle architecture and fascia.',
+    icon: Wind,
+    color: 'text-cyan-500',
+    videoUrl: 'https://www.youtube.com/embed/dgiLn-6KhT8'
   },
   {
-    id: "neuro-balance-training",
-    name: "Balance and Proprioception Training",
-    category: "Neurological Rehabilitation",
-    bodyPart: ["Lower Extremity", "Core", "Full Body"],
-    description: "Progressive exercises to improve postural control, coordination, and body awareness. Challenges vestibular, visual, and somatosensory systems to enhance stability and prevent falls.",
+    id: 'balance-proprioception',
+    name: 'Balance & Proprioception Training',
+    category: 'neuro-rehab',
+    effectiveness: 'high',
+    bodyPart: ['Lower Extremity', 'Core', 'Full Body'],
+    description: 'Progressive exercises challenging postural control and body awareness. Essential for fall prevention and athletic performance.',
     benefits: [
-      "Reduces fall risk",
-      "Improves coordination and agility",
-      "Enhances proprioceptive awareness",
-      "Strengthens stabilizing muscles",
-      "Boosts confidence in movement"
+      'Reduces fall risk by 30-40% in older adults',
+      'Improves coordination and agility',
+      'Enhances proprioceptive awareness and reaction time',
+      'Strengthens stabilizing muscles',
+      'Boosts confidence in movement',
+      'Reduces ankle sprain recurrence by 50%'
     ],
     procedure: [
-      "Start on stable surface with eyes open",
-      "Progress to unstable surfaces (foam, wobble board)",
-      "Reduce visual input (eyes closed)",
-      "Add dual-task challenges (cognitive tasks)",
-      "Incorporate dynamic movements",
-      "Practice functional activities (stairs, turns)",
-      "Ensure safety with spotting or rails"
+      'Start on stable surface with eyes open and wide base',
+      'Progress to narrow base (tandem, single leg)',
+      'Advance to unstable surfaces (foam, wobble board, BOSU)',
+      'Reduce visual input (eyes closed)',
+      'Add cognitive dual-task challenges',
+      'Incorporate dynamic perturbations',
+      'Practice functional activities (stairs, turns, reaching)',
+      'Ensure safety with harness, rails, or spotter'
     ],
-    duration: "20-30 minutes",
-    frequency: "3-4 times per week",
-    precautions: ["Severe balance deficits", "High fall risk", "Uncontrolled dizziness"],
-    contraindications: ["Acute vestibular disorders", "Severe orthostatic hypotension"],
-    equipment: ["Balance board", "Foam pads", "BOSU ball", "Parallel bars"]
+    duration: '20-30 minutes',
+    frequency: '3-5 times per week for optimal results',
+    precautions: ['Severe balance deficits (safety first)', 'High fall risk (use harness)', 'Uncontrolled dizziness', 'Acute vestibular disorders'],
+    contraindications: ['Severe orthostatic hypotension', 'Acute vestibular crisis', 'Uncontrolled seizures'],
+    physiologicalEffects: [
+      'Enhanced vestibular-ocular-somatosensory integration',
+      'Improved ankle and hip strategy coordination',
+      'Faster automatic postural responses',
+      'Enhanced cerebellar processing',
+      'Increased muscle activation patterns'
+    ],
+    evidenceLevel: 'Grade A - Excellent evidence for fall prevention and ankle sprain prevention. Cochrane reviews consistently show 30-40% reduction in falls when balance training included in multimodal programs.',
+    scientificRationale: 'Balance requires integration of vestibular, visual, and proprioceptive systems. Training challenges these systems, forcing adaptation and improved central processing. Unstable surfaces enhance ankle proprioception. Dual-task training improves executive function integration with movement.',
+    icon: Target,
+    color: 'text-green-500'
   },
   {
-    id: "electrotherapy-tens",
-    name: "TENS (Transcutaneous Electrical Nerve Stimulation)",
-    category: "Electrotherapy",
-    bodyPart: ["Full Body", "Back", "Knees", "Shoulders", "Neck"],
-    description: "Application of low-voltage electrical currents through skin to reduce pain via gate control theory and endorphin release. Adjustable frequency and intensity for acute or chronic pain.",
+    id: 'tens-therapy',
+    name: 'TENS (Transcutaneous Electrical Nerve Stimulation)',
+    category: 'electrotherapy',
+    effectiveness: 'moderate',
+    bodyPart: ['Full Body', 'Back', 'Knees', 'Shoulders', 'Neck'],
+    description: 'Low-voltage electrical currents applied through skin for drug-free pain relief. Works via gate control theory and endorphin release.',
     benefits: [
-      "Provides drug-free pain relief",
-      "Reduces reliance on medication",
-      "Improves circulation locally",
-      "Safe for long-term use",
-      "Portable for home use"
+      'Provides effective drug-free pain relief',
+      'Reduces reliance on pain medication',
+      'Improves local circulation',
+      'Safe for long-term use',
+      'Portable for home use',
+      'No significant side effects when used properly'
     ],
     procedure: [
-      "Clean skin and apply electrodes near pain site",
-      "Select mode: high frequency (50-100Hz) or low (2-10Hz)",
-      "Adjust intensity to comfortable tingling sensation",
-      "Run session for 20-30 minutes",
-      "Monitor skin for irritation",
-      "Can use multiple times daily as needed"
+      'Clean skin thoroughly and ensure no lotions/oils',
+      'Place electrodes around pain site (not directly on)',
+      'Select mode: High frequency (50-100Hz) for acute pain',
+      'Or low frequency (2-10Hz) for chronic pain and endorphin release',
+      'Adjust intensity to strong but comfortable tingling',
+      'Run session for 20-30 minutes',
+      'Can be used multiple times daily',
+      'Monitor skin for irritation'
     ],
-    duration: "20-30 minutes",
-    frequency: "2-4 times daily as needed",
-    precautions: ["Skin sensitivity", "Pacemaker", "Pregnancy", "Epilepsy"],
-    contraindications: ["Over carotid sinus", "Anterior neck", "Undiagnosed pain", "Cardiac arrhythmias"],
-    equipment: ["TENS unit", "Electrodes", "Conductive gel", "Batteries"]
+    duration: '20-30 minutes',
+    frequency: '2-4 times daily as needed',
+    precautions: ['Skin sensitivity', 'Pacemaker users', 'Pregnancy (abdominal/pelvic)', 'Epilepsy'],
+    contraindications: ['Over carotid sinus', 'Anterior neck', 'Undiagnosed pain', 'Cardiac arrhythmias', 'Demand pacemakers'],
+    physiologicalEffects: [
+      'High frequency activates pain gate mechanism (blocks pain signals)',
+      'Low frequency stimulates endorphin release',
+      'Improves local blood flow',
+      'Reduces muscle spasm',
+      'Modulates pain perception at spinal cord level'
+    ],
+    evidenceLevel: 'Grade B - Good evidence for acute and chronic pain. Most effective for neuropathic pain, arthritis, and post-surgical pain. Less effective for visceral pain.',
+    scientificRationale: 'High-frequency TENS activates large-diameter A-beta fibers which inhibit pain transmission (gate control theory). Low-frequency TENS triggers endorphin release providing longer-lasting analgesia. Most effective when combined with movement and exercise.',
+    icon: Zap,
+    color: 'text-yellow-500'
   },
   {
-    id: "electrotherapy-ultrasound",
-    name: "Therapeutic Ultrasound",
-    category: "Electrotherapy",
-    bodyPart: ["Tendons", "Ligaments", "Muscles", "Joints"],
-    description: "High-frequency sound waves (1-3 MHz) that penetrate tissues causing thermal and non-thermal effects to promote healing, reduce inflammation, and improve tissue extensibility.",
+    id: 'therapeutic-ultrasound',
+    name: 'Therapeutic Ultrasound',
+    category: 'electrotherapy',
+    effectiveness: 'moderate',
+    bodyPart: ['Tendons', 'Ligaments', 'Muscles', 'Joints'],
+    description: 'High-frequency sound waves (1-3 MHz) creating thermal and non-thermal effects to promote healing and reduce inflammation.',
     benefits: [
-      "Accelerates tissue healing",
-      "Reduces chronic inflammation",
-      "Increases collagen extensibility",
-      "Enhances drug delivery (phonophoresis)",
-      "Decreases pain and muscle spasm"
+      'Accelerates soft tissue healing',
+      'Reduces chronic inflammation',
+      'Increases collagen extensibility',
+      'Enhances drug delivery (phonophoresis)',
+      'Decreases pain and muscle spasm',
+      'Promotes tissue regeneration'
     ],
     procedure: [
-      "Apply ultrasound gel to treatment area",
-      "Select frequency: 3MHz (superficial) or 1MHz (deep)",
-      "Set intensity: 0.5-2.0 W/cm² based on tissue depth",
-      "Move transducer continuously in circular pattern",
-      "Treat area for 5-10 minutes",
-      "Clean skin and monitor for any adverse reactions"
+      'Apply generous ultrasound gel to treatment area',
+      'Select frequency: 3MHz for superficial tissues (<2cm deep)',
+      'Or 1MHz for deep tissues (2-5cm deep)',
+      'Set intensity: 0.5-1.0 W/cm² (non-thermal) or 1.0-2.5 W/cm² (thermal)',
+      'Move transducer continuously in slow circular or overlapping strokes',
+      'Cover area 2-3 times the transducer size',
+      'Treat for 5-10 minutes per area',
+      'Clean skin afterward and monitor response'
     ],
-    duration: "5-10 minutes per area",
-    frequency: "3-5 times per week",
-    precautions: ["Growth plates in children", "Recent fracture", "Impaired sensation"],
-    contraindications: ["Pregnancy (over abdomen)", "Tumors", "Infection", "DVT", "Metal implants"],
-    equipment: ["Ultrasound machine", "Coupling gel", "Towels"]
+    duration: '5-10 minutes per area',
+    frequency: '3-5 times per week',
+    precautions: ['Growth plates in children', 'Recent fractures', 'Impaired sensation', 'Plastic implants'],
+    contraindications: ['Pregnancy (over abdomen/pelvis)', 'Active tumors', 'Acute infection', 'DVT', 'Metal implants', 'Eyes', 'Reproductive organs'],
+    physiologicalEffects: [
+      'Thermal effects increase tissue temperature 1-4°C',
+      'Enhanced blood flow and metabolic rate',
+      'Increased collagen extensibility',
+      'Non-thermal effects: cavitation, acoustic streaming',
+      'Accelerated cellular repair processes',
+      'Reduced inflammatory mediators'
+    ],
+    evidenceLevel: 'Grade B - Moderate evidence. Most effective for calcific tendinitis, plantar fasciitis, and promoting tissue healing. Less effective for non-specific pain. Pulsed ultrasound may be more effective than continuous.',
+    scientificRationale: 'Ultrasound energy is absorbed by tissues, creating heat and mechanical effects. Thermal effects improve blood flow and tissue extensibility. Non-thermal (mechanical) effects include cavitation and acoustic streaming, which may enhance cellular repair and reduce inflammation.',
+    icon: Stethoscope,
+    color: 'text-teal-500'
   },
   {
-    id: "respiratory-breathing-exercises",
-    name: "Diaphragmatic Breathing Training",
-    category: "Respiratory Physiotherapy",
-    bodyPart: ["Chest", "Abdomen", "Respiratory System"],
-    description: "Techniques to optimize breathing patterns, strengthen respiratory muscles, and improve oxygen exchange. Emphasizes deep abdominal breathing over shallow chest breathing.",
+    id: 'plyometric-training',
+    name: 'Plyometric Training',
+    category: 'sports-rehab',
+    effectiveness: 'high',
+    bodyPart: ['Lower Extremity', 'Full Body'],
+    description: 'High-intensity explosive exercises using stretch-shortening cycle to develop power and reactive strength. Essential for return to sport.',
     benefits: [
-      "Increases lung capacity",
-      "Reduces respiratory rate and effort",
-      "Improves oxygen saturation",
-      "Decreases anxiety and stress",
-      "Strengthens diaphragm muscle"
+      'Develops explosive power and rate of force development',
+      'Improves vertical jump height by 10-20%',
+      'Enhances speed, agility, and change of direction',
+      'Increases bone density significantly',
+      'Prepares neuromuscular system for sport demands',
+      'Reduces ACL injury risk when properly progressed'
     ],
     procedure: [
-      "Position patient semi-reclined or seated",
-      "Place one hand on chest, one on abdomen",
-      "Inhale slowly through nose (4-6 seconds)",
-      "Feel abdomen rise while chest remains still",
-      "Exhale slowly through pursed lips (6-8 seconds)",
-      "Repeat for 5-10 minutes",
-      "Practice several times daily"
+      'Complete thorough warm-up including dynamic stretching (15 min)',
+      'Ensure adequate strength base (1.5x body weight squat minimum)',
+      'Start with low-intensity jumps (double-leg, low height)',
+      'Progress to single-leg and multi-directional',
+      'Focus on minimal ground contact time (<0.2 seconds)',
+      'Perform 3-5 sets of 5-10 repetitions',
+      'Allow 48-72 hours recovery between sessions',
+      'Land softly with proper mechanics (toe-ball-heel, knee aligned)',
+      'Stop immediately if form deteriorates'
     ],
-    duration: "10-15 minutes",
-    frequency: "3-4 times daily",
-    precautions: ["Dizziness", "Hyperventilation", "Rib fractures"],
-    contraindications: ["Pneumothorax", "Severe COPD exacerbation", "Hemodynamic instability"],
-    equipment: ["Pillows for positioning", "Incentive spirometer (optional)"]
-  },
-  {
-    id: "respiratory-chest-physio",
-    name: "Chest Percussion and Postural Drainage",
-    category: "Respiratory Physiotherapy",
-    bodyPart: ["Lungs", "Chest", "Airways"],
-    description: "Mechanical techniques combining positioning and rhythmic percussion to mobilize secretions from lungs. Used for conditions causing mucus accumulation like cystic fibrosis, pneumonia, bronchiectasis.",
-    benefits: [
-      "Clears airway secretions",
-      "Improves ventilation",
-      "Reduces infection risk",
-      "Enhances gas exchange",
-      "Decreases work of breathing"
+    duration: '30-45 minutes',
+    frequency: '2-3 times per week (non-consecutive days)',
+    precautions: ['Joint pain', 'Inadequate strength base', 'Poor landing mechanics', 'Fatigue'],
+    contraindications: ['Acute injuries', 'Uncontrolled joint instability', 'Active growth plate injuries', 'Severe tendinopathy'],
+    physiologicalEffects: [
+      'Enhanced stretch reflex and neural drive',
+      'Improved elastic energy storage and return',
+      'Increased tendon stiffness (performance benefit)',
+      'Greater motor unit synchronization',
+      'Improved rate of force development',
+      'Enhanced bone mineral density'
     ],
-    procedure: [
-      "Position patient to drain specific lung segments",
-      "Use cupped hands to percuss chest wall rhythmically",
-      "Apply vibration during exhalation",
-      "Maintain position for 3-5 minutes per segment",
-      "Encourage coughing to expectorate secretions",
-      "Monitor oxygen saturation throughout",
-      "Provide rest breaks as needed"
-    ],
-    duration: "20-30 minutes",
-    frequency: "1-3 times daily",
-    precautions: ["Rib fractures", "Osteoporosis", "Hemoptysis", "Recent surgery"],
-    contraindications: ["Pulmonary embolism", "Untreated pneumothorax", "Active hemorrhage"],
-    equipment: ["Percussion cup", "Pillows for positioning", "Tissues", "Suction equipment if needed"]
-  },
-  {
-    id: "sports-plyometrics",
-    name: "Plyometric Training",
-    category: "Sports Rehabilitation",
-    bodyPart: ["Lower Extremity", "Full Body"],
-    description: "High-intensity exercises using stretch-shortening cycle to develop explosive power and reactive strength. Involves jumping, hopping, and bounding movements for athletic performance.",
-    benefits: [
-      "Develops explosive power",
-      "Improves vertical jump height",
-      "Enhances speed and agility",
-      "Increases bone density",
-      "Prepares for sports-specific demands"
-    ],
-    procedure: [
-      "Complete thorough warm-up (15 minutes)",
-      "Start with low-intensity jumps (double-leg)",
-      "Progress to single-leg and multi-directional",
-      "Focus on quick ground contact time",
-      "Perform 3-5 sets of 5-10 repetitions",
-      "Ensure adequate rest between sets (2-3 min)",
-      "Land softly with proper mechanics"
-    ],
-    duration: "30-45 minutes",
-    frequency: "2-3 times per week",
-    precautions: ["Joint pain", "Inadequate strength base", "Poor landing mechanics"],
-    contraindications: ["Acute injuries", "Uncontrolled joint instability", "Growth plate injuries"],
-    equipment: ["Plyometric boxes", "Hurdles", "Agility ladder", "Cones"]
-  },
-  {
-    id: "sports-agility-training",
-    name: "Agility and Speed Training",
-    category: "Sports Rehabilitation",
-    bodyPart: ["Lower Extremity", "Full Body", "Cardiovascular"],
-    description: "Sport-specific drills to improve change of direction, acceleration, deceleration, and reaction time. Integrates cognitive challenges with movement patterns.",
-    benefits: [
-      "Improves change of direction speed",
-      "Enhances reaction time",
-      "Develops sport-specific movement patterns",
-      "Reduces injury risk through neuromuscular control",
-      "Builds confidence in athletic movements"
-    ],
-    procedure: [
-      "Set up agility course with cones/markers",
-      "Demonstrate proper cutting technique",
-      "Start at 50-75% speed focusing on form",
-      "Progress to full speed with timing",
-      "Add reactive elements (visual/auditory cues)",
-      "Incorporate sport-specific patterns",
-      "Monitor fatigue and maintain quality"
-    ],
-    duration: "30-45 minutes",
-    frequency: "2-3 times per week",
-    precautions: ["Recent lower extremity injury", "Poor movement mechanics", "Fatigue"],
-    contraindications: ["Acute ankle sprains", "Unhealed fractures", "Severe joint effusion"],
-    equipment: ["Cones", "Agility ladder", "Speed chute", "Resistance bands"]
-  },
-  {
-    id: "postural-ergonomic",
-    name: "Ergonomic Assessment and Postural Correction",
-    category: "Postural Rehabilitation",
-    bodyPart: ["Spine", "Neck", "Shoulders", "Full Body"],
-    description: "Comprehensive evaluation and correction of workplace setup, daily postures, and movement patterns to reduce strain and prevent musculoskeletal disorders.",
-    benefits: [
-      "Reduces neck and back pain",
-      "Prevents repetitive strain injuries",
-      "Improves work efficiency",
-      "Decreases fatigue",
-      "Enhances long-term spinal health"
-    ],
-    procedure: [
-      "Assess current workstation setup and postures",
-      "Identify ergonomic risk factors",
-      "Adjust chair height, monitor position, keyboard placement",
-      "Teach neutral spine positioning",
-      "Implement micro-break schedule (every 30-60 min)",
-      "Provide strengthening exercises for postural muscles",
-      "Follow up to ensure compliance and refinement"
-    ],
-    duration: "Initial: 45-60 min, Follow-up: 30 min",
-    frequency: "Initial assessment, then as needed",
-    precautions: ["Existing spinal conditions", "Recent surgery"],
-    contraindications: ["None specific"],
-    equipment: ["Ergonomic chair", "Monitor stand", "Keyboard tray", "Footrest", "Lumbar support"]
-  },
-  {
-    id: "postural-core-stability",
-    name: "Core Stabilization Training",
-    category: "Postural Rehabilitation",
-    bodyPart: ["Core", "Spine", "Pelvis"],
-    description: "Progressive exercises targeting deep spinal stabilizers (transversus abdominis, multifidus, pelvic floor) to improve spinal control, reduce pain, and enhance functional performance.",
-    benefits: [
-      "Improves spinal stability",
-      "Reduces low back pain",
-      "Enhances athletic performance",
-      "Prevents injury recurrence",
-      "Improves balance and coordination"
-    ],
-    procedure: [
-      "Teach abdominal bracing technique",
-      "Start with static holds in neutral spine",
-      "Progress to dynamic movements maintaining control",
-      "Add unstable surfaces (Swiss ball, foam)",
-      "Incorporate functional movement patterns",
-      "Challenge with resistance and multi-planar movements",
-      "Ensure proper breathing throughout"
-    ],
-    duration: "20-30 minutes",
-    frequency: "3-5 times per week",
-    precautions: ["Acute back pain", "Pregnancy (modify exercises)", "Herniated disc"],
-    contraindications: ["Unstable spinal fracture", "Cauda equina syndrome"],
-    equipment: ["Swiss ball", "Foam roller", "Resistance bands", "Yoga mat"]
-  },
-  {
-    id: "pain-dry-needling",
-    name: "Dry Needling for Trigger Points",
-    category: "Pain Management",
-    bodyPart: ["Muscles", "Full Body"],
-    description: "Insertion of fine needles into myofascial trigger points to release muscle tension, improve blood flow, and reduce pain. Based on Western anatomical and neurophysiological principles.",
-    benefits: [
-      "Rapid pain relief",
-      "Releases muscle trigger points",
-      "Improves range of motion",
-      "Reduces muscle tension",
-      "Enhances tissue healing"
-    ],
-    procedure: [
-      "Identify trigger points through palpation",
-      "Clean skin with alcohol swab",
-      "Insert sterile needle into trigger point",
-      "Elicit local twitch response",
-      "May use pistoning technique",
-      "Remove needle and apply pressure",
-      "Stretch treated muscle afterward"
-    ],
-    duration: "15-30 minutes",
-    frequency: "1-2 times per week",
-    precautions: ["Needle phobia", "Bleeding disorders", "Immunocompromised"],
-    contraindications: ["Pregnancy (certain points)", "Local infection", "Uncontrolled bleeding disorder"],
-    equipment: ["Sterile needles", "Alcohol swabs", "Gloves", "Sharps container"]
-  },
-  {
-    id: "pain-heat-therapy",
-    name: "Thermotherapy (Heat Application)",
-    category: "Pain Management",
-    bodyPart: ["Full Body", "Muscles", "Joints"],
-    description: "Application of therapeutic heat to increase tissue temperature, improve blood flow, reduce muscle spasm, and prepare tissues for exercise or manual therapy.",
-    benefits: [
-      "Reduces muscle spasm and stiffness",
-      "Increases tissue extensibility",
-      "Improves blood flow",
-      "Promotes relaxation",
-      "Decreases pain perception"
-    ],
-    procedure: [
-      "Check skin integrity and sensation",
-      "Select heat modality: hot pack, heating pad, paraffin",
-      "Apply towel barrier to prevent burns",
-      "Position comfortably with heat on affected area",
-      "Apply for 15-20 minutes",
-      "Monitor skin every 5 minutes",
-      "Remove heat and check for redness"
-    ],
-    duration: "15-20 minutes",
-    frequency: "1-3 times daily",
-    precautions: ["Impaired sensation", "Compromised circulation", "Recent injury (first 48 hours)"],
-    contraindications: ["Acute inflammation", "Infection", "Bleeding", "Tumors", "DVT"],
-    equipment: ["Hot packs", "Heating pad", "Paraffin bath", "Towels"]
-  },
-  {
-    id: "pain-cold-therapy",
-    name: "Cryotherapy (Cold Application)",
-    category: "Pain Management",
-    bodyPart: ["Full Body", "Acute Injuries", "Joints"],
-    description: "Therapeutic use of cold to reduce inflammation, decrease pain, and limit tissue damage following acute injury. Most effective in first 48-72 hours post-injury.",
-    benefits: [
-      "Reduces inflammation and swelling",
-      "Decreases acute pain",
-      "Limits tissue damage",
-      "Reduces muscle spasm",
-      "Decreases metabolic rate"
-    ],
-    procedure: [
-      "Apply ice within first 48 hours of injury",
-      "Use ice pack, gel pack, or ice massage",
-      "Place towel barrier between ice and skin",
-      "Apply for 15-20 minutes",
-      "Remove and allow skin to rewarm",
-      "Repeat every 2-3 hours as needed",
-      "Elevate area if possible"
-    ],
-    duration: "15-20 minutes",
-    frequency: "Every 2-3 hours for first 48-72 hours",
-    precautions: ["Raynaud's disease", "Cold allergy", "Impaired sensation"],
-    contraindications: ["Cold urticaria", "Cryoglobulinemia", "Peripheral vascular disease"],
-    equipment: ["Ice packs", "Gel packs", "Ice", "Towels", "Compression wrap"]
-  },
-  {
-    id: "geriatric-fall-prevention",
-    name: "Fall Prevention Program",
-    category: "Geriatric Physiotherapy",
-    bodyPart: ["Full Body", "Lower Extremity"],
-    description: "Comprehensive multimodal intervention addressing strength, balance, gait, environmental hazards, and medication review to reduce fall risk in older adults.",
-    benefits: [
-      "Reduces fall incidence by 30-40%",
-      "Improves confidence and independence",
-      "Enhances quality of life",
-      "Decreases fracture risk",
-      "Maintains functional capacity"
-    ],
-    procedure: [
-      "Conduct comprehensive fall risk assessment",
-      "Implement progressive strength training",
-      "Practice balance and gait training",
-      "Perform home safety evaluation",
-      "Review medications with healthcare team",
-      "Provide assistive devices if needed",
-      "Educate patient and family on fall prevention"
-    ],
-    duration: "45-60 minutes per session",
-    frequency: "2-3 times per week for 12+ weeks",
-    precautions: ["Cognitive impairment", "Fear of falling", "Multiple comorbidities"],
-    contraindications: ["Severe cardiopulmonary instability", "Uncontrolled pain"],
-    equipment: ["Parallel bars", "Gait belt", "Assistive devices", "Balance equipment"]
-  },
-  {
-    id: "pediatric-developmental",
-    name: "Pediatric Developmental Facilitation",
-    category: "Pediatric Physiotherapy",
-    bodyPart: ["Full Body", "Neuromuscular System"],
-    description: "Age-appropriate interventions to promote motor development, strengthen muscles, and improve coordination in children with developmental delays or neurological conditions.",
-    benefits: [
-      "Promotes milestone achievement",
-      "Improves gross motor skills",
-      "Enhances coordination and balance",
-      "Builds strength and endurance",
-      "Supports functional independence"
-    ],
-    procedure: [
-      "Assess current developmental level",
-      "Set age-appropriate goals with family",
-      "Use play-based activities",
-      "Facilitate movement patterns through handling",
-      "Progress activities as skills develop",
-      "Educate caregivers on home program",
-      "Monitor progress and adjust interventions"
-    ],
-    duration: "30-45 minutes",
-    frequency: "1-3 times per week",
-    precautions: ["Seizure disorders", "Brittle bone disease", "Cardiac conditions"],
-    contraindications: ["Acute illness", "Unhealed fractures", "Severe autonomic instability"],
-    equipment: ["Therapy balls", "Mats", "Age-appropriate toys", "Bolsters", "Positioning aids"]
-  },
-  {
-    id: "women-pelvic-floor",
-    name: "Pelvic Floor Rehabilitation",
-    category: "Women's Health",
-    bodyPart: ["Pelvic Floor", "Core"],
-    description: "Specialized exercises and techniques to strengthen or relax pelvic floor muscles for treatment of incontinence, prolapse, and pelvic pain conditions.",
-    benefits: [
-      "Reduces urinary incontinence",
-      "Improves pelvic organ support",
-      "Decreases pelvic pain",
-      "Enhances sexual function",
-      "Supports postpartum recovery"
-    ],
-    procedure: [
-      "Perform internal/external pelvic floor assessment",
-      "Teach proper pelvic floor muscle contraction",
-      "Practice Kegel exercises with correct technique",
-      "Use biofeedback if available for learning",
-      "Progress from isolated contractions to functional",
-      "Address breathing and posture patterns",
-      "Provide home exercise program"
-    ],
-    duration: "30-45 minutes",
-    frequency: "Initially weekly, then bi-weekly",
-    precautions: ["Pelvic infections", "Recent surgery", "Pregnancy complications"],
-    contraindications: ["Active infection", "Severe prolapse requiring surgery"],
-    equipment: ["Biofeedback unit (optional)", "Pillow", "Mirror for visual feedback"]
-  },
-  {
-    id: "sports-bicep-tendon-rehab",
-    name: "Bicep Tendon Tear Rehabilitation",
-    category: "Sports Rehabilitation",
-    bodyPart: ["Biceps", "Shoulder", "Elbow", "Upper Extremity"],
-    description: "Evidence-based 4-phase rehabilitation protocol for bicep tendon tears (surgical or non-surgical). Progresses from protection through return to sport while maintaining overall athletic performance.",
-    videoUrl: "https://www.youtube.com/embed/VGN-RNolqMc",
-    benefits: [
-      "Promotes proper tendon healing",
-      "Maintains cardiovascular fitness during recovery",
-      "Restores full range of motion and strength",
-      "Reduces re-injury risk through progressive loading",
-      "Enables safe return to athletic activities"
-    ],
-    procedure: [
-      "Phase 1 (Weeks 0-4): Protection & early motion - Pendulum exercises, scapular squeezes, light wrist curls, gentle hydrotherapy in warm water (33-35°C)",
-      "Phase 2 (Weeks 4-8): Range of motion & early strengthening - Light dumbbell hammer curls, band rotations, water-based bicep curls with noodle assistance",
-      "Phase 3 (Weeks 8-12): Progressive strengthening - Incline dumbbell curls, medicine ball chest passes, resistance paddle work in pool, eccentric loading (3s lowering)",
-      "Phase 4 (Weeks 12-24+): Advanced strengthening & sport return - Progressive loading to 50-75% (weeks 12-16), then 75-90% (weeks 16-20), sport-specific movements",
-      "Key progressions: Increase resistance by ≤5% weekly, maintain pain <3/10, achieve full passive ROM before advancing",
-      "Critical: Never skip eccentric training, maintain scapular control, use hydrotherapy for active recovery"
-    ],
-    duration: "30-45 minutes per session",
-    frequency: "2-4 times per week (phase-dependent)",
-    precautions: [
-      "Do not advance phases without surgeon clearance",
-      "Never push through sharp pain (mild discomfort <3/10 acceptable)",
-      "Distal repairs require 4-6 months, proximal repairs progress faster",
-      "Monitor for excessive swelling 24h post-exercise",
-      "Ensure 80% strength of uninjured side before sport return"
-    ],
-    contraindications: [
-      "Acute post-surgical complications",
-      "Signs of infection at surgical site",
-      "Severe pain during rest (>5/10)",
-      "Uncontrolled inflammation or swelling",
-      "Lack of surgical/medical clearance for phase progression"
-    ],
-    equipment: [
-      "Resistance bands (light to heavy)",
-      "Dumbbells (1-20lb progressive)",
-      "Pool noodles & resistance paddles",
-      "Medicine ball",
-      "Cable machine",
-      "Sling (Phase 1)"
-    ]
-  },
-  {
-    id: "sports-shoulder-rotator-cuff-labral",
-    name: "Supraspinatus & Labral Tear Rehabilitation",
-    category: "Sports Rehabilitation",
-    bodyPart: ["Shoulder", "Rotator Cuff", "Labrum", "Scapula"],
-    description: "Specialized 4-phase protocol for dual shoulder pathology: high-grade partial supraspinatus tear with large labral tear. This 'double instability' requires precise sequencing to restore both dynamic (rotator cuff) and static (labral) shoulder stability.",
-    videoUrl: "https://www.youtube.com/embed/zsmeXwHu6W0",
-    benefits: [
-      "Addresses both dynamic and static shoulder instability",
-      "Prevents progression to full-thickness rotator cuff tear",
-      "Restores scapular mechanics and shoulder stability",
-      "Reduces instability episodes and apprehension",
-      "Safe progression for conservative or post-surgical management"
-    ],
-    procedure: [
-      "Phase 1 (Weeks 0-6): Protection & pain modulation - Pendulum exercises, scapular clock (posterior tilt focus), isometric holds at 'balloon pressure' level, limit abduction to 45°, avoid external rotation beyond 30°",
-      "Phase 2 (Weeks 6-12): Controlled ROM & early activation - Side-lying 'empty can' (0-30° elevation), banded external rotation at 45° abduction, wall slides with scapular control, quadruped weight shifts, warm water noodle exercises. OPTIONAL PROGRESSION (weeks 10-12, for confident users with adequate strength AND therapist clearance only): Overhead stick press (3x8-10, PVC pipe or light bar) OR Smith machine press (3x8, minimal load 10-20lb) - only if pain-free throughout range, ≤2/10 pain at rest, and cleared by physical therapist",
-      "Phase 3 (Weeks 12-20): Progressive strengthening - Incline external rotation, eccentric 'full can' (2s up, 4s down), scapular plane abduction (15-45°), single-arm landmine press, resistance paddle work in pool",
-      "Phase 4 (Weeks 20-32+): Advanced strengthening & return to activity - Eccentric-focused external rotation (3s eccentric), medicine ball rotational throws, plyometric push-ups (modified), sport-specific banded movements",
-      "Critical Constraints: External rotation load reduced to 50% of standard protocol, abduction limited to 70° until Phase 3, eccentric loading delayed until Week 12, plyometrics delayed until Week 24",
-      "STOP IMMEDIATELY if: Increased pain >2hrs post-exercise, apprehension/instability sensations, decreased ROM, night pain returning, clicking/catching sensations"
-    ],
-    duration: "30-45 minutes per session",
-    frequency: "Daily mobility + 2-4x/week strength (phase-dependent)",
-    precautions: [
-      "Avoid ALL overhead activities in Phase 1",
-      "No external rotation beyond 30° with arm at side (Phases 1-2)",
-      "No sudden pulling motions or active abduction against resistance",
-      "Pain must be ≤2/10 at rest before advancing phases",
-      "Requires ≥85% strength of uninjured side before return to sport",
-      "Sleep positioning: Avoid lying on affected side",
-      "Surgical consultation recommended for this dual pathology"
-    ],
-    contraindications: [
-      "Active instability episodes or subluxation",
-      "Night pain persisting beyond 6 weeks",
-      "Progressive weakness despite conservative treatment",
-      "Failed 3-month conservative trial",
-      "Severe pain during rest (>5/10)",
-      "Uncontrolled inflammation or apprehension during testing"
-    ],
-    equipment: [
-      "Sling (Phase 1)",
-      "Resistance bands (progressive)",
-      "Light dumbbells (1-5lb)",
-      "Cable/pulley system",
-      "Pool noodles & resistance paddles",
-      "Medicine ball",
-      "Wand for ROM exercises",
-      "PVC pipe or light bar (optional Phase 2 progression)",
-      "Smith machine (optional Phase 2 progression)"
-    ]
+    evidenceLevel: 'Grade A - Excellent evidence for athletic performance and ACL injury prevention. Meta-analyses show consistent improvements in jump height, sprint speed, and change of direction when properly implemented.',
+    scientificRationale: 'Plyometrics exploit the stretch-shortening cycle: eccentric stretch stores elastic energy in tendons, followed immediately by powerful concentric contraction. This enhances neuromuscular efficiency and power production. Proper progression prevents injury while maximizing adaptation.',
+    icon: TrendingUp,
+    color: 'text-red-500'
   }
 ];
 
-const CATEGORIES = [
-  "All",
-  "Manual Therapy",
-  "Therapeutic Exercise",
-  "Neurological Rehabilitation",
-  "Electrotherapy",
-  "Respiratory Physiotherapy",
-  "Sports Rehabilitation",
-  "Postural Rehabilitation",
-  "Pain Management",
-  "Geriatric Physiotherapy",
-  "Pediatric Physiotherapy",
-  "Women's Health"
+const clinicalApplications: ClinicalApplication[] = [
+  {
+    id: 'low-back-pain',
+    condition: 'Chronic Low Back Pain',
+    category: 'Musculoskeletal',
+    description: 'Non-specific chronic low back pain affecting 60-80% of adults at some point. Evidence-based physiotherapy is first-line treatment.',
+    recommendedTechniques: [
+      'Progressive Resistance Training',
+      'Core Stabilization Training',
+      'Joint Mobilization',
+      'Soft Tissue Mobilization',
+      'Flexibility & Stretching Protocols'
+    ],
+    protocol: 'Phase 1 (Weeks 1-4): Pain reduction with joint mobilization, soft tissue work, gentle ROM. Phase 2 (Weeks 4-8): Core stabilization exercises, progressive strengthening. Phase 3 (Weeks 8-12): Advanced functional training, return to full activity.',
+    expectedOutcomes: [
+      '50-70% reduction in pain intensity',
+      'Significant improvement in function and disability',
+      'Reduced medication use',
+      'Improved quality of life',
+      'Lower recurrence rate with ongoing exercise'
+    ],
+    timeframe: '8-12 weeks for significant improvement, ongoing exercise for maintenance',
+    evidence: 'Grade A - Strongest evidence for exercise therapy (especially motor control and strengthening). Moderate evidence for manual therapy when combined with exercise. Poor evidence for passive modalities alone.',
+    icon: Shield
+  },
+  {
+    id: 'knee-osteoarthritis',
+    condition: 'Knee Osteoarthritis',
+    category: 'Musculoskeletal',
+    description: 'Degenerative joint disease affecting millions. Exercise and manual therapy are as effective as surgery for many patients.',
+    recommendedTechniques: [
+      'Progressive Resistance Training',
+      'Aquatic Exercise Therapy',
+      'Balance & Proprioception Training',
+      'Joint Mobilization',
+      'TENS Therapy'
+    ],
+    protocol: 'Combine strengthening (quadriceps, hip muscles) with aerobic exercise and weight management. Include balance training for functional improvement. Manual therapy for pain relief and mobility. Progress to higher-level activities as tolerated.',
+    expectedOutcomes: [
+      '40-50% reduction in pain',
+      '30-40% improvement in function',
+      'Delayed or avoided knee replacement',
+      'Improved walking distance and speed',
+      'Enhanced quality of life'
+    ],
+    timeframe: '6-12 weeks for initial gains, ongoing program prevents deterioration',
+    evidence: 'Grade A - Exercise therapy (especially strengthening) is as effective as NSAIDs and more effective long-term. Combining exercise with manual therapy and education provides best outcomes.',
+    icon: Heart
+  },
+  {
+    id: 'stroke-rehabilitation',
+    condition: 'Post-Stroke Recovery',
+    category: 'Neurological',
+    description: 'Comprehensive rehabilitation is critical for recovery. Earlier and more intensive therapy leads to better outcomes.',
+    recommendedTechniques: [
+      'Task-Specific Training',
+      'Balance & Proprioception Training',
+      'Progressive Resistance Training',
+      'Constraint-Induced Movement Therapy',
+      'Soft Tissue Mobilization'
+    ],
+    protocol: 'High-intensity, task-specific practice. Emphasis on functional activities and repetitive practice. Progressive strengthening to combat weakness. Balance training for fall prevention. Cardiovascular conditioning for endurance.',
+    expectedOutcomes: [
+      'Significant improvement in motor function',
+      'Enhanced independence in ADLs',
+      'Improved gait speed and quality',
+      'Reduced fall risk',
+      'Better cardiovascular fitness'
+    ],
+    timeframe: 'Greatest gains in first 3-6 months, but improvement possible years post-stroke',
+    evidence: 'Grade A - High-intensity, task-specific training most effective. Constraint-induced therapy effective for upper limb. Strength training safe and beneficial. Earlier intervention leads to better outcomes.',
+    icon: Brain
+  },
+  {
+    id: 'ankle-sprain',
+    condition: 'Ankle Sprain Recovery & Prevention',
+    category: 'Sports Injury',
+    description: 'Common injury with high recurrence rate (up to 70%). Proper rehabilitation dramatically reduces re-injury risk.',
+    recommendedTechniques: [
+      'Balance & Proprioception Training',
+      'Progressive Resistance Training',
+      'Joint Mobilization',
+      'Agility and Sport-Specific Training',
+      'Cryotherapy'
+    ],
+    protocol: 'Acute phase (0-72hr): RICE protocol, gentle ROM. Subacute (3-14 days): Progressive weight-bearing, strengthening, early balance work. Advanced (2+ weeks): Sport-specific drills, plyometrics, agility training.',
+    expectedOutcomes: [
+      'Return to sport in 3-6 weeks (grade I-II)',
+      '50-60% reduction in re-injury risk',
+      'Full strength and range of motion',
+      'Restored proprioception and balance',
+      'Confidence in cutting and jumping'
+    ],
+    timeframe: '3-6 weeks for grades I-II, 6-12 weeks for grade III',
+    evidence: 'Grade A - Balance/proprioception training reduces recurrence by 50%+. Early mobilization superior to immobilization. Sport-specific training essential for return to play.',
+    icon: Target
+  },
+  {
+    id: 'rotator-cuff',
+    condition: 'Rotator Cuff Tendinopathy',
+    category: 'Musculoskeletal',
+    description: 'Common shoulder condition. Exercise therapy is as effective as surgery for many patients, with lower risks.',
+    recommendedTechniques: [
+      'Progressive Resistance Training',
+      'Joint Mobilization',
+      'Soft Tissue Mobilization',
+      'Flexibility & Stretching Protocols',
+      'Therapeutic Ultrasound'
+    ],
+    protocol: 'Pain reduction with manual therapy and modalities. Progressive strengthening of rotator cuff and scapular stabilizers. Restore normal shoulder mechanics. Gradual return to overhead activities.',
+    expectedOutcomes: [
+      '60-80% improvement without surgery',
+      'Restored strength and function',
+      'Reduced pain with overhead activities',
+      'Improved shoulder mechanics',
+      'Prevention of future problems'
+    ],
+    timeframe: '12-16 weeks for significant improvement',
+    evidence: 'Grade A - Exercise therapy (especially eccentric strengthening) highly effective. Manual therapy beneficial when combined with exercise. Surgery no better than exercise for most non-traumatic tears.',
+    icon: Dumbbell
+  },
+  {
+    id: 'fall-prevention',
+    condition: 'Fall Prevention in Older Adults',
+    category: 'Geriatric',
+    description: 'Falls are leading cause of injury and death in seniors. Multimodal exercise reduces falls by 30-40%.',
+    recommendedTechniques: [
+      'Balance & Proprioception Training',
+      'Progressive Resistance Training',
+      'Gait Training',
+      'Dual-Task Training',
+      'Home Safety Assessment'
+    ],
+    protocol: 'Comprehensive program including balance exercises, strength training (especially lower extremity), gait training, and cognitive dual-task training. Home safety evaluation and modification. Medication review. Education on fall risk.',
+    expectedOutcomes: [
+      '30-40% reduction in fall incidence',
+      'Improved confidence and reduced fear of falling',
+      'Better balance and gait quality',
+      'Increased strength and function',
+      'Maintained independence'
+    ],
+    timeframe: '12+ weeks for optimal results, ongoing for maintenance',
+    evidence: 'Grade A - Cochrane review confirms 30-40% fall reduction with exercise. Most effective programs include balance, strength, and are individually tailored. Tai Chi also effective.',
+    icon: Shield
+  }
+];
+
+const safetyGuidelines: SafetyGuideline[] = [
+  {
+    id: 'red-flags',
+    title: 'Red Flags Requiring Immediate Medical Attention',
+    description: 'Serious conditions that may present as musculoskeletal pain but require urgent medical care, not physiotherapy.',
+    severity: 'critical',
+    conditions: [
+      'Cauda equina syndrome: saddle anesthesia, bladder/bowel dysfunction',
+      'Fracture: severe trauma, inability to bear weight, deformity',
+      'Infection: fever, night sweats, unexplained weight loss',
+      'Cancer: age >50 with new onset pain, history of cancer, unexplained weight loss',
+      'Cardiovascular: chest pain, severe shortness of breath',
+      'Neurological: progressive weakness, loss of reflexes, saddle anesthesia'
+    ],
+    recommendations: [
+      'Do NOT attempt physiotherapy - seek immediate medical evaluation',
+      'Call emergency services for chest pain, severe neurological symptoms',
+      'Same-day physician referral for suspected serious pathology',
+      'Document red flags and reasoning for referral',
+      'Never dismiss unexplained systemic symptoms',
+      'When in doubt, refer out - better safe than sorry'
+    ],
+    icon: AlertTriangle
+  },
+  {
+    id: 'exercise-safety',
+    title: 'Exercise Safety Guidelines',
+    description: 'Essential safety principles for therapeutic exercise to prevent injury and ensure effective treatment.',
+    severity: 'important',
+    conditions: [
+      'Pain that increases during or after exercise',
+      'Excessive fatigue or prolonged recovery',
+      'Joint swelling or warmth',
+      'Decreased range of motion',
+      'Dizziness or cardiovascular symptoms'
+    ],
+    recommendations: [
+      'Start low, go slow - especially with deconditioned patients',
+      'Pain should NOT increase during exercise - stay within tolerance',
+      'Soreness next day is okay, pain lasting 24+ hours indicates overload',
+      'Monitor vital signs with cardiac or respiratory conditions',
+      'Ensure proper form before increasing resistance or complexity',
+      'Allow adequate recovery - progressive overload requires rest',
+      'Modify exercises if pain or symptoms increase',
+      'Stop immediately if severe pain, dizziness, or chest discomfort occurs'
+    ],
+    icon: Shield
+  },
+  {
+    id: 'manual-therapy-safety',
+    title: 'Manual Therapy Safety',
+    description: 'Critical safety considerations for hands-on techniques to prevent adverse events.',
+    severity: 'important',
+    conditions: [
+      'Vertebrobasilar insufficiency (cervical spine manipulation)',
+      'Anticoagulant use (bleeding risk)',
+      'Osteoporosis (fracture risk)',
+      'Hypermobility (risk of over-mobilization)',
+      'Acute inflammation (may worsen)',
+      'Infection or malignancy'
+    ],
+    recommendations: [
+      'Screen for contraindications before manual therapy',
+      'Cervical manipulation requires vascular screening',
+      'Use lower grade mobilizations with osteoporosis',
+      'Avoid aggressive techniques with hypermobility',
+      'Never manipulate acute inflammation or infection',
+      'Monitor patient response continuously',
+      'Obtain informed consent explaining risks/benefits',
+      'Know when to modify or avoid techniques'
+    ],
+    icon: Heart
+  },
+  {
+    id: 'electrotherapy-safety',
+    title: 'Electrotherapy Contraindications',
+    description: 'Critical safety guidelines for TENS, ultrasound, and other electrical modalities.',
+    severity: 'critical',
+    conditions: [
+      'Pacemakers or implanted cardiac devices',
+      'Pregnancy (over abdomen or pelvis)',
+      'Malignancy in treatment area',
+      'Deep vein thrombosis',
+      'Anterior neck (carotid sinus)',
+      'Impaired sensation or cognition'
+    ],
+    recommendations: [
+      'NEVER use electrical modalities over pacemakers',
+      'Avoid abdominal/pelvic electrotherapy during pregnancy',
+      'Do not treat over known or suspected tumors',
+      'Never use over DVT - risk of embolism',
+      'Avoid anterior neck due to risk of vasovagal response',
+      'Monitor skin closely with impaired sensation',
+      'Test skin temperature perception before heat/cold therapy',
+      'Document contraindication screening'
+    ],
+    icon: Zap
+  },
+  {
+    id: 'patient-education',
+    title: 'Patient Education & Informed Consent',
+    description: 'Essential communication and education principles for safe, effective treatment.',
+    severity: 'important',
+    conditions: [
+      'Understanding treatment plan and goals',
+      'Awareness of expected timeframes',
+      'Knowledge of warning signs',
+      'Realistic expectations',
+      'Home exercise compliance'
+    ],
+    recommendations: [
+      'Explain diagnosis and treatment plan in plain language',
+      'Set realistic expectations about timeframe and outcomes',
+      'Educate on warning signs requiring medical attention',
+      'Obtain informed consent for manual therapy and modalities',
+      'Provide written home exercise program with clear instructions',
+      'Address fear-avoidance beliefs and misconceptions',
+      'Encourage questions and active participation',
+      'Document patient education and understanding'
+    ],
+    icon: BookOpen
+  },
+  {
+    id: 'special-populations',
+    title: 'Special Population Considerations',
+    description: 'Important modifications for children, older adults, pregnancy, and complex medical conditions.',
+    severity: 'important',
+    conditions: [
+      'Children and adolescents',
+      'Older adults (65+)',
+      'Pregnancy',
+      'Diabetes',
+      'Cardiac disease',
+      'Multiple comorbidities'
+    ],
+    recommendations: [
+      'Children: avoid excessive load on growth plates, focus on movement quality',
+      'Older adults: emphasize fall prevention, functional training, medication awareness',
+      'Pregnancy: modify abdominal exercises, avoid supine after 20 weeks, monitor vitals',
+      'Diabetes: check feet for neuropathy, monitor blood sugar with exercise',
+      'Cardiac: obtain clearance, monitor HR/BP, watch for angina symptoms',
+      'Complex patients: coordinate with medical team, conservative progression',
+      'Always consider multiple medications and their interactions',
+      'Adapt communication and education to cognitive ability'
+    ],
+    icon: Users
+  }
 ];
 
 export default function Physiotherapy() {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedTechnique, setSelectedTechnique] = useState<PhysioTechnique | null>(null);
-  const [speakingId, setSpeakingId] = useState<string | null>(null);
-  const [speechSupported, setSpeechSupported] = useState(false);
+  const [selectedApplication, setSelectedApplication] = useState<ClinicalApplication | null>(null);
+  const [selectedSafety, setSelectedSafety] = useState<SafetyGuideline | null>(null);
 
-  useEffect(() => {
-    if ('speechSynthesis' in window) {
-      setSpeechSupported(true);
-    }
-  }, []);
-
-  const filteredTechniques = PHYSIOTHERAPY_LIBRARY.filter((technique) => {
-    const matchesSearch = technique.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         technique.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         technique.bodyPart.some(part => part.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesCategory = selectedCategory === "All" || technique.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
-
-  const speakText = (text: string, id: string) => {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      setSpeakingId(id);
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.9;
-      utterance.pitch = 1;
-      utterance.onend = () => setSpeakingId(null);
-      utterance.onerror = () => setSpeakingId(null);
-      window.speechSynthesis.speak(utterance);
+  const getEffectivenessColor = (effectiveness: string) => {
+    switch (effectiveness) {
+      case 'high':
+        return 'bg-green-500';
+      case 'moderate':
+        return 'bg-yellow-500';
+      case 'emerging':
+        return 'bg-blue-500';
+      default:
+        return 'bg-gray-500';
     }
   };
 
-  const stopSpeaking = () => {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      setSpeakingId(null);
+  const getSeverityColor = (severity: string) => {
+    switch (severity) {
+      case 'critical':
+        return 'bg-red-500';
+      case 'important':
+        return 'bg-orange-500';
+      case 'caution':
+        return 'bg-yellow-500';
+      default:
+        return 'bg-gray-500';
     }
   };
 
-  const speakTechniqueDetails = (technique: PhysioTechnique) => {
-    const fullText = `
-      ${technique.name}. 
-      Category: ${technique.category}.
-      ${technique.description}.
-      Benefits: ${technique.benefits.join('. ')}.
-      Procedure: ${technique.procedure.join('. ')}.
-      Duration: ${technique.duration}.
-      Frequency: ${technique.frequency}.
-      Precautions: ${technique.precautions.join('. ')}.
-    `;
-    speakText(fullText, technique.id);
+  const TechniqueCard = ({ technique }: { technique: PhysioTechnique }) => {
+    const Icon = technique.icon;
+    return (
+      <Card 
+        className="p-4 cursor-pointer hover-elevate active-elevate-2 transition-all"
+        onClick={() => setSelectedTechnique(technique)}
+        data-testid={`card-technique-${technique.id}`}
+        role="button"
+        tabIndex={0}
+      >
+        <div className="flex items-start gap-3">
+          <Icon className={`h-6 w-6 ${technique.color} flex-shrink-0`} />
+          <div className="flex-1">
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <h3 className="font-semibold text-lg">{technique.name}</h3>
+              <Badge className={getEffectivenessColor(technique.effectiveness)}>
+                {technique.effectiveness}
+              </Badge>
+            </div>
+            <p className="text-sm text-muted-foreground mb-3">{technique.description}</p>
+            
+            <div className="grid grid-cols-2 gap-2 text-xs mb-3">
+              <div>
+                <span className="text-muted-foreground">Duration:</span>
+                <div className="font-medium">{technique.duration}</div>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Frequency:</span>
+                <div className="font-medium">{technique.frequency}</div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1">
+              <Badge variant="outline" className="text-xs">
+                {technique.category}
+              </Badge>
+              {technique.videoUrl && (
+                <Badge variant="outline" className="text-xs">
+                  Video Available
+                </Badge>
+              )}
+            </div>
+          </div>
+        </div>
+      </Card>
+    );
+  };
+
+  const ApplicationCard = ({ application }: { application: ClinicalApplication }) => {
+    const Icon = application.icon;
+    return (
+      <Card 
+        className="p-4 cursor-pointer hover-elevate active-elevate-2 transition-all"
+        onClick={() => setSelectedApplication(application)}
+        data-testid={`card-application-${application.id}`}
+        role="button"
+        tabIndex={0}
+      >
+        <div className="flex items-start gap-3">
+          <Icon className="h-6 w-6 text-primary flex-shrink-0" />
+          <div className="flex-1">
+            <div className="mb-2">
+              <Badge variant="secondary" className="text-xs mb-2">
+                {application.category}
+              </Badge>
+              <h3 className="font-semibold text-lg">{application.condition}</h3>
+            </div>
+            <p className="text-sm text-muted-foreground mb-3">{application.description}</p>
+            
+            <div className="text-xs text-muted-foreground">
+              <strong>Recommended techniques:</strong> {application.recommendedTechniques.slice(0, 2).join(', ')}
+              {application.recommendedTechniques.length > 2 && ` +${application.recommendedTechniques.length - 2} more`}
+            </div>
+          </div>
+        </div>
+      </Card>
+    );
+  };
+
+  const SafetyCard = ({ safety }: { safety: SafetyGuideline }) => {
+    const Icon = safety.icon;
+    return (
+      <Card 
+        className="p-4 cursor-pointer hover-elevate active-elevate-2 transition-all"
+        onClick={() => setSelectedSafety(safety)}
+        data-testid={`card-safety-${safety.id}`}
+        role="button"
+        tabIndex={0}
+      >
+        <div className="flex items-start gap-3">
+          <Icon className="h-6 w-6 text-destructive flex-shrink-0" />
+          <div className="flex-1">
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <h3 className="font-semibold text-lg">{safety.title}</h3>
+              <Badge className={getSeverityColor(safety.severity)}>
+                {safety.severity}
+              </Badge>
+            </div>
+            <p className="text-sm text-muted-foreground mb-3">{safety.description}</p>
+            
+            <div className="text-xs text-muted-foreground">
+              <strong>Key considerations:</strong> {safety.conditions.slice(0, 2).join(', ')}
+              {safety.conditions.length > 2 && ` +${safety.conditions.length - 2} more`}
+            </div>
+          </div>
+        </div>
+      </Card>
+    );
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-6">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex items-center justify-between flex-wrap gap-4">
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-serif font-bold">Physiotherapy Library</h1>
+        <p className="text-muted-foreground mt-1">Evidence-based physical therapy techniques for optimal movement, function, and recovery</p>
+      </div>
+
+      <Alert>
+        <Info className="h-4 w-4" />
+        <AlertDescription>
+          Physiotherapy combines manual therapy, exercise, and education to restore function and prevent disability. These evidence-based techniques are proven to be as effective as many medical interventions.
+        </AlertDescription>
+      </Alert>
+
+      <Tabs defaultValue="techniques" className="w-full">
+        <TabsList className="grid w-full grid-cols-4" data-testid="tabs-physiotherapy">
+          <TabsTrigger value="techniques" data-testid="tab-techniques">Techniques</TabsTrigger>
+          <TabsTrigger value="applications" data-testid="tab-applications">Clinical Applications</TabsTrigger>
+          <TabsTrigger value="evidence" data-testid="tab-evidence">Evidence & Research</TabsTrigger>
+          <TabsTrigger value="safety" data-testid="tab-safety">Safety</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="techniques" className="space-y-4 mt-4">
           <div>
-            <h1 className="text-4xl font-bold" data-testid="heading-physiotherapy">Physiotherapy Library</h1>
-            <p className="text-muted-foreground mt-1">
-              Comprehensive techniques, exercises, and evidence-based protocols
+            <h2 className="text-xl font-semibold mb-2">Treatment Techniques</h2>
+            <p className="text-sm text-muted-foreground">
+              Click any technique to view detailed protocols, scientific rationale, and evidence levels
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="gap-2">
-              <Activity className="h-3 w-3" />
-              {PHYSIOTHERAPY_LIBRARY.length} Techniques
-            </Badge>
-            {speechSupported && (
-              <Badge variant="outline" className="gap-2">
-                <Volume2 className="h-3 w-3" />
-                TTS Enabled
-              </Badge>
-            )}
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {physioTechniques.map((technique) => (
+              <TechniqueCard key={technique.id} technique={technique} />
+            ))}
           </div>
-        </div>
+        </TabsContent>
 
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search techniques, body parts, conditions..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-              data-testid="input-search-physiotherapy"
-            />
+        <TabsContent value="applications" className="space-y-4 mt-4">
+          <div>
+            <h2 className="text-xl font-semibold mb-2">Clinical Applications by Condition</h2>
+            <p className="text-sm text-muted-foreground">
+              Evidence-based treatment protocols for common conditions
+            </p>
           </div>
-        </div>
 
-        <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="w-full">
-          <ScrollArea className="w-full">
-            <TabsList className="inline-flex w-max">
-              {CATEGORIES.map((category) => (
-                <TabsTrigger
-                  key={category}
-                  value={category}
-                  data-testid={`tab-${category.toLowerCase().replace(/\s+/g, '-')}`}
-                >
-                  {category}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </ScrollArea>
+          <div className="grid gap-4 md:grid-cols-2">
+            {clinicalApplications.map((application) => (
+              <ApplicationCard key={application.id} application={application} />
+            ))}
+          </div>
+        </TabsContent>
 
-          <TabsContent value={selectedCategory} className="mt-6">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {filteredTechniques.map((technique) => (
-                <Card
-                  key={technique.id}
-                  className="hover-elevate cursor-pointer"
-                  onClick={() => setSelectedTechnique(technique)}
-                  data-testid={`card-technique-${technique.id}`}
-                >
-                  <CardHeader>
-                    <div className="flex items-start justify-between gap-2">
-                      <CardTitle className="text-lg">{technique.name}</CardTitle>
-                      {speechSupported && speakingId !== technique.id && (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            speakTechniqueDetails(technique);
-                          }}
-                          data-testid={`button-speak-${technique.id}`}
-                        >
-                          <Volume2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                      {speakingId === technique.id && (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            stopSpeaking();
-                          }}
-                          data-testid="button-stop-speaking"
-                        >
-                          <VolumeX className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                    <CardDescription>{technique.category}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground line-clamp-3 mb-3">
-                      {technique.description}
-                    </p>
-                    <div className="flex flex-wrap gap-1">
-                      {technique.bodyPart.slice(0, 3).map((part) => (
-                        <Badge key={part} variant="secondary" className="text-xs">
-                          {part}
-                        </Badge>
-                      ))}
-                      {technique.bodyPart.length > 3 && (
-                        <Badge variant="secondary" className="text-xs">
-                          +{technique.bodyPart.length - 3}
-                        </Badge>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+        <TabsContent value="evidence" className="space-y-4 mt-4">
+          <div>
+            <h2 className="text-xl font-semibold mb-4">Evidence Levels Explained</h2>
+          </div>
+
+          <Card className="p-6">
+            <h3 className="font-semibold text-lg mb-4">Understanding Research Quality</h3>
+            <div className="space-y-4">
+              <div className="flex items-start gap-3">
+                <Badge className="bg-green-500 shrink-0">Grade A</Badge>
+                <div>
+                  <p className="font-medium">High Quality Evidence</p>
+                  <p className="text-sm text-muted-foreground">
+                    Multiple high-quality randomized controlled trials (RCTs) or systematic reviews/meta-analyses showing consistent results. Strong recommendation for use.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Badge className="bg-yellow-500 shrink-0">Grade B</Badge>
+                <div>
+                  <p className="font-medium">Moderate Quality Evidence</p>
+                  <p className="text-sm text-muted-foreground">
+                    Some RCTs with limitations, or consistent evidence from well-designed observational studies. Generally recommended but may have limitations.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Badge className="bg-blue-500 shrink-0">Grade C</Badge>
+                <div>
+                  <p className="font-medium">Emerging Evidence</p>
+                  <p className="text-sm text-muted-foreground">
+                    Limited research, case studies, or conflicting evidence. May be beneficial but requires more research. Use with caution and clinical judgment.
+                  </p>
+                </div>
+              </div>
             </div>
+          </Card>
 
-            {filteredTechniques.length === 0 && (
-              <div className="text-center py-12">
-                <Activity className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-                <h3 className="text-lg font-semibold mb-1">No techniques found</h3>
+          <Card className="p-6">
+            <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-primary" />
+              Key Research Insights
+            </h3>
+            <div className="space-y-4 text-sm">
+              <div>
+                <p className="font-medium text-base mb-2">Exercise is Medicine</p>
                 <p className="text-muted-foreground">
-                  Try adjusting your search or category filter
+                  Exercise therapy has the strongest evidence in all of physiotherapy. Progressive resistance training, in particular, is effective for virtually every musculoskeletal and many chronic disease conditions. It's as effective as surgery for many conditions (e.g., knee OA, rotator cuff tears) with much lower risks.
                 </p>
               </div>
-            )}
-          </TabsContent>
-        </Tabs>
 
-        <Dialog open={!!selectedTechnique} onOpenChange={() => setSelectedTechnique(null)}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto" data-testid="dialog-technique-details">
+              <div>
+                <p className="font-medium text-base mb-2">Active {'>'}  Passive</p>
+                <p className="text-muted-foreground">
+                  Active treatments (exercise, movement) consistently outperform passive modalities (ultrasound, electrical stimulation) in long-term outcomes. Manual therapy is most effective when combined with exercise and patient education, not as a standalone treatment.
+                </p>
+              </div>
+
+              <div>
+                <p className="font-medium text-base mb-2">Early Intervention Matters</p>
+                <p className="text-muted-foreground">
+                  For many conditions (stroke, surgery, acute injuries), earlier and more intensive physiotherapy leads to better outcomes. However, it's rarely "too late" - even chronic conditions benefit from proper rehabilitation.
+                </p>
+              </div>
+
+              <div>
+                <p className="font-medium text-base mb-2">Specificity Principle</p>
+                <p className="text-muted-foreground">
+                  Training adaptations are specific to the stimulus. Want to improve balance? Train balance. Want to get stronger? Progressive resistance. Want to run faster? Practice running. Generic exercise helps, but specific training is most effective.
+                </p>
+              </div>
+
+              <div>
+                <p className="font-medium text-base mb-2">Dosage Matters</p>
+                <p className="text-muted-foreground">
+                  Too little exercise won't create adaptation. Too much causes injury. The "sweet spot" varies by individual and condition, but generally: strength 2-3x/week, balance 3-5x/week, flexibility 5-7x/week for optimal results.
+                </p>
+              </div>
+
+              <div>
+                <p className="font-medium text-base mb-2">Pain Science Revolution</p>
+                <p className="text-muted-foreground">
+                  Modern understanding: pain ≠ tissue damage. Chronic pain involves nervous system sensitization. Treatment should address movement, strength, education, and gradual exposure to feared activities - not just passive modalities.
+                </p>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-6">
+            <h3 className="font-semibold text-lg mb-4">Comparing Common Treatments</h3>
+            <div className="space-y-3">
+              <div className="grid grid-cols-3 gap-4 text-xs font-medium border-b pb-2">
+                <div>Treatment</div>
+                <div>Evidence Grade</div>
+                <div>Best Used For</div>
+              </div>
+              
+              <div className="grid grid-cols-3 gap-4 text-sm items-center">
+                <div>Exercise Therapy</div>
+                <Badge className="bg-green-500 w-fit">Grade A</Badge>
+                <div className="text-xs text-muted-foreground">Almost everything - first-line treatment</div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4 text-sm items-center">
+                <div>Joint Mobilization</div>
+                <Badge className="bg-green-500 w-fit">Grade A</Badge>
+                <div className="text-xs text-muted-foreground">Joint pain, stiffness (with exercise)</div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4 text-sm items-center">
+                <div>Balance Training</div>
+                <Badge className="bg-green-500 w-fit">Grade A</Badge>
+                <div className="text-xs text-muted-foreground">Fall prevention, ankle instability</div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4 text-sm items-center">
+                <div>Soft Tissue Work</div>
+                <Badge className="bg-yellow-500 w-fit">Grade B</Badge>
+                <div className="text-xs text-muted-foreground">Muscle tension, prep for exercise</div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4 text-sm items-center">
+                <div>TENS</div>
+                <Badge className="bg-yellow-500 w-fit">Grade B</Badge>
+                <div className="text-xs text-muted-foreground">Acute/chronic pain relief</div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4 text-sm items-center">
+                <div>Ultrasound</div>
+                <Badge className="bg-yellow-500 w-fit">Grade B</Badge>
+                <div className="text-xs text-muted-foreground">Calcific tendinitis, plantar fasciitis</div>
+              </div>
+            </div>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="safety" className="space-y-4 mt-4">
+          <div>
+            <h2 className="text-xl font-semibold mb-2">Safety Guidelines & Contraindications</h2>
+            <p className="text-sm text-muted-foreground">
+              Essential safety information for safe and effective physiotherapy practice
+            </p>
+          </div>
+
+          <Alert variant="destructive">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              <strong>Always Screen for Red Flags:</strong> Some serious conditions present as musculoskeletal pain. Know when to refer for medical evaluation rather than treating.
+            </AlertDescription>
+          </Alert>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {safetyGuidelines.map((safety) => (
+              <SafetyCard key={safety.id} safety={safety} />
+            ))}
+          </div>
+
+          <Card className="p-6 border-orange-500/50">
+            <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 text-orange-500" />
+              When to Stop Treatment Immediately
+            </h3>
+            <ul className="space-y-2 text-sm">
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <span>New or worsening neurological symptoms (weakness, numbness, loss of reflexes)</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <span>Chest pain, severe shortness of breath, or cardiac symptoms</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <span>Severe increase in pain that doesn't subside</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <span>Loss of bowel or bladder function (possible cauda equina)</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <span>Severe dizziness, nausea, or loss of coordination</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <span>Signs of infection (fever, redness, warmth, severe swelling)</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <span>Any symptom that seems concerning or unusual</span>
+              </li>
+            </ul>
+            <p className="text-xs text-muted-foreground mt-4">
+              Seek immediate medical attention if experiencing any of these symptoms. When in doubt, refer to appropriate medical professional.
+            </p>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Technique Detail Dialog */}
+      <Dialog open={!!selectedTechnique} onOpenChange={() => setSelectedTechnique(null)}>
+        <DialogContent className="max-w-3xl max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {selectedTechnique && <selectedTechnique.icon className={`h-6 w-6 ${selectedTechnique.color}`} />}
+              {selectedTechnique?.name}
+            </DialogTitle>
+            <DialogDescription>
+              {selectedTechnique?.description}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <ScrollArea className="max-h-[calc(90vh-120px)] pr-4">
             {selectedTechnique && (
-              <>
-                <DialogHeader>
-                  <DialogTitle className="text-2xl mb-2">{selectedTechnique.name}</DialogTitle>
-                  <div className="flex flex-wrap gap-2 mb-2">
-                    <Badge variant="default">{selectedTechnique.category}</Badge>
-                    {selectedTechnique.bodyPart.map((part) => (
-                      <Badge key={part} variant="outline">
-                        {part}
-                      </Badge>
+              <div className="space-y-6">
+                {selectedTechnique.videoUrl && (
+                  <div className="aspect-video rounded-md overflow-hidden">
+                    <iframe
+                      width="100%"
+                      height="100%"
+                      src={selectedTechnique.videoUrl}
+                      title={selectedTechnique.name}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm font-medium mb-1">Duration</p>
+                    <p className="text-sm text-muted-foreground">{selectedTechnique.duration}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium mb-1">Frequency</p>
+                    <p className="text-sm text-muted-foreground">{selectedTechnique.frequency}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium mb-1">Category</p>
+                    <Badge variant="secondary">{selectedTechnique.category}</Badge>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium mb-1">Effectiveness</p>
+                    <Badge className={getEffectivenessColor(selectedTechnique.effectiveness)}>
+                      {selectedTechnique.effectiveness}
+                    </Badge>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">Scientific Rationale</h4>
+                    <SpeakButton text={selectedTechnique.scientificRationale} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">{selectedTechnique.scientificRationale}</p>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">Evidence Level</h4>
+                    <SpeakButton text={selectedTechnique.evidenceLevel} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">{selectedTechnique.evidenceLevel}</p>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">Benefits</h4>
+                    <SpeakButton text={`Benefits include: ${selectedTechnique.benefits.join('. ')}`} />
+                  </div>
+                  <ul className="space-y-2">
+                    {selectedTechnique.benefits.map((benefit, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                        <span>{benefit}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">Procedure</h4>
+                    <SpeakButton text={`Step-by-step procedure: ${selectedTechnique.procedure.join('. Then, ')}`} />
+                  </div>
+                  <ol className="space-y-2">
+                    {selectedTechnique.procedure.map((step, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <span className="font-medium text-primary">{i + 1}.</span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+
+                <div>
+                  <h4 className="font-semibold mb-2">Physiological Effects</h4>
+                  <ul className="space-y-2">
+                    {selectedTechnique.physiologicalEffects.map((effect, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <Zap className="h-4 w-4 text-yellow-500 flex-shrink-0 mt-0.5" />
+                        <span>{effect}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <h4 className="font-semibold mb-2">Body Parts Treated</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedTechnique.bodyPart.map((part, i) => (
+                      <Badge key={i} variant="secondary">{part}</Badge>
                     ))}
                   </div>
-                  <p className="text-base text-muted-foreground mt-3">
-                    {selectedTechnique.description}
-                  </p>
-                </DialogHeader>
-
-                <div className="space-y-6 mt-4">
-                  {selectedTechnique.videoUrl && (
-                    <div>
-                      <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
-                        <Zap className="h-5 w-5 text-primary" />
-                        Video Demonstration
-                      </h3>
-                      <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-muted">
-                        <iframe
-                          src={selectedTechnique.videoUrl}
-                          title={`${selectedTechnique.name} demonstration`}
-                          className="absolute inset-0 w-full h-full"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                          data-testid="video-demonstration"
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  <div>
-                    <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
-                      <Heart className="h-5 w-5 text-primary" />
-                      Benefits
-                    </h3>
-                    <ul className="space-y-1 ml-7">
-                      {selectedTechnique.benefits.map((benefit, idx) => (
-                        <li key={idx} className="text-sm list-disc">
-                          {benefit}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div>
-                    <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
-                      <Users className="h-5 w-5 text-primary" />
-                      Procedure
-                    </h3>
-                    <ol className="space-y-2 ml-7">
-                      {selectedTechnique.procedure.map((step, idx) => (
-                        <li key={idx} className="text-sm list-decimal">
-                          {step}
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div>
-                      <h3 className="font-semibold mb-2 flex items-center gap-2">
-                        <Timer className="h-4 w-4 text-primary" />
-                        Duration & Frequency
-                      </h3>
-                      <p className="text-sm text-muted-foreground">
-                        <strong>Duration:</strong> {selectedTechnique.duration}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        <strong>Frequency:</strong> {selectedTechnique.frequency}
-                      </p>
-                    </div>
-
-                    <div>
-                      <h3 className="font-semibold mb-2 flex items-center gap-2">
-                        <Zap className="h-4 w-4 text-primary" />
-                        Equipment Needed
-                      </h3>
-                      <div className="flex flex-wrap gap-1">
-                        {selectedTechnique.equipment.map((item, idx) => (
-                          <Badge key={idx} variant="secondary" className="text-xs">
-                            {item}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4">
-                    <h3 className="font-semibold mb-2 text-yellow-700 dark:text-yellow-400">
-                      ⚠️ Precautions
-                    </h3>
-                    <ul className="space-y-1 ml-5">
-                      {selectedTechnique.precautions.map((precaution, idx) => (
-                        <li key={idx} className="text-sm list-disc text-yellow-700 dark:text-yellow-400">
-                          {precaution}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4">
-                    <h3 className="font-semibold mb-2 text-red-700 dark:text-red-400">
-                      🚫 Contraindications
-                    </h3>
-                    <ul className="space-y-1 ml-5">
-                      {selectedTechnique.contraindications.map((contraindication, idx) => (
-                        <li key={idx} className="text-sm list-disc text-red-700 dark:text-red-400">
-                          {contraindication}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {speechSupported && (
-                    <div className="flex gap-2">
-                      <Button
-                        onClick={() => speakTechniqueDetails(selectedTechnique)}
-                        disabled={speakingId === selectedTechnique.id}
-                        data-testid="button-read-aloud"
-                      >
-                        <Volume2 className="h-4 w-4 mr-2" />
-                        Read Aloud
-                      </Button>
-                      {speakingId === selectedTechnique.id && (
-                        <Button
-                          variant="outline"
-                          onClick={stopSpeaking}
-                          data-testid="button-stop-reading"
-                        >
-                          <VolumeX className="h-4 w-4 mr-2" />
-                          Stop
-                        </Button>
-                      )}
-                    </div>
-                  )}
                 </div>
-              </>
+
+                <div>
+                  <h4 className="font-semibold mb-2 flex items-center gap-2">
+                    <Info className="h-4 w-4 text-blue-500" />
+                    Precautions
+                  </h4>
+                  <ul className="space-y-2">
+                    {selectedTechnique.precautions.map((precaution, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <AlertCircle className="h-4 w-4 text-orange-500 flex-shrink-0 mt-0.5" />
+                        <span>{precaution}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <h4 className="font-semibold mb-2 flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 text-red-500" />
+                    Contraindications (Do Not Use)
+                  </h4>
+                  <ul className="space-y-2">
+                    {selectedTechnique.contraindications.map((contra, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <XCircle className="h-4 w-4 text-red-500 flex-shrink-0 mt-0.5" />
+                        <span>{contra}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             )}
-          </DialogContent>
-        </Dialog>
-      </div>
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
+
+      {/* Clinical Application Detail Dialog */}
+      <Dialog open={!!selectedApplication} onOpenChange={() => setSelectedApplication(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {selectedApplication && <selectedApplication.icon className="h-6 w-6 text-primary" />}
+              {selectedApplication?.condition}
+            </DialogTitle>
+            <DialogDescription>
+              {selectedApplication?.description}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <ScrollArea className="max-h-[calc(90vh-120px)] pr-4">
+            {selectedApplication && (
+              <div className="space-y-6">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">Treatment Protocol</h4>
+                    <SpeakButton text={selectedApplication.protocol} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">{selectedApplication.protocol}</p>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">Scientific Evidence</h4>
+                    <SpeakButton text={selectedApplication.evidence} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">{selectedApplication.evidence}</p>
+                </div>
+
+                <div>
+                  <h4 className="font-semibold mb-2">Expected Outcomes</h4>
+                  <ul className="space-y-2">
+                    {selectedApplication.expectedOutcomes.map((outcome, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                        <span>{outcome}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <h4 className="font-semibold mb-2">Timeframe</h4>
+                  <p className="text-sm text-muted-foreground">{selectedApplication.timeframe}</p>
+                </div>
+
+                <div>
+                  <h4 className="font-semibold mb-3">Recommended Techniques</h4>
+                  <div className="space-y-2">
+                    {selectedApplication.recommendedTechniques.map((techniqueName, i) => {
+                      const technique = physioTechniques.find(t => t.name === techniqueName);
+                      return technique ? (
+                        <div 
+                          key={i}
+                          className="flex items-center justify-between p-3 border rounded-md hover-elevate cursor-pointer"
+                          onClick={() => {
+                            setSelectedApplication(null);
+                            setSelectedTechnique(technique);
+                          }}
+                        >
+                          <div className="flex items-center gap-2">
+                            <technique.icon className={`h-5 w-5 ${technique.color}`} />
+                            <span className="font-medium text-sm">{technique.name}</span>
+                          </div>
+                          <Badge className={getEffectivenessColor(technique.effectiveness)} variant="outline">
+                            {technique.effectiveness}
+                          </Badge>
+                        </div>
+                      ) : null;
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
+
+      {/* Safety Detail Dialog */}
+      <Dialog open={!!selectedSafety} onOpenChange={() => setSelectedSafety(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {selectedSafety && <selectedSafety.icon className="h-6 w-6 text-destructive" />}
+              {selectedSafety?.title}
+            </DialogTitle>
+            <DialogDescription>
+              {selectedSafety?.description}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <ScrollArea className="max-h-[calc(90vh-120px)] pr-4">
+            {selectedSafety && (
+              <div className="space-y-6">
+                <Alert variant={selectedSafety.severity === 'critical' ? 'destructive' : 'default'}>
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription>
+                    <strong>Severity Level:</strong> {selectedSafety.severity.toUpperCase()}
+                  </AlertDescription>
+                </Alert>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">Key Conditions & Considerations</h4>
+                    <SpeakButton text={`Conditions include: ${selectedSafety.conditions.join('. ')}`} />
+                  </div>
+                  <ul className="space-y-2">
+                    {selectedSafety.conditions.map((condition, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <AlertCircle className="h-4 w-4 text-orange-500 flex-shrink-0 mt-0.5" />
+                        <span>{condition}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold">Safety Recommendations</h4>
+                    <SpeakButton text={`Recommendations: ${selectedSafety.recommendations.join('. ')}`} />
+                  </div>
+                  <ul className="space-y-2">
+                    {selectedSafety.recommendations.map((rec, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                        <span>{rec}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
