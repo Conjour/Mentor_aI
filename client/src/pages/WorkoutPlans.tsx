@@ -457,6 +457,27 @@ export default function WorkoutPlans() {
     },
   });
 
+  const loadPostpartumRecoveryMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", `/api/users/${user?.id}/workout-plans/postpartum-recovery`);
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/workout-plans`] });
+      setCurrentPlanIndex(0);
+      toast({
+        title: "Success",
+        description: `Loaded ${data.count} workouts from Postpartum Recovery Program!`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load Postpartum Recovery Program",
+        variant: "destructive",
+      });
+    },
+  });
+
   const currentPlan = plans && plans.length > 0 ? plans[currentPlanIndex] : null;
   const exercises = currentPlan?.exercises as Exercise[] | undefined;
 
@@ -953,6 +974,15 @@ export default function WorkoutPlans() {
           >
             <Activity className="h-4 w-4 mr-2" />
             {loadShoulderRehabMutation.isPending ? "Loading..." : "Load Shoulder Rehabilitation"}
+          </Button>
+          <Button 
+            variant="outline"
+            onClick={() => loadPostpartumRecoveryMutation.mutate()}
+            disabled={loadPostpartumRecoveryMutation.isPending}
+            data-testid="button-load-postpartum-recovery"
+          >
+            <Activity className="h-4 w-4 mr-2" />
+            {loadPostpartumRecoveryMutation.isPending ? "Loading..." : "Load Postpartum Recovery"}
           </Button>
           <Button 
             onClick={() => generatePlanMutation.mutate()}
