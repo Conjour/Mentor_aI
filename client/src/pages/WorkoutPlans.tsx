@@ -15,6 +15,7 @@ import { PerformanceLogDialog } from "@/components/PerformanceLogDialog";
 import { PerformanceHistoryDialog } from "@/components/PerformanceHistoryDialog";
 import { WorkoutSession } from "@/components/WorkoutSession";
 import { CalendarDropZone } from "@/components/CalendarDropZone";
+import { PostpartumNutritionGuide } from "@/components/PostpartumNutritionGuide";
 import {
   Dialog,
   DialogContent,
@@ -1612,7 +1613,7 @@ export default function WorkoutPlans() {
                     <p className="font-semibold capitalize" data-testid="text-focus">{currentPlan.focus}</p>
                   </div>
                 </div>
-                <div className="flex gap-2 mt-4">
+                <div className="flex gap-2 mt-4 flex-wrap">
                   <Button
                     variant="default"
                     size="sm"
@@ -1632,6 +1633,9 @@ export default function WorkoutPlans() {
                     <Activity className="h-4 w-4 mr-2" />
                     Shuffle Plan
                   </Button>
+                  {currentProgramName?.toLowerCase().includes('postpartum') && (
+                    <PostpartumNutritionGuide />
+                  )}
                   <Dialog open={scheduleDialogOpen} onOpenChange={setScheduleDialogOpen}>
                     <DialogTrigger asChild>
                       <Button
