@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { RewardBadge } from "@/components/RewardBadge";
 import { ProgressChart } from "@/components/ProgressChart";
 import { PrivateData } from "@/components/PrivateData";
-import { Flame, Trophy, Target, Star, LogOut, Edit, X, Download, Trash2, AlertTriangle, Fingerprint } from "lucide-react";
+import { Flame, Trophy, Target, Star, LogOut, Edit, X, Download, Trash2, AlertTriangle, Fingerprint, Settings } from "lucide-react";
 import BMIScanner from "@/components/BMIScanner";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertHealthMetricsSchema, type HealthMetrics, type UserStats, type Achievement } from "@shared/schema";
+import { insertHealthMetricsSchema, insertUserPreferencesSchema, type HealthMetrics, type UserStats, type Achievement, type UserPreferences } from "@shared/schema";
 import { z } from "zod";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -54,6 +54,11 @@ export default function Profile() {
 
   const { data: achievements = [] } = useQuery<Achievement[]>({
     queryKey: ['/api/users', user?.id, 'achievements'],
+    enabled: !!user?.id,
+  });
+
+  const { data: userPreferences } = useQuery<UserPreferences | null>({
+    queryKey: ['/api/users', user?.id, 'preferences'],
     enabled: !!user?.id,
   });
 
@@ -250,6 +255,26 @@ export default function Profile() {
       toast({
         title: "Error",
         description: error.message || "Failed to remove credential",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updatePreferencesMutation = useMutation({
+    mutationFn: async (data: Partial<UserPreferences>) => {
+      return apiRequest('PATCH', `/api/users/${user?.id}/preferences`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'preferences'] });
+      toast({
+        title: "Success",
+        description: "Unit preferences updated successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update unit preferences",
         variant: "destructive",
       });
     },
@@ -683,6 +708,83 @@ export default function Profile() {
         ) : (
           <p className="text-muted-foreground">No health metrics set. Click 'Set Up Metrics' to get started.</p>
         )}
+      </Card>
+
+      <Card className="p-6">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="font-semibold flex items-center gap-2">
+              <Settings className="h-5 w-5" />
+              Unit Preferences
+            </h3>
+            <p className="text-sm text-muted-foreground mt-1">
+              Choose your preferred units for weight, height, distance, and temperature
+            </p>
+          </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="text-sm font-medium mb-2 block">Weight Unit</label>
+            <Select
+              value={userPreferences?.weightUnit || 'lbs'}
+              onValueChange={(value) => updatePreferencesMutation.mutate({ weightUnit: value as 'lbs' | 'kg' })}
+            >
+              <SelectTrigger data-testid="select-weight-unit">
+                <SelectValue placeholder="Select weight unit" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="lbs">Pounds (lbs)</SelectItem>
+                <SelectItem value="kg">Kilograms (kg)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label className="text-sm font-medium mb-2 block">Height Unit</label>
+            <Select
+              value={userPreferences?.heightUnit || 'inches'}
+              onValueChange={(value) => updatePreferencesMutation.mutate({ heightUnit: value as 'inches' | 'cm' | 'feet' })}
+            >
+              <SelectTrigger data-testid="select-height-unit">
+                <SelectValue placeholder="Select height unit" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="inches">Inches</SelectItem>
+                <SelectItem value="feet">Feet</SelectItem>
+                <SelectItem value="cm">Centimeters (cm)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label className="text-sm font-medium mb-2 block">Distance Unit</label>
+            <Select
+              value={userPreferences?.distanceUnit || 'miles'}
+              onValueChange={(value) => updatePreferencesMutation.mutate({ distanceUnit: value as 'miles' | 'km' })}
+            >
+              <SelectTrigger data-testid="select-distance-unit">
+                <SelectValue placeholder="Select distance unit" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="miles">Miles</SelectItem>
+                <SelectItem value="km">Kilometers (km)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label className="text-sm font-medium mb-2 block">Temperature Unit</label>
+            <Select
+              value={userPreferences?.temperatureUnit || 'fahrenheit'}
+              onValueChange={(value) => updatePreferencesMutation.mutate({ temperatureUnit: value as 'fahrenheit' | 'celsius' })}
+            >
+              <SelectTrigger data-testid="select-temperature-unit">
+                <SelectValue placeholder="Select temperature unit" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fahrenheit">Fahrenheit (°F)</SelectItem>
+                <SelectItem value="celsius">Celsius (°C)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
       </Card>
 
       <Card className="p-6">

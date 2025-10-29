@@ -48,6 +48,12 @@ export const userPreferences = pgTable("user_preferences", {
   // Language
   language: text("language").default('en'), // en (English), es (Spanish)
   
+  // Unit Preferences
+  weightUnit: text("weight_unit").default('lbs'), // lbs, kg
+  heightUnit: text("height_unit").default('inches'), // inches, cm, feet
+  distanceUnit: text("distance_unit").default('miles'), // miles, km
+  temperatureUnit: text("temperature_unit").default('fahrenheit'), // fahrenheit, celsius
+  
   // Tutorial
   hasCompletedTutorial: boolean("has_completed_tutorial").default(false),
   
