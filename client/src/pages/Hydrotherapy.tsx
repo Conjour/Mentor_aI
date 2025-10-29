@@ -1084,7 +1084,7 @@ export default function Hydrotherapy() {
 
       {/* Therapy Detail Dialog */}
       <Dialog open={!!selectedTherapy} onOpenChange={() => setSelectedTherapy(null)}>
-        <DialogContent className="max-w-3xl max-h-[90vh]">
+        <DialogContent className="w-[95vw] max-w-3xl h-[90vh] max-h-[90vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {selectedTherapy && <selectedTherapy.icon className={`h-6 w-6 ${selectedTherapy.color}`} />}
@@ -1095,7 +1095,7 @@ export default function Hydrotherapy() {
             </DialogDescription>
           </DialogHeader>
           
-          <ScrollArea className="max-h-[calc(90vh-120px)] pr-4">
+          <ScrollArea className="h-[calc(90vh-180px)] pr-4">
             {selectedTherapy && (
               <div className="space-y-6">
                 {selectedTherapy.videoUrl && (
@@ -1111,7 +1111,7 @@ export default function Hydrotherapy() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <p className="text-sm font-medium mb-1">Temperature Range</p>
                     <p className="text-sm text-muted-foreground">{selectedTherapy.tempRange}</p>
@@ -1221,7 +1221,7 @@ export default function Hydrotherapy() {
 
       {/* Benefit Detail Dialog */}
       <Dialog open={!!selectedBenefit} onOpenChange={() => setSelectedBenefit(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh]">
+        <DialogContent className="w-[95vw] max-w-2xl h-[90vh] max-h-[90vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {selectedBenefit && <selectedBenefit.icon className="h-6 w-6 text-primary" />}
@@ -1232,7 +1232,7 @@ export default function Hydrotherapy() {
             </DialogDescription>
           </DialogHeader>
           
-          <ScrollArea className="max-h-[calc(90vh-120px)] pr-4">
+          <ScrollArea className="h-[calc(90vh-180px)] pr-4">
             {selectedBenefit && (
               <div className="space-y-6">
                 <div>
@@ -1285,7 +1285,7 @@ export default function Hydrotherapy() {
 
       {/* Safety Detail Dialog */}
       <Dialog open={!!selectedSafety} onOpenChange={() => setSelectedSafety(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh]">
+        <DialogContent className="w-[95vw] max-w-2xl h-[90vh] max-h-[90vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {selectedSafety && <selectedSafety.icon className="h-6 w-6 text-destructive" />}
@@ -1296,7 +1296,7 @@ export default function Hydrotherapy() {
             </DialogDescription>
           </DialogHeader>
           
-          <ScrollArea className="max-h-[calc(90vh-120px)] pr-4">
+          <ScrollArea className="h-[calc(90vh-180px)] pr-4">
             {selectedSafety && (
               <div className="space-y-6">
                 <Alert variant={selectedSafety.severity === 'critical' ? 'destructive' : 'default'}>

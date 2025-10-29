@@ -1094,7 +1094,7 @@ export default function Physiotherapy() {
 
       {/* Technique Detail Dialog */}
       <Dialog open={!!selectedTechnique} onOpenChange={() => setSelectedTechnique(null)}>
-        <DialogContent className="max-w-3xl max-h-[90vh]">
+        <DialogContent className="w-[95vw] max-w-3xl h-[90vh] max-h-[90vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {selectedTechnique && <selectedTechnique.icon className={`h-6 w-6 ${selectedTechnique.color}`} />}
@@ -1105,7 +1105,7 @@ export default function Physiotherapy() {
             </DialogDescription>
           </DialogHeader>
           
-          <ScrollArea className="max-h-[calc(90vh-120px)] pr-4">
+          <ScrollArea className="h-[calc(90vh-180px)] pr-4">
             {selectedTechnique && (
               <div className="space-y-6">
                 {selectedTechnique.videoUrl && (
@@ -1121,7 +1121,7 @@ export default function Physiotherapy() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <p className="text-sm font-medium mb-1">Duration</p>
                     <p className="text-sm text-muted-foreground">{selectedTechnique.duration}</p>
@@ -1246,7 +1246,7 @@ export default function Physiotherapy() {
 
       {/* Clinical Application Detail Dialog */}
       <Dialog open={!!selectedApplication} onOpenChange={() => setSelectedApplication(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh]">
+        <DialogContent className="w-[95vw] max-w-2xl h-[90vh] max-h-[90vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {selectedApplication && <selectedApplication.icon className="h-6 w-6 text-primary" />}
@@ -1257,7 +1257,7 @@ export default function Physiotherapy() {
             </DialogDescription>
           </DialogHeader>
           
-          <ScrollArea className="max-h-[calc(90vh-120px)] pr-4">
+          <ScrollArea className="h-[calc(90vh-180px)] pr-4">
             {selectedApplication && (
               <div className="space-y-6">
                 <div>
@@ -1327,7 +1327,7 @@ export default function Physiotherapy() {
 
       {/* Safety Detail Dialog */}
       <Dialog open={!!selectedSafety} onOpenChange={() => setSelectedSafety(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh]">
+        <DialogContent className="w-[95vw] max-w-2xl h-[90vh] max-h-[90vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {selectedSafety && <selectedSafety.icon className="h-6 w-6 text-destructive" />}
@@ -1338,7 +1338,7 @@ export default function Physiotherapy() {
             </DialogDescription>
           </DialogHeader>
           
-          <ScrollArea className="max-h-[calc(90vh-120px)] pr-4">
+          <ScrollArea className="h-[calc(90vh-180px)] pr-4">
             {selectedSafety && (
               <div className="space-y-6">
                 <Alert variant={selectedSafety.severity === 'critical' ? 'destructive' : 'default'}>
