@@ -288,37 +288,47 @@ export default function Profile() {
     updateMetricsMutation.mutate(data);
   };
 
+  // Helper to convert base64 to Blob (same as useSpeech hook)
+  const base64ToBlob = (base64: string, mimeType: string): Blob => {
+    const byteCharacters = atob(base64);
+    const byteNumbers = new Array(byteCharacters.length);
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i);
+    }
+    const byteArray = new Uint8Array(byteNumbers);
+    return new Blob([byteArray], { type: mimeType });
+  };
+
   const getVoicePreviewText = (voiceName: string) => {
     const capitalizedName = voiceName.charAt(0).toUpperCase() + voiceName.slice(1);
     return `Hi, I'm ${capitalizedName}, and I'll be your narrator for Mentor!`;
   };
 
   const handleVoicePreview = async (voice: string) => {
+    // Stop current preview if same voice clicked
     if (previewingVoice === voice && previewAudio) {
       previewAudio.pause();
-      previewAudio.currentTime = 0;
+      previewAudio.src = '';
       setPreviewingVoice(null);
       setPreviewAudio(null);
       return;
     }
 
+    // Stop any other preview
     if (previewAudio) {
       previewAudio.pause();
-      previewAudio.currentTime = 0;
+      previewAudio.src = '';
       setPreviewAudio(null);
     }
 
     setLoadingPreview(voice);
+    setPreviewingVoice(null);
     
     try {
       const sampleText = getVoicePreviewText(voice);
       
-      const response = await fetch('/api/text-to-speech', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ text: sampleText, voice }),
-      });
+      // Use apiRequest like useSpeech does
+      const response = await apiRequest('POST', '/api/text-to-speech', { text: sampleText, voice });
 
       if (!response.ok) {
         throw new Error('Failed to generate preview');
@@ -329,54 +339,43 @@ export default function Profile() {
         throw new Error('No audio data received');
       }
 
-      const byteCharacters = atob(data.audio);
-      const byteNumbers = new Array(byteCharacters.length);
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i);
-      }
-      const byteArray = new Uint8Array(byteNumbers);
-      const audioBlob = new Blob([byteArray], { type: 'audio/mpeg' });
+      // Convert base64 to blob URL (same as useSpeech)
+      const audioBlob = base64ToBlob(data.audio, 'audio/mpeg');
       const audioUrl = URL.createObjectURL(audioBlob);
 
+      // Create audio element
       const audio = new Audio(audioUrl);
 
       audio.onended = () => {
         setPreviewingVoice(null);
         setPreviewAudio(null);
+        setLoadingPreview(null);
         URL.revokeObjectURL(audioUrl);
       };
       
       audio.onerror = () => {
+        console.error('Audio playback error');
         setPreviewingVoice(null);
         setPreviewAudio(null);
         setLoadingPreview(null);
         URL.revokeObjectURL(audioUrl);
         toast({
           title: "Audio Error",
-          description: "Failed to load audio. Please try again.",
+          description: "Failed to play audio. Please try again.",
           variant: "destructive",
         });
       };
 
       audio.onplay = () => {
-        setPreviewingVoice(voice);
         setLoadingPreview(null);
+        setPreviewingVoice(voice);
       };
 
       setPreviewAudio(audio);
+      await audio.play();
       
-      audio.play().catch(() => {
-        setPreviewingVoice(null);
-        setPreviewAudio(null);
-        setLoadingPreview(null);
-        URL.revokeObjectURL(audioUrl);
-        toast({
-          title: "Playback Error",  
-          description: "Browser blocked audio. Please click the button again.",
-          variant: "destructive",
-        });
-      });
     } catch (error) {
+      console.error('Voice preview error:', error);
       setLoadingPreview(null);
       setPreviewingVoice(null);
       setPreviewAudio(null);
