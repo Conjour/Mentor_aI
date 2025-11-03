@@ -302,6 +302,25 @@ export default function Profile() {
       previewAudio.currentTime = 0;
     }
 
+    const audio = new Audio();
+    audio.onended = () => {
+      setPreviewingVoice(null);
+      setPreviewAudio(null);
+    };
+    
+    audio.onerror = (e) => {
+      console.error('Audio playback error:', e);
+      setPreviewingVoice(null);
+      setPreviewAudio(null);
+      setLoadingPreview(null);
+      toast({
+        title: "Playback Error",
+        description: "Failed to play audio. Please try again.",
+        variant: "destructive",
+      });
+    };
+
+    setPreviewAudio(audio);
     setLoadingPreview(voice);
     
     try {
@@ -324,47 +343,17 @@ export default function Profile() {
         throw new Error('No audio data received');
       }
 
-      const audio = new Audio(`data:audio/mpeg;base64,${data.audio}`);
-      
-      audio.onended = () => {
-        setPreviewingVoice(null);
-        setPreviewAudio(null);
-      };
-      
-      audio.onerror = (e) => {
-        console.error('Audio playback error:', e);
-        setPreviewingVoice(null);
-        setPreviewAudio(null);
-        setLoadingPreview(null);
-        toast({
-          title: "Playback Error",
-          description: "Failed to play audio. Your browser may have blocked autoplay.",
-          variant: "destructive",
-        });
-      };
-
-      setPreviewAudio(audio);
+      audio.src = `data:audio/mpeg;base64,${data.audio}`;
       setPreviewingVoice(voice);
       setLoadingPreview(null);
       
-      try {
-        await audio.play();
-      } catch (playError) {
-        console.error('Play error:', playError);
-        setPreviewingVoice(null);
-        setPreviewAudio(null);
-        setLoadingPreview(null);
-        toast({
-          title: "Playback Error",
-          description: "Browser blocked autoplay. Please try again.",
-          variant: "destructive",
-        });
-      }
+      await audio.play();
     } catch (error) {
       console.error('Voice preview error:', error);
       setLoadingPreview(null);
       setPreviewingVoice(null);
       setPreviewAudio(null);
+      audio.pause();
       toast({
         title: "Preview Error",
         description: error instanceof Error ? error.message : "Failed to generate voice preview",
