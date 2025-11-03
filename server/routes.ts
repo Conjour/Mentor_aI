@@ -6915,6 +6915,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       const state = JSON.stringify({ userId: req.userId, rand: Math.random().toString(36).substring(2, 15) });
       const encodedState = Buffer.from(state).toString('base64');
       const redirectUri = getWhoopRedirectUri(req);
+      console.log("WHOOP auth-url: host =", req.get('host'), "redirectUri =", redirectUri);
       
       const authUrl = `https://api.prod.whoop.com/oauth/oauth2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${encodeURIComponent(scopes)}&state=${encodedState}`;
       
