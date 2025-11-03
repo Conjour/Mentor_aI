@@ -16,10 +16,29 @@ const speechState: SpeechState = {
 };
 
 let activeAudioId: string | null = null;
+let currentAudioElement: HTMLAudioElement | null = null;
+let currentAudioUrl: string | null = null;
 const listeners = new Set<() => void>();
 
 function notifyListeners() {
   listeners.forEach(listener => listener());
+}
+
+function stopCurrentAudio() {
+  if (currentAudioElement) {
+    currentAudioElement.pause();
+    currentAudioElement.src = '';
+    currentAudioElement = null;
+  }
+  if (currentAudioUrl) {
+    URL.revokeObjectURL(currentAudioUrl);
+    currentAudioUrl = null;
+  }
+  speechState.currentId = null;
+  speechState.isSpeaking = false;
+  speechState.isPaused = false;
+  speechState.isLoading = false;
+  activeAudioId = null;
 }
 
 export function useSpeech(text: string) {
@@ -56,9 +75,11 @@ export function useSpeech(text: string) {
       // Get selected voice from localStorage or default to nova
       const savedVoice = localStorage.getItem('tts-voice') || 'nova';
 
-      // Stop any currently playing audio
+      // Stop any globally playing audio first
+      stopCurrentAudio();
+
+      // Cleanup local refs
       if (audioRef.current) {
-        audioRef.current.pause();
         audioRef.current = null;
       }
       if (audioUrlRef.current) {
@@ -93,29 +114,24 @@ export function useSpeech(text: string) {
       const audioBlob = base64ToBlob(data.audio, 'audio/mpeg');
       const audioUrl = URL.createObjectURL(audioBlob);
       audioUrlRef.current = audioUrl;
+      currentAudioUrl = audioUrl;
 
       // Create and play audio
       const audio = new Audio(audioUrl);
       audioRef.current = audio;
+      currentAudioElement = audio;
 
       audio.onended = () => {
         if (activeAudioId === audioId) {
-          speechState.currentId = null;
-          speechState.isSpeaking = false;
-          speechState.isPaused = false;
-          speechState.isLoading = false;
-          activeAudioId = null;
+          stopCurrentAudio();
           notifyListeners();
         }
       };
 
       audio.onerror = () => {
         if (activeAudioId === audioId) {
-          speechState.currentId = null;
-          speechState.isSpeaking = false;
-          speechState.isPaused = false;
-          speechState.isLoading = false;
-          activeAudioId = null;
+          console.error('Audio playback error');
+          stopCurrentAudio();
           notifyListeners();
         }
       };
@@ -131,11 +147,7 @@ export function useSpeech(text: string) {
       
     } catch (error) {
       console.error('TTS error:', error);
-      speechState.currentId = null;
-      speechState.isSpeaking = false;
-      speechState.isPaused = false;
-      speechState.isLoading = false;
-      activeAudioId = null;
+      stopCurrentAudio();
       notifyListeners();
     }
   }, [text, isSupported]);
@@ -156,17 +168,11 @@ export function useSpeech(text: string) {
 
   const stop = useCallback(() => {
     if (!isSupported) return;
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
+    if (isCurrentSpeaker) {
+      stopCurrentAudio();
+      notifyListeners();
     }
-    speechState.currentId = null;
-    speechState.isSpeaking = false;
-    speechState.isPaused = false;
-    speechState.isLoading = false;
-    activeAudioId = null;
-    notifyListeners();
-  }, [isSupported]);
+  }, [isSupported, isCurrentSpeaker]);
 
   return {
     speak,

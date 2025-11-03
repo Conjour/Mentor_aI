@@ -69,7 +69,15 @@ Preferred communication style: Simple, everyday language.
 ### Voice Control & Accessibility
 -   **Voice Activation**: "Mentor" wake word, two-phase recognition, auto-listen mode, manual activation.
 -   **Voice Navigation**: 30+ commands for major pages (e.g., "dashboard", "workout", "nutrition").
--   **Text-to-Speech**: Integrated across 15 educational content pages (e.g., Drug Library, Wellness Tips, Physiotherapy, Hydrotherapy) using Web Speech API with per-card state management for independent audio control.
+-   **Text-to-Speech (OpenAI Powered)**: Natural-sounding AI voices integrated across 15 educational content pages (Drug Library, Wellness Tips, Physiotherapy, Hydrotherapy, Skin Conditions). Features:
+    - 6 OpenAI TTS voices: Alloy (neutral), Echo (male), Fable (British), Onyx (deep male), Nova (female, recommended), Shimmer (female)
+    - User-selectable voice preference via Profile page
+    - Voice preference persisted in localStorage
+    - Per-card state management for independent audio control
+    - Loading states during audio generation
+    - Play/Pause/Resume/Stop controls
+    - Backend endpoint: POST /api/text-to-speech (returns base64 MP3)
+    - Frontend: useSpeech hook with HTML5 Audio playback
 -   **Voice Input for Forms**: Continuous recognition for text areas like Weekly Reflections, Notes, Supplement tracking, AI Nutritionist Chat, and Personal Experiments.
 -   **Accessibility Standards**: Browser compatibility, `data-testid` attributes, visual feedback for voice states, keyboard-accessible fallbacks, screen reader compatibility.
 
@@ -83,12 +91,12 @@ Preferred communication style: Simple, everyday language.
 -   **External Wallet Integration**: Supports Phantom, Solflare, Backpack (custom implementation), wallet registration with ownership verification, secure withdrawal and deposit flows with multi-layer security.
 
 ## External Dependencies
--   **AI Integration**: OpenAI API (GPT-4o-mini).
+-   **AI Integration**: OpenAI API (GPT-4o-mini for chat, TTS-1 for text-to-speech).
 -   **Fonts**: Google Fonts CDN.
 -   **Crypto Market Data**: Messari API (data.messari.io).
 -   **Health Data Sync**: WHOOP API (api.prod.whoop.com), Strava API v3.
 -   **Nutrition Database**: FatSecret Nutrition API.
--   **Accessibility & Input**: Web Speech API.
+-   **Accessibility & Input**: Web Speech API (voice commands, voice input), OpenAI TTS API (natural voice synthesis).
 -   **Scanning**: `html5-qrcode` (barcode), `Tesseract.js` (OCR).
 -   **Exercise Content**: ExerciseDB API (exercisedb-api-teal.vercel.app).
 -   **Weather**: Open-Meteo API.
