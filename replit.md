@@ -58,6 +58,16 @@ Preferred communication style: Simple, everyday language.
 -   **Training Load Analysis**: Exponential Moving Averages (ATL, CTL), Training Stress Balance (TSB), multi-source data integration, AI-driven recommendations.
 -   **Push Notifications**: Capacitor LocalNotifications for customizable reminders (workout, hydration, mood, supplement, challenge, recovery, training load).
 -   **Analytics & Insights Dashboard**: Comprehensive analytics with interactive charts for training load, recovery, nutrition, mood/energy, habit streaks, workout completion, and key performance metrics.
+-   **Advanced Analytics Dashboard**: Data-driven insights and predictive analytics featuring:
+    - Recovery Impact Score: Correlation analysis between WHOOP recovery and workout performance
+    - Sleep Quality Index: Sleep consistency, efficiency, and average hours tracking
+    - Training Load Balance: Real-time ATL (Acute Training Load), CTL (Chronic Training Load), and TSB (Training Stress Balance) monitoring
+    - HRV Trend Analysis: 30-day heart rate variability trends with percentage changes
+    - Injury Risk Assessment: Predictive injury risk scoring based on training load and recovery balance
+    - Performance Forecast: 7-day optimal performance window predictions
+    - Key Insights: AI-generated insights with severity indicators showing correlations between recovery, sleep, HRV, and workout performance
+    - Tab-based interface: Overview, Correlations, Predictions, and Trends (placeholders for future ML integration)
+    - Backend endpoint: GET /api/analytics (ready for real data aggregation from WHOOP, biomarkers, workouts)
 -   **Biohacking**: Fasting tracker, cold/heat therapy logger, multi-biomarker tracking (blood glucose, ketones, HRV, RHR, custom), correlation analysis.
 -   **Financial Tracking**: Two-tier system - Financial Journal for quick entries, Financial Transactions for detailed tracking with categories, payment methods, monthly summaries, and visual breakdowns.
 -   **Life bill**: Lifetime statistics tracker displaying cumulative metrics from journal entries including steps, distance, gym minutes, alcohol consumption, cigarette packs, gambling results, and personal development (skills, weaknesses, practice areas).

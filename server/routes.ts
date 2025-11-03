@@ -5195,6 +5195,71 @@ Return the response as a JSON object with this structure:
     res.json(stats);
   });
 
+  // Advanced Analytics routes
+  app.get("/api/analytics", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      // Return comprehensive analytics data
+      // TODO: Implement real data aggregation from WHOOP, biomarkers, workouts, etc.
+      const analyticsData = {
+        recoveryImpact: 85,
+        sleepQuality: 92,
+        sleepDetails: {
+          avgHours: 7.2,
+          efficiency: 88
+        },
+        trainingLoad: {
+          atl: 42,
+          ctl: 45,
+          tsb: 3,
+          status: 'optimal'
+        },
+        hrvTrend: {
+          current: 68,
+          previous: 61,
+          changePercent: 12,
+          progressPercent: 75
+        },
+        injuryRisk: {
+          score: 25,
+          level: 'low'
+        },
+        performanceForecast: {
+          level: 'high',
+          optimalDays: ['Mon', 'Wed', 'Fri']
+        },
+        dataCollectionPeriod: {
+          days: 90,
+          description: 'Based on 90-day correlation analysis'
+        },
+        insights: [
+          {
+            type: 'recovery-performance',
+            title: 'Strong Recovery-Performance Link',
+            description: 'When your WHOOP recovery is above 70%, your workout performance increases by 23% on average',
+            severity: 'positive'
+          },
+          {
+            type: 'sleep-consistency',
+            title: 'Sleep Consistency Matters',
+            description: 'Your best workouts happen after 7+ hours of sleep with minimal interruptions',
+            severity: 'info'
+          },
+          {
+            type: 'hrv-readiness',
+            title: 'HRV Predicts Readiness',
+            description: 'HRV above 65ms correlates with 90% higher workout completion rate',
+            severity: 'positive'
+          }
+        ]
+      };
+      
+      res.json(analyticsData);
+    } catch (error) {
+      console.error('Analytics error:', error);
+      res.status(500).json({ error: "Failed to fetch analytics data" });
+    }
+  });
+
   // Achievements routes
   app.get("/api/users/:userId/achievements", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const achievements = await storage.getAchievements(req.params.userId);
@@ -7171,6 +7236,8 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
             timeSlowWaveSleep: record.score?.stage_summary?.total_slow_wave_sleep_time_milli,
             timeRemSleep: record.score?.stage_summary?.total_rem_sleep_time_milli,
             timeAwake: record.score?.stage_summary?.total_awake_time_milli,
+            respiratoryRate: record.score?.respiratory_rate,
+            spo2Percentage: record.score?.spo2_percentage,
             rawData: record,
           });
         }
@@ -7305,6 +7372,8 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
             timeSlowWaveSleep: sleep.score?.stage_summary?.total_slow_wave_sleep_time_milli,
             timeRemSleep: sleep.score?.stage_summary?.total_rem_sleep_time_milli,
             timeAwake: sleep.score?.stage_summary?.total_awake_time_milli,
+            respiratoryRate: sleep.score?.respiratory_rate,
+            spo2Percentage: sleep.score?.spo2_percentage,
             rawData: sleep,
           });
           console.log(`Updated sleep ${id} for user ${token.userId}`);

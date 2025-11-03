@@ -80,6 +80,7 @@ import FastingTracker from "@/pages/FastingTracker";
 import TherapyLogger from "@/pages/TherapyLogger";
 import BiomarkerTracking from "@/pages/BiomarkerTracking";
 import BiohackingInsights from "@/pages/BiohackingInsights";
+import AdvancedAnalytics from "@/pages/AdvancedAnalytics";
 import Subscription from "@/pages/Subscription";
 import LifetimeCredits from "@/pages/LifetimeCredits";
 import CryptoWallet from "@/pages/CryptoWallet";
@@ -326,6 +327,9 @@ function Router() {
       </Route>
       <Route path="/biohacking-insights">
         <ProtectedRouteWrapper component={BiohackingInsights} />
+      </Route>
+      <Route path="/advanced-analytics">
+        <ProtectedRouteWrapper component={AdvancedAnalytics} />
       </Route>
       <Route path="/lifetime-credits">
         <ProtectedRouteWrapper component={LifetimeCredits} />

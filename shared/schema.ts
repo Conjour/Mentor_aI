@@ -1319,6 +1319,8 @@ export const whoopSleep = pgTable("whoop_sleep", {
   timeSlowWaveSleep: integer("time_slow_wave_sleep"),
   timeRemSleep: integer("time_rem_sleep"),
   timeAwake: integer("time_awake"),
+  respiratoryRate: real("respiratory_rate"),
+  spo2Percentage: real("spo2_percentage"),
   createdAt: timestamp("created_at").defaultNow(),
   rawData: jsonb("raw_data"),
 });
