@@ -24,6 +24,7 @@ const mainItems = [
 ];
 
 const healthTools = [
+  { title: "Injury Prevention Alerts", url: "/injury-prevention-alerts", icon: AlertTriangle },
   { title: "Track", url: "/track", icon: Activity },
   { title: "Women's Health", url: "/cycle-tracking", icon: Heart },
   { title: "Training Load Analysis", url: "/training-load", icon: BarChart3 },
@@ -57,6 +58,7 @@ const mentalTools = [
 ];
 
 const nutritionTools = [
+  { title: "AI Meal Planner", url: "/ai-meal-planner", icon: Sparkles },
   { title: "Nutrition", url: "/nutrition", icon: UtensilsCrossed },
   { title: "Nutrition Tracker", url: "/nutrition-tracker", icon: ScanBarcode },
   { title: "AI Nutritionist", url: "/nutritionist", icon: MessageSquare },
@@ -68,6 +70,7 @@ const nutritionTools = [
 ];
 
 const fitnessTools = [
+  { title: "AI Workout Generator", url: "/ai-workout-generator", icon: Sparkles },
   { title: "Workout Plans", url: "/workout", icon: Dumbbell },
   { title: "Exercise Library", url: "/exercise-library", icon: Dumbbell },
   { title: "Training Principles", url: "/training-principles", icon: TrendingUp },

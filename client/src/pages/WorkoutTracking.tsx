@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { ChevronLeft, CheckCircle2, Circle, Play } from "lucide-react";
 import { PerformanceLogDialog } from "@/components/PerformanceLogDialog";
+import { VoiceCoach } from "@/components/VoiceCoach";
 
 interface Exercise {
   name: string;
@@ -184,6 +185,9 @@ export default function WorkoutTracking() {
           )}
         </div>
       )}
+
+      {/* Voice Coach */}
+      <VoiceCoach exercises={exercises} className="mb-6" />
 
       <div className="space-y-3">
         {exercises.map((exercise, index) => {

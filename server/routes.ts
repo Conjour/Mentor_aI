@@ -2,8 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { db } from "./db";
-import { users, workoutSessions } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { users, workoutSessions, whoopRecovery } from "@shared/schema";
+import { eq, and, sql } from "drizzle-orm";
 import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema, insertMoodLogSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
@@ -5257,6 +5257,437 @@ Return the response as a JSON object with this structure:
     } catch (error) {
       console.error('Analytics error:', error);
       res.status(500).json({ error: "Failed to fetch analytics data" });
+    }
+  });
+
+  // AI Workout Generator route
+  app.post("/api/ai/generate-workout", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { goals, experienceLevel, availableEquipment, daysPerWeek, focusAreas, restrictions } = z.object({
+        goals: z.string(),
+        experienceLevel: z.enum(['beginner', 'intermediate', 'advanced']),
+        availableEquipment: z.array(z.string()),
+        daysPerWeek: z.number().min(1).max(7),
+        focusAreas: z.array(z.string()).optional(),
+        restrictions: z.string().optional()
+      }).parse(req.body);
+
+      const userId = req.user!.id;
+
+      // Fetch recent WHOOP recovery data (last 7 days)
+      const recentRecovery = await db
+        .select()
+        .from(whoopRecovery)
+        .where(eq(whoopRecovery.userId, userId))
+        .orderBy(sql`${whoopRecovery.createdAt} DESC`)
+        .limit(7);
+
+      // Fetch recent workout history (last 30 days)
+      const recentWorkouts = await db
+        .select()
+        .from(workoutSessions)
+        .where(eq(workoutSessions.userId, userId))
+        .orderBy(sql`${workoutSessions.date} DESC`)
+        .limit(10);
+
+      // Calculate average recovery score
+      const avgRecovery = recentRecovery.length > 0
+        ? recentRecovery.reduce((sum, r) => sum + (r.score || 0), 0) / recentRecovery.length
+        : null;
+
+      const avgHRV = recentRecovery.length > 0
+        ? recentRecovery.reduce((sum, r) => sum + (r.hrv || 0), 0) / recentRecovery.length
+        : null;
+
+      // Build context for AI
+      const context = `
+User Profile:
+- Experience Level: ${experienceLevel}
+- Available Equipment: ${availableEquipment.join(', ')}
+- Training Days per Week: ${daysPerWeek}
+- Focus Areas: ${focusAreas?.join(', ') || 'General fitness'}
+- Restrictions/Injuries: ${restrictions || 'None'}
+
+Recovery Metrics (Last 7 days):
+- Average WHOOP Recovery Score: ${avgRecovery ? avgRecovery.toFixed(1) + '%' : 'No data'}
+- Average HRV: ${avgHRV ? avgHRV.toFixed(1) + 'ms' : 'No data'}
+- Recent Workout Frequency: ${recentWorkouts.length} workouts in last 30 days
+
+Goals: ${goals}
+`;
+
+      // Generate workout program using GPT-4
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: `You are an expert personal trainer and exercise physiologist. Create personalized workout programs based on user data, recovery metrics, and goals. Return ONLY valid JSON in this exact format:
+{
+  "title": "Program Name",
+  "difficulty": "beginner|intermediate|advanced",
+  "focus": "strength|hypertrophy|endurance|mixed",
+  "totalDuration": minutes,
+  "exercises": [
+    {
+      "name": "Exercise Name",
+      "sets": number,
+      "reps": "number or range like 8-12",
+      "rest": "seconds",
+      "notes": "form tips and modifications"
+    }
+  ],
+  "weeklySchedule": {
+    "monday": ["exercise1", "exercise2"],
+    "tuesday": "rest or active recovery",
+    ...
+  },
+  "progressionPlan": "How to progress over 4-8 weeks",
+  "recoveryGuidance": "Based on WHOOP metrics"
+}`
+          },
+          {
+            role: "user",
+            content: context
+          }
+        ],
+        temperature: 0.8,
+        max_tokens: 2000
+      });
+
+      const responseText = completion.choices[0]?.message?.content;
+      
+      if (!responseText) {
+        throw new Error('No response from AI');
+      }
+
+      // Parse the AI response
+      const workoutProgram = JSON.parse(responseText);
+
+      res.json({
+        success: true,
+        program: workoutProgram,
+        metadata: {
+          avgRecovery,
+          avgHRV,
+          recentWorkoutCount: recentWorkouts.length
+        }
+      });
+    } catch (error) {
+      console.error('AI Workout Generator error:', error);
+      res.status(500).json({ error: "Failed to generate workout program" });
+    }
+  });
+
+  // AI Meal Planner route
+  app.post("/api/ai/generate-meal-plan", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { goals, dietaryPreference, allergies, mealsPerDay, daysToGenerate, calorieTarget, macroSplit } = z.object({
+        goals: z.string(),
+        dietaryPreference: z.enum(['omnivore', 'vegetarian', 'vegan', 'pescatarian', 'keto', 'paleo']),
+        allergies: z.array(z.string()).optional(),
+        mealsPerDay: z.number().min(1).max(6),
+        daysToGenerate: z.number().min(1).max(7),
+        calorieTarget: z.number().optional(),
+        macroSplit: z.object({
+          protein: z.number(),
+          carbs: z.number(),
+          fats: z.number()
+        }).optional()
+      }).parse(req.body);
+
+      const userId = req.user!.id;
+
+      // Fetch user's preferences and recent nutrition data
+      const userPrefs = await storage.getUserPreferences(userId);
+      const healthMetrics = await storage.getHealthMetrics(userId);
+
+      // Calculate recommended calories if not provided
+      const targetCalories = calorieTarget || healthMetrics?.dailyCalorieGoal || 2000;
+
+      // Build context for AI
+      const context = `
+User Nutrition Profile:
+- Goals: ${goals}
+- Dietary Preference: ${dietaryPreference}
+- Allergies/Restrictions: ${allergies && allergies.length > 0 ? allergies.join(', ') : 'None'}
+- Meals per Day: ${mealsPerDay}
+- Daily Calorie Target: ${targetCalories} kcal
+- Macro Split: ${macroSplit ? `Protein ${macroSplit.protein}%, Carbs ${macroSplit.carbs}%, Fats ${macroSplit.fats}%` : 'Balanced (30/40/30)'}
+- Days to Generate: ${daysToGenerate}
+- Current Weight: ${healthMetrics?.weight || 'Not specified'} ${userPrefs?.units || 'lbs'}
+`;
+
+      // Generate meal plan using GPT-4
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: `You are an expert nutritionist and meal planner. Create personalized meal plans based on user goals, dietary preferences, and calorie/macro targets. Return ONLY valid JSON in this exact format:
+{
+  "title": "Plan Name (e.g., 7-Day High Protein Plan)",
+  "totalDays": number,
+  "dailyCalories": number,
+  "macros": {
+    "protein": percentage,
+    "carbs": percentage,
+    "fats": percentage
+  },
+  "days": [
+    {
+      "day": "Monday",
+      "meals": [
+        {
+          "name": "Meal Name",
+          "type": "breakfast|lunch|dinner|snack",
+          "calories": number,
+          "protein": grams,
+          "carbs": grams,
+          "fats": grams,
+          "ingredients": ["ingredient1", "ingredient2"],
+          "instructions": "Brief cooking instructions"
+        }
+      ]
+    }
+  ],
+  "shoppingList": ["ingredient1", "ingredient2", ...],
+  "mealPrepTips": "Tips for preparing meals in advance",
+  "nutritionGuidance": "Additional nutrition advice"
+}`
+          },
+          {
+            role: "user",
+            content: context
+          }
+        ],
+        temperature: 0.8,
+        max_tokens: 3000
+      });
+
+      const responseText = completion.choices[0]?.message?.content;
+      
+      if (!responseText) {
+        throw new Error('No response from AI');
+      }
+
+      // Parse the AI response
+      const mealPlan = JSON.parse(responseText);
+
+      res.json({
+        success: true,
+        mealPlan,
+        metadata: {
+          targetCalories,
+          dietaryPreference,
+          generatedAt: new Date().toISOString()
+        }
+      });
+    } catch (error) {
+      console.error('AI Meal Planner error:', error);
+      res.status(500).json({ error: "Failed to generate meal plan" });
+    }
+  });
+
+  // Injury Prevention Alert System
+  app.get("/api/ai/injury-risk-assessment", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+
+      // Fetch training load metrics
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      const weekDate = thirtyDaysAgo.toISOString().split('T')[0];
+
+      const trainingLoad = await storage.getTrainingLoadByWeek(userId, weekDate);
+
+      // Fetch WHOOP recovery data if available
+      let whoopData = null;
+      try {
+        const whoopIntegration = await storage.getWhoopIntegration(userId);
+        if (whoopIntegration?.accessToken) {
+          const response = await fetch(
+            'https://api.prod.whoop.com/developer/v1/recovery?limit=7',
+            {
+              headers: { Authorization: `Bearer ${whoopIntegration.accessToken}` }
+            }
+          );
+          if (response.ok) {
+            const data = await response.json();
+            whoopData = data.records || [];
+          }
+        }
+      } catch (error) {
+        console.log('WHOOP data not available:', error);
+      }
+
+      // Fetch recent workouts
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      const recentWorkouts = await storage.getWorkoutsByDateRange(
+        userId,
+        sevenDaysAgo.toISOString().split('T')[0],
+        new Date().toISOString().split('T')[0]
+      );
+
+      // Calculate average recovery if WHOOP data available
+      let avgRecovery = 0;
+      let avgHRV = 0;
+      if (whoopData && whoopData.length > 0) {
+        const recoveryScores = whoopData.map((r: any) => r.score?.recovery_score || 0).filter((s: number) => s > 0);
+        const hrvScores = whoopData.map((r: any) => r.score?.hrv_rmssd_milli || 0).filter((s: number) => s > 0);
+        avgRecovery = recoveryScores.length > 0 ? recoveryScores.reduce((a: number, b: number) => a + b, 0) / recoveryScores.length : 0;
+        avgHRV = hrvScores.length > 0 ? hrvScores.reduce((a: number, b: number) => a + b, 0) / hrvScores.length : 0;
+      }
+
+      // Injury Risk Assessment Logic
+      let riskLevel: "low" | "moderate" | "high" | "critical" = "low";
+      const alerts: Array<{
+        type: "warning" | "danger" | "critical";
+        title: string;
+        message: string;
+        recommendation: string;
+      }> = [];
+
+      // Check 1: Training Stress Balance (TSB)
+      if (trainingLoad.length > 0) {
+        const latestLoad = trainingLoad[trainingLoad.length - 1];
+        const tsb = latestLoad.tsb || 0;
+        const atl = latestLoad.atl || 0;
+        const ctl = latestLoad.ctl || 0;
+
+        if (tsb < -30) {
+          riskLevel = "critical";
+          alerts.push({
+            type: "critical",
+            title: "Critical Fatigue Level",
+            message: `Your Training Stress Balance is ${tsb.toFixed(1)}, indicating severe fatigue.`,
+            recommendation: "Take 2-3 days of complete rest immediately. High injury risk."
+          });
+        } else if (tsb < -20) {
+          if (riskLevel === "low") riskLevel = "high";
+          alerts.push({
+            type: "danger",
+            title: "High Fatigue Detected",
+            message: `TSB at ${tsb.toFixed(1)} shows significant accumulated fatigue.`,
+            recommendation: "Reduce training intensity by 50% and prioritize recovery for 3-5 days."
+          });
+        } else if (tsb < -10) {
+          if (riskLevel === "low") riskLevel = "moderate";
+          alerts.push({
+            type: "warning",
+            title: "Moderate Fatigue",
+            message: `TSB at ${tsb.toFixed(1)} indicates you're carrying fatigue.`,
+            recommendation: "Consider a deload week with reduced volume and intensity."
+          });
+        }
+
+        // Check 2: Acute:Chronic Workload Ratio
+        if (atl > 0 && ctl > 0) {
+          const acrRatio = atl / ctl;
+          if (acrRatio > 1.5) {
+            riskLevel = riskLevel === "low" ? "high" : riskLevel;
+            alerts.push({
+              type: "danger",
+              title: "Training Load Spike Detected",
+              message: `Acute load is ${acrRatio.toFixed(2)}x your chronic load - too rapid increase.`,
+              recommendation: "Reduce training volume by 30-40% to allow your body to adapt."
+            });
+          } else if (acrRatio > 1.3) {
+            riskLevel = riskLevel === "low" ? "moderate" : riskLevel;
+            alerts.push({
+              type: "warning",
+              title: "Training Load Increasing Rapidly",
+              message: `Acute:Chronic ratio of ${acrRatio.toFixed(2)} suggests rapid load increase.`,
+              recommendation: "Monitor closely and avoid further increases for 1-2 weeks."
+            });
+          }
+        }
+      }
+
+      // Check 3: Low Recovery During High Training
+      if (avgRecovery > 0 && avgRecovery < 33 && recentWorkouts.length >= 4) {
+        riskLevel = riskLevel === "low" ? "high" : riskLevel;
+        alerts.push({
+          type: "danger",
+          title: "Poor Recovery During High Training",
+          message: `Average recovery is ${avgRecovery.toFixed(0)}% while maintaining high training frequency.`,
+          recommendation: "Take 2-3 rest days. Your body is not recovering adequately."
+        });
+      } else if (avgRecovery > 0 && avgRecovery < 50 && recentWorkouts.length >= 5) {
+        riskLevel = riskLevel === "low" ? "moderate" : riskLevel;
+        alerts.push({
+          type: "warning",
+          title: "Suboptimal Recovery",
+          message: `Recovery averaging ${avgRecovery.toFixed(0)}% with ${recentWorkouts.length} workouts this week.`,
+          recommendation: "Consider adding an extra rest day or reducing intensity."
+        });
+      }
+
+      // Check 4: Training Frequency Without Rest
+      const workoutDates = recentWorkouts.map(w => w.date).sort();
+      let consecutiveDays = 1;
+      let maxConsecutive = 1;
+      for (let i = 1; i < workoutDates.length; i++) {
+        const prevDate = new Date(workoutDates[i - 1]);
+        const currDate = new Date(workoutDates[i]);
+        const diffDays = Math.floor((currDate.getTime() - prevDate.getTime()) / (1000 * 60 * 60 * 24));
+        if (diffDays === 1) {
+          consecutiveDays++;
+          maxConsecutive = Math.max(maxConsecutive, consecutiveDays);
+        } else {
+          consecutiveDays = 1;
+        }
+      }
+
+      if (maxConsecutive >= 10) {
+        riskLevel = riskLevel === "low" ? "high" : riskLevel;
+        alerts.push({
+          type: "danger",
+          title: "Excessive Training Frequency",
+          message: `${maxConsecutive} consecutive training days without rest.`,
+          recommendation: "Schedule at least 1-2 rest days immediately. Overtraining risk is very high."
+        });
+      } else if (maxConsecutive >= 7) {
+        riskLevel = riskLevel === "low" ? "moderate" : riskLevel;
+        alerts.push({
+          type: "warning",
+          title: "High Training Frequency",
+          message: `${maxConsecutive} consecutive training days detected.`,
+          recommendation: "Plan a rest day within the next 2 days to prevent overtraining."
+        });
+      }
+
+      // If no alerts, provide positive feedback
+      if (alerts.length === 0) {
+        alerts.push({
+          type: "warning",
+          title: "Injury Risk: Low",
+          message: "Your training load and recovery metrics are within healthy ranges.",
+          recommendation: "Continue with your current training program. Maintain consistent recovery practices."
+        });
+      }
+
+      res.json({
+        success: true,
+        riskLevel,
+        alerts,
+        metrics: {
+          avgRecovery: avgRecovery > 0 ? avgRecovery.toFixed(1) : null,
+          avgHRV: avgHRV > 0 ? avgHRV.toFixed(1) : null,
+          recentWorkoutCount: recentWorkouts.length,
+          consecutiveTrainingDays: maxConsecutive,
+          trainingLoad: trainingLoad.length > 0 ? {
+            atl: trainingLoad[trainingLoad.length - 1].atl?.toFixed(1),
+            ctl: trainingLoad[trainingLoad.length - 1].ctl?.toFixed(1),
+            tsb: trainingLoad[trainingLoad.length - 1].tsb?.toFixed(1)
+          } : null
+        },
+        assessedAt: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Injury risk assessment error:', error);
+      res.status(500).json({ error: "Failed to assess injury risk" });
     }
   });
 

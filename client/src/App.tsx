@@ -81,6 +81,9 @@ import TherapyLogger from "@/pages/TherapyLogger";
 import BiomarkerTracking from "@/pages/BiomarkerTracking";
 import BiohackingInsights from "@/pages/BiohackingInsights";
 import AdvancedAnalytics from "@/pages/AdvancedAnalytics";
+import AIWorkoutGenerator from "@/pages/AIWorkoutGenerator";
+import AIMealPlanner from "@/pages/AIMealPlanner";
+import InjuryPreventionAlerts from "@/pages/InjuryPreventionAlerts";
 import Subscription from "@/pages/Subscription";
 import LifetimeCredits from "@/pages/LifetimeCredits";
 import CryptoWallet from "@/pages/CryptoWallet";
@@ -330,6 +333,15 @@ function Router() {
       </Route>
       <Route path="/advanced-analytics">
         <ProtectedRouteWrapper component={AdvancedAnalytics} />
+      </Route>
+      <Route path="/ai-workout-generator">
+        <ProtectedRouteWrapper component={AIWorkoutGenerator} />
+      </Route>
+      <Route path="/ai-meal-planner">
+        <ProtectedRouteWrapper component={AIMealPlanner} />
+      </Route>
+      <Route path="/injury-prevention-alerts">
+        <ProtectedRouteWrapper component={InjuryPreventionAlerts} />
       </Route>
       <Route path="/lifetime-credits">
         <ProtectedRouteWrapper component={LifetimeCredits} />
