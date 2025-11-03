@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { RewardBadge } from "@/components/RewardBadge";
 import { ProgressChart } from "@/components/ProgressChart";
 import { PrivateData } from "@/components/PrivateData";
-import { Flame, Trophy, Target, Star, LogOut, Edit, X, Download, Trash2, AlertTriangle, Fingerprint, Settings, Volume2 } from "lucide-react";
+import { Flame, Trophy, Target, Star, LogOut, Edit, X, Download, Trash2, AlertTriangle, Fingerprint, Settings, Volume2, Play, Pause, Loader2 } from "lucide-react";
 import BMIScanner from "@/components/BMIScanner";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -41,6 +41,10 @@ export default function Profile() {
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [isBiometricDialogOpen, setIsBiometricDialogOpen] = useState(false);
   const [deviceName, setDeviceName] = useState("");
+  const [selectedVoice, setSelectedVoice] = useState(localStorage.getItem('tts-voice') || 'nova');
+  const [previewingVoice, setPreviewingVoice] = useState<string | null>(null);
+  const [previewAudio, setPreviewAudio] = useState<HTMLAudioElement | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState<string | null>(null);
 
   const { data: healthMetrics, isLoading: metricsLoading } = useQuery<HealthMetrics | null>({
     queryKey: ['/api/users', user?.id, 'health-metrics'],
@@ -282,6 +286,76 @@ export default function Profile() {
 
   const onSubmit = (data: HealthMetricsForm) => {
     updateMetricsMutation.mutate(data);
+  };
+
+  const handleVoicePreview = async (voice: string) => {
+    if (previewingVoice === voice && previewAudio) {
+      previewAudio.pause();
+      previewAudio.currentTime = 0;
+      setPreviewingVoice(null);
+      setPreviewAudio(null);
+      return;
+    }
+
+    if (previewAudio) {
+      previewAudio.pause();
+      previewAudio.currentTime = 0;
+    }
+
+    setLoadingPreview(voice);
+    
+    try {
+      const sampleText = "Hello! I'm an AI voice assistant. This is what I sound like when reading educational content.";
+      
+      const response = await fetch('/api/text-to-speech', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ text: sampleText, voice }),
+      });
+
+      if (!response.ok) throw new Error('Failed to generate preview');
+
+      const { audio: base64Audio } = await response.json();
+      const audio = new Audio(`data:audio/mp3;base64,${base64Audio}`);
+      
+      audio.onended = () => {
+        setPreviewingVoice(null);
+        setPreviewAudio(null);
+      };
+      
+      audio.onerror = () => {
+        setPreviewingVoice(null);
+        setPreviewAudio(null);
+        toast({
+          title: "Playback Error",
+          description: "Failed to play audio preview",
+          variant: "destructive",
+        });
+      };
+
+      setPreviewAudio(audio);
+      setPreviewingVoice(voice);
+      setLoadingPreview(null);
+      await audio.play();
+    } catch (error) {
+      console.error('Voice preview error:', error);
+      setLoadingPreview(null);
+      toast({
+        title: "Preview Error",
+        description: "Failed to generate voice preview",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleVoiceSelect = (voice: string) => {
+    setSelectedVoice(voice);
+    localStorage.setItem('tts-voice', voice);
+    toast({
+      title: "Voice Updated",
+      description: `Voice changed to ${voice}. Try it out on any educational page!`,
+    });
   };
 
   const progressData = [
@@ -792,42 +866,71 @@ export default function Profile() {
           <div>
             <h3 className="font-semibold flex items-center gap-2">
               <Volume2 className="h-5 w-5" />
-              Voice Preferences
+              Text-to-Speech Voice
             </h3>
             <p className="text-sm text-muted-foreground mt-1">
-              Choose your preferred AI voice for text-to-speech features
+              Choose your preferred AI voice and preview each option
             </p>
           </div>
         </div>
         <div className="space-y-3">
-          <div>
-            <label className="text-sm font-medium mb-2 block">AI Voice</label>
-            <Select
-              value={localStorage.getItem('tts-voice') || 'nova'}
-              onValueChange={(value) => {
-                localStorage.setItem('tts-voice', value);
-                toast({
-                  title: "Voice Updated",
-                  description: `Voice changed to ${value}. Try it out on any educational page!`,
-                });
-              }}
+          {[
+            { value: 'alloy', name: 'Alloy', description: 'Neutral, balanced tone' },
+            { value: 'echo', name: 'Echo', description: 'Male, clear and professional' },
+            { value: 'fable', name: 'Fable', description: 'British accent, expressive' },
+            { value: 'onyx', name: 'Onyx', description: 'Deep male, authoritative' },
+            { value: 'nova', name: 'Nova', description: 'Female, warm and friendly', recommended: true },
+            { value: 'shimmer', name: 'Shimmer', description: 'Female, bright and engaging' },
+          ].map((voice) => (
+            <div
+              key={voice.value}
+              className={`flex items-center justify-between p-3 rounded-lg border cursor-pointer hover-elevate transition-all ${
+                selectedVoice === voice.value ? 'border-primary bg-primary/5' : 'border-border'
+              }`}
+              onClick={() => handleVoiceSelect(voice.value)}
+              data-testid={`voice-option-${voice.value}`}
             >
-              <SelectTrigger data-testid="select-ai-voice">
-                <SelectValue placeholder="Select AI voice" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="alloy">Alloy (Neutral, balanced)</SelectItem>
-                <SelectItem value="echo">Echo (Male, clear)</SelectItem>
-                <SelectItem value="fable">Fable (British accent, expressive)</SelectItem>
-                <SelectItem value="onyx">Onyx (Deep male, authoritative)</SelectItem>
-                <SelectItem value="nova">Nova (Female, warm) - Recommended</SelectItem>
-                <SelectItem value="shimmer">Shimmer (Female, friendly)</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground mt-2">
-              Natural-sounding AI voices powered by OpenAI. Test the speaker icon on any educational page.
-            </p>
-          </div>
+              <div className="flex items-center gap-3 flex-1">
+                <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                  selectedVoice === voice.value ? 'border-primary' : 'border-muted-foreground'
+                }`}>
+                  {selectedVoice === voice.value && (
+                    <div className="w-2 h-2 rounded-full bg-primary" />
+                  )}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{voice.name}</span>
+                    {voice.recommended && (
+                      <Badge variant="secondary" className="text-xs">Recommended</Badge>
+                    )}
+                  </div>
+                  <p className="text-sm text-muted-foreground">{voice.description}</p>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleVoicePreview(voice.value);
+                }}
+                disabled={loadingPreview === voice.value}
+                data-testid={`button-preview-${voice.value}`}
+              >
+                {loadingPreview === voice.value ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : previewingVoice === voice.value ? (
+                  <Pause className="w-4 h-4" />
+                ) : (
+                  <Play className="w-4 h-4" />
+                )}
+              </Button>
+            </div>
+          ))}
+          <p className="text-xs text-muted-foreground mt-3">
+            Natural-sounding AI voices powered by OpenAI. Click play to preview each voice, then select your favorite.
+          </p>
         </div>
       </Card>
 
