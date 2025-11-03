@@ -9384,6 +9384,584 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  // Social Features - User Follows
+  app.post('/api/users/:userId/follow', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { userId } = req.params;
+      if (!req.user || userId === req.user.id) {
+        return res.status(400).json({ error: "Invalid follow request" });
+      }
+      const follow = await storage.followUser(req.user.id, userId);
+      res.status(201).json(follow);
+    } catch (error) {
+      console.error("Follow user error:", error);
+      res.status(500).json({ error: "Failed to follow user" });
+    }
+  });
+
+  app.delete('/api/users/:userId/follow', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { userId } = req.params;
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      await storage.unfollowUser(req.user.id, userId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Unfollow user error:", error);
+      res.status(500).json({ error: "Failed to unfollow user" });
+    }
+  });
+
+  app.get('/api/users/:userId/followers', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { userId } = req.params;
+      const followers = await storage.getFollowers(userId);
+      res.json(followers);
+    } catch (error) {
+      console.error("Get followers error:", error);
+      res.status(500).json({ error: "Failed to get followers" });
+    }
+  });
+
+  app.get('/api/users/:userId/following', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { userId } = req.params;
+      const following = await storage.getFollowing(userId);
+      res.json(following);
+    } catch (error) {
+      console.error("Get following error:", error);
+      res.status(500).json({ error: "Failed to get following" });
+    }
+  });
+
+  app.get('/api/users/:userId/is-following', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { userId } = req.params;
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const isFollowing = await storage.isFollowing(req.user.id, userId);
+      res.json({ isFollowing });
+    } catch (error) {
+      console.error("Check follow status error:", error);
+      res.status(500).json({ error: "Failed to check follow status" });
+    }
+  });
+
+  // Activity Feed
+  app.post('/api/activity-posts', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const post = await storage.createActivityPost({
+        userId: req.user.id,
+        ...req.body
+      });
+      res.status(201).json(post);
+    } catch (error) {
+      console.error("Create activity post error:", error);
+      res.status(500).json({ error: "Failed to create post" });
+    }
+  });
+
+  app.get('/api/activity-feed', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const limit = parseInt(req.query.limit as string) || 20;
+      const offset = parseInt(req.query.offset as string) || 0;
+      const feed = await storage.getActivityFeed(req.user.id, limit, offset);
+      res.json(feed);
+    } catch (error) {
+      console.error("Get activity feed error:", error);
+      res.status(500).json({ error: "Failed to get feed" });
+    }
+  });
+
+  app.get('/api/users/:userId/posts', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { userId } = req.params;
+      const limit = parseInt(req.query.limit as string) || 20;
+      const posts = await storage.getUserPosts(userId, limit);
+      res.json(posts);
+    } catch (error) {
+      console.error("Get user posts error:", error);
+      res.status(500).json({ error: "Failed to get posts" });
+    }
+  });
+
+  app.delete('/api/activity-posts/:postId', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { postId } = req.params;
+      await storage.deleteActivityPost(postId, req.user.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Delete post error:", error);
+      res.status(500).json({ error: "Failed to delete post" });
+    }
+  });
+
+  // Post Reactions
+  app.post('/api/posts/:postId/reactions', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { postId } = req.params;
+      const { reactionType } = req.body;
+      const reaction = await storage.addPostReaction(postId, req.user.id, reactionType);
+      res.status(201).json(reaction);
+    } catch (error) {
+      console.error("Add reaction error:", error);
+      res.status(500).json({ error: "Failed to add reaction" });
+    }
+  });
+
+  app.delete('/api/posts/:postId/reactions', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { postId } = req.params;
+      await storage.removePostReaction(postId, req.user.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Remove reaction error:", error);
+      res.status(500).json({ error: "Failed to remove reaction" });
+    }
+  });
+
+  app.get('/api/posts/:postId/reactions', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { postId } = req.params;
+      const reactions = await storage.getPostReactions(postId);
+      res.json(reactions);
+    } catch (error) {
+      console.error("Get reactions error:", error);
+      res.status(500).json({ error: "Failed to get reactions" });
+    }
+  });
+
+  // Post Comments
+  app.post('/api/posts/:postId/comments', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { postId } = req.params;
+      const comment = await storage.addPostComment({
+        postId,
+        userId: req.user.id,
+        ...req.body
+      });
+      res.status(201).json(comment);
+    } catch (error) {
+      console.error("Add comment error:", error);
+      res.status(500).json({ error: "Failed to add comment" });
+    }
+  });
+
+  app.get('/api/posts/:postId/comments', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { postId } = req.params;
+      const comments = await storage.getPostComments(postId);
+      res.json(comments);
+    } catch (error) {
+      console.error("Get comments error:", error);
+      res.status(500).json({ error: "Failed to get comments" });
+    }
+  });
+
+  app.delete('/api/comments/:commentId', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { commentId } = req.params;
+      await storage.deletePostComment(commentId, req.user.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Delete comment error:", error);
+      res.status(500).json({ error: "Failed to delete comment" });
+    }
+  });
+
+  // Recipe Reviews & Favorites
+  app.post('/api/recipes/:recipeId/reviews', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { recipeId } = req.params;
+      const review = await storage.addRecipeReview({
+        recipeId,
+        userId: req.user.id,
+        ...req.body
+      });
+      res.status(201).json(review);
+    } catch (error) {
+      console.error("Add review error:", error);
+      res.status(500).json({ error: "Failed to add review" });
+    }
+  });
+
+  app.get('/api/recipes/:recipeId/reviews', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { recipeId } = req.params;
+      const reviews = await storage.getRecipeReviews(recipeId);
+      res.json(reviews);
+    } catch (error) {
+      console.error("Get reviews error:", error);
+      res.status(500).json({ error: "Failed to get reviews" });
+    }
+  });
+
+  app.get('/api/recipes/:recipeId/rating', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { recipeId } = req.params;
+      const avgRating = await storage.getRecipeAverageRating(recipeId);
+      res.json({ avgRating });
+    } catch (error) {
+      console.error("Get rating error:", error);
+      res.status(500).json({ error: "Failed to get rating" });
+    }
+  });
+
+  app.post('/api/recipes/:recipeId/favorite', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { recipeId } = req.params;
+      const favorite = await storage.addRecipeFavorite(req.user.id, recipeId);
+      res.status(201).json(favorite);
+    } catch (error) {
+      console.error("Add favorite error:", error);
+      res.status(500).json({ error: "Failed to add favorite" });
+    }
+  });
+
+  app.delete('/api/recipes/:recipeId/favorite', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { recipeId } = req.params;
+      await storage.removeRecipeFavorite(req.user.id, recipeId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Remove favorite error:", error);
+      res.status(500).json({ error: "Failed to remove favorite" });
+    }
+  });
+
+  app.get('/api/users/me/favorite-recipes', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const favorites = await storage.getUserFavoriteRecipes(req.user.id);
+      res.json(favorites);
+    } catch (error) {
+      console.error("Get favorites error:", error);
+      res.status(500).json({ error: "Failed to get favorites" });
+    }
+  });
+
+  // Crew Messages
+  app.post('/api/crews/:crewId/messages', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { crewId } = req.params;
+      
+      const isMember = await storage.isCrewMember(crewId, req.user.id);
+      if (!isMember) {
+        return res.status(403).json({ error: "Not a crew member" });
+      }
+      
+      const message = await storage.sendCrewMessage({
+        crewId,
+        userId: req.user.id,
+        ...req.body
+      });
+      res.status(201).json(message);
+    } catch (error) {
+      console.error("Send message error:", error);
+      res.status(500).json({ error: "Failed to send message" });
+    }
+  });
+
+  app.get('/api/crews/:crewId/messages', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { crewId } = req.params;
+      
+      const isMember = await storage.isCrewMember(crewId, req.user.id);
+      if (!isMember) {
+        return res.status(403).json({ error: "Not a crew member" });
+      }
+      
+      const limit = parseInt(req.query.limit as string) || 50;
+      const messages = await storage.getCrewMessages(crewId, limit);
+      res.json(messages);
+    } catch (error) {
+      console.error("Get messages error:", error);
+      res.status(500).json({ error: "Failed to get messages" });
+    }
+  });
+
+  // Crew Invitations
+  app.post('/api/crews/:crewId/invitations', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { crewId } = req.params;
+      const { invitedUserId } = req.body;
+      
+      const isMember = await storage.isCrewMember(crewId, req.user.id);
+      if (!isMember) {
+        return res.status(403).json({ error: "Only crew members can invite others" });
+      }
+      
+      const invitation = await storage.sendCrewInvitation({
+        crewId,
+        invitedUserId,
+        inviterId: req.user.id
+      });
+      res.status(201).json(invitation);
+    } catch (error) {
+      console.error("Send invitation error:", error);
+      res.status(500).json({ error: "Failed to send invitation" });
+    }
+  });
+
+  app.get('/api/crew-invitations', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const invitations = await storage.getUserCrewInvitations(req.user.id);
+      res.json(invitations);
+    } catch (error) {
+      console.error("Get invitations error:", error);
+      res.status(500).json({ error: "Failed to get invitations" });
+    }
+  });
+
+  app.post('/api/crew-invitations/:invitationId/accept', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { invitationId } = req.params;
+      
+      const invitations = await storage.getUserCrewInvitations(req.user.id);
+      const invitation = invitations.find((inv: any) => inv.invitation.id === invitationId);
+      
+      if (!invitation) {
+        return res.status(403).json({ error: "Invitation not found or not for you" });
+      }
+      
+      const result = await storage.acceptCrewInvitation(invitationId);
+      
+      await storage.createCrewMember({
+        crewId: invitation.invitation.crewId,
+        userId: req.user.id,
+        role: 'member'
+      });
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Accept invitation error:", error);
+      res.status(500).json({ error: "Failed to accept invitation" });
+    }
+  });
+
+  app.post('/api/crew-invitations/:invitationId/decline', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { invitationId } = req.params;
+      
+      const invitations = await storage.getUserCrewInvitations(req.user.id);
+      const invitation = invitations.find((inv: any) => inv.invitation.id === invitationId);
+      
+      if (!invitation) {
+        return res.status(403).json({ error: "Invitation not found or not for you" });
+      }
+      
+      await storage.declineCrewInvitation(invitationId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Decline invitation error:", error);
+      res.status(500).json({ error: "Failed to decline invitation" });
+    }
+  });
+
+  // Crew Events
+  app.post('/api/crews/:crewId/events', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { crewId } = req.params;
+      
+      const isMember = await storage.isCrewMember(crewId, req.user.id);
+      if (!isMember) {
+        return res.status(403).json({ error: "Only crew members can create events" });
+      }
+      
+      const event = await storage.createCrewEvent({
+        crewId,
+        createdBy: req.user.id,
+        ...req.body
+      });
+      res.status(201).json(event);
+    } catch (error) {
+      console.error("Create event error:", error);
+      res.status(500).json({ error: "Failed to create event" });
+    }
+  });
+
+  app.get('/api/crews/:crewId/events', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { crewId } = req.params;
+      
+      const isMember = await storage.isCrewMember(crewId, req.user.id);
+      if (!isMember) {
+        return res.status(403).json({ error: "Not a crew member" });
+      }
+      
+      const events = await storage.getCrewEvents(crewId);
+      res.json(events);
+    } catch (error) {
+      console.error("Get events error:", error);
+      res.status(500).json({ error: "Failed to get events" });
+    }
+  });
+
+  app.post('/api/crew-events/:eventId/rsvp', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { eventId } = req.params;
+      const { status } = req.body;
+      const attendee = await storage.rsvpCrewEvent(eventId, req.user.id, status);
+      res.json(attendee);
+    } catch (error) {
+      console.error("RSVP event error:", error);
+      res.status(500).json({ error: "Failed to RSVP event" });
+    }
+  });
+
+  app.get('/api/crew-events/:eventId/attendees', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { eventId } = req.params;
+      const attendees = await storage.getEventAttendees(eventId);
+      res.json(attendees);
+    } catch (error) {
+      console.error("Get attendees error:", error);
+      res.status(500).json({ error: "Failed to get attendees" });
+    }
+  });
+
+  // Recipe Collections
+  app.post('/api/recipe-collections', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const collection = await storage.createRecipeCollection({
+        userId: req.user.id,
+        ...req.body
+      });
+      res.status(201).json(collection);
+    } catch (error) {
+      console.error("Create collection error:", error);
+      res.status(500).json({ error: "Failed to create collection" });
+    }
+  });
+
+  app.get('/api/recipe-collections', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const collections = await storage.getUserRecipeCollections(req.user.id);
+      res.json(collections);
+    } catch (error) {
+      console.error("Get collections error:", error);
+      res.status(500).json({ error: "Failed to get collections" });
+    }
+  });
+
+  app.post('/api/recipe-collections/:collectionId/recipes/:recipeId', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { collectionId, recipeId } = req.params;
+      
+      const isOwner = await storage.isCollectionOwner(collectionId, req.user.id);
+      if (!isOwner) {
+        return res.status(403).json({ error: "Collection not found or not owned by you" });
+      }
+      
+      const item = await storage.addRecipeToCollection(collectionId, recipeId);
+      res.status(201).json(item);
+    } catch (error) {
+      console.error("Add to collection error:", error);
+      res.status(500).json({ error: "Failed to add to collection" });
+    }
+  });
+
+  app.delete('/api/recipe-collections/:collectionId/recipes/:recipeId', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { collectionId, recipeId } = req.params;
+      
+      const isOwner = await storage.isCollectionOwner(collectionId, req.user.id);
+      if (!isOwner) {
+        return res.status(403).json({ error: "Collection not found or not owned by you" });
+      }
+      
+      await storage.removeRecipeFromCollection(collectionId, recipeId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Remove from collection error:", error);
+      res.status(500).json({ error: "Failed to remove from collection" });
+    }
+  });
+
+  app.get('/api/recipe-collections/:collectionId/recipes', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { collectionId } = req.params;
+      const recipes = await storage.getCollectionRecipes(collectionId);
+      res.json(recipes);
+    } catch (error) {
+      console.error("Get collection recipes error:", error);
+      res.status(500).json({ error: "Failed to get collection recipes" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode, Sparkles, Book, Flame, Snowflake, Droplet, Crown, Trophy, Wind, Moon, ShieldAlert, Brain, Move, Coins, ShoppingCart, Stethoscope, Waves, LineChart } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode, Sparkles, Book, Flame, Snowflake, Droplet, Crown, Trophy, Wind, Moon, ShieldAlert, Brain, Move, Coins, ShoppingCart, Stethoscope, Waves, LineChart, Share2 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
@@ -102,6 +102,7 @@ const activitiesTools = [
 ];
 
 const socialTools = [
+  { title: "Social Feed", url: "/social-feed", icon: Share2 },
   { title: "Leaderboards", url: "/leaderboards", icon: TrendingUp },
   { title: "Accountability Partners", url: "/accountability", icon: Users },
   { title: "Crews", url: "/crews", icon: Users2 },

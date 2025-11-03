@@ -2021,6 +2021,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Crews
+  async isCrewMember(crewId: string, userId: string): Promise<boolean> {
+    const [member] = await db
+      .select()
+      .from(crewMembers)
+      .where(and(eq(crewMembers.crewId, crewId), eq(crewMembers.userId, userId)))
+      .limit(1);
+    return !!member;
+  }
+
   async getAllCrews(): Promise<any[]> {
     const allCrews = await db
       .select()
@@ -2566,6 +2575,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Recipe Collections
+  async isCollectionOwner(collectionId: string, userId: string): Promise<boolean> {
+    const [collection] = await db
+      .select()
+      .from(recipeCollections)
+      .where(and(eq(recipeCollections.id, collectionId), eq(recipeCollections.userId, userId)))
+      .limit(1);
+    return !!collection;
+  }
+
   async createRecipeCollection(collection: InsertRecipeCollection): Promise<RecipeCollection> {
     const [created] = await db.insert(recipeCollections).values(collection).returning();
     return created;
