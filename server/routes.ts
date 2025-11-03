@@ -1132,6 +1132,48 @@ Return ONLY the JSON object, no additional text.`
     res.json(condition);
   });
 
+  // Special seed endpoint for production deployment (call once to populate educational libraries)
+  app.post("/api/seed-educational-libraries", async (req, res) => {
+    try {
+      // Check if data already exists
+      const existingDrugs = await storage.getAllDrugs();
+      const existingConditions = await storage.getAllSkinConditions();
+      
+      if (existingDrugs.length > 0 || existingConditions.length > 0) {
+        return res.json({
+          success: true,
+          message: "Educational library data already exists",
+          counts: {
+            drugs: existingDrugs.length,
+            skinConditions: existingConditions.length
+          }
+        });
+      }
+
+      // Import and run the seed function
+      const { seedEducationalLibraries } = await import("./seed-educational-libraries");
+      await seedEducationalLibraries();
+
+      const newDrugs = await storage.getAllDrugs();
+      const newConditions = await storage.getAllSkinConditions();
+
+      res.json({
+        success: true,
+        message: "Educational library data has been successfully populated",
+        counts: {
+          drugs: newDrugs.length,
+          skinConditions: newConditions.length
+        }
+      });
+    } catch (error: any) {
+      console.error("Seed error:", error);
+      res.status(500).json({ 
+        error: "Failed to seed educational libraries",
+        details: error.message 
+      });
+    }
+  });
+
   // Wellness Tips Library routes
   app.get("/api/wellness-tips", async (req, res) => {
     const { category, search, tags } = req.query;
