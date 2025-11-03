@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { RewardBadge } from "@/components/RewardBadge";
 import { ProgressChart } from "@/components/ProgressChart";
 import { PrivateData } from "@/components/PrivateData";
-import { Flame, Trophy, Target, Star, LogOut, Edit, X, Download, Trash2, AlertTriangle, Fingerprint, Settings } from "lucide-react";
+import { Flame, Trophy, Target, Star, LogOut, Edit, X, Download, Trash2, AlertTriangle, Fingerprint, Settings, Volume2 } from "lucide-react";
 import BMIScanner from "@/components/BMIScanner";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -783,6 +783,50 @@ export default function Profile() {
                 <SelectItem value="celsius">Celsius (°C)</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+        </div>
+      </Card>
+
+      <Card className="p-6">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="font-semibold flex items-center gap-2">
+              <Volume2 className="h-5 w-5" />
+              Voice Preferences
+            </h3>
+            <p className="text-sm text-muted-foreground mt-1">
+              Choose your preferred AI voice for text-to-speech features
+            </p>
+          </div>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <label className="text-sm font-medium mb-2 block">AI Voice</label>
+            <Select
+              value={localStorage.getItem('tts-voice') || 'nova'}
+              onValueChange={(value) => {
+                localStorage.setItem('tts-voice', value);
+                toast({
+                  title: "Voice Updated",
+                  description: `Voice changed to ${value}. Try it out on any educational page!`,
+                });
+              }}
+            >
+              <SelectTrigger data-testid="select-ai-voice">
+                <SelectValue placeholder="Select AI voice" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="alloy">Alloy (Neutral, balanced)</SelectItem>
+                <SelectItem value="echo">Echo (Male, clear)</SelectItem>
+                <SelectItem value="fable">Fable (British accent, expressive)</SelectItem>
+                <SelectItem value="onyx">Onyx (Deep male, authoritative)</SelectItem>
+                <SelectItem value="nova">Nova (Female, warm) - Recommended</SelectItem>
+                <SelectItem value="shimmer">Shimmer (Female, friendly)</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground mt-2">
+              Natural-sounding AI voices powered by OpenAI. Test the speaker icon on any educational page.
+            </p>
           </div>
         </div>
       </Card>
