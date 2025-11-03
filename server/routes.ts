@@ -6904,7 +6904,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       // Include userId in state to maintain session across OAuth redirect
       const state = JSON.stringify({ userId: req.userId, rand: Math.random().toString(36).substring(2, 15) });
       const encodedState = Buffer.from(state).toString('base64');
-      const redirectUri = `https://${req.get('host')}/api/whoop/callback`;
+      const redirectUri = 'https://nutritionmentor.replit.app/api/whoop/callback';
       
       const authUrl = `https://api.prod.whoop.com/oauth/oauth2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${encodeURIComponent(scopes)}&state=${encodedState}`;
       
@@ -6958,7 +6958,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         return res.redirect('/?whoop_error=config');
       }
 
-      const redirectUri = `https://${req.get('host')}/api/whoop/callback`;
+      const redirectUri = 'https://nutritionmentor.replit.app/api/whoop/callback';
       console.log("WHOOP callback: exchanging code for token");
       
       const tokenResponse = await fetch('https://api.prod.whoop.com/oauth/oauth2/token', {
