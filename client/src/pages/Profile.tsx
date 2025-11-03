@@ -288,6 +288,11 @@ export default function Profile() {
     updateMetricsMutation.mutate(data);
   };
 
+  const getVoicePreviewText = (voiceName: string) => {
+    const capitalizedName = voiceName.charAt(0).toUpperCase() + voiceName.slice(1);
+    return `Hi, I'm ${capitalizedName}, and I'll be your narrator for Mentor!`;
+  };
+
   const handleVoicePreview = async (voice: string) => {
     if (previewingVoice === voice && previewAudio) {
       previewAudio.pause();
@@ -306,7 +311,7 @@ export default function Profile() {
     setLoadingPreview(voice);
     
     try {
-      const sampleText = "Hello! I'm an AI voice assistant. This is what I sound like when reading educational content.";
+      const sampleText = getVoicePreviewText(voice);
       
       const response = await fetch('/api/text-to-speech', {
         method: 'POST',
@@ -316,8 +321,7 @@ export default function Profile() {
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || 'Failed to generate preview');
+        throw new Error('Failed to generate preview');
       }
 
       const data = await response.json();
@@ -343,7 +347,6 @@ export default function Profile() {
       };
       
       audio.onerror = () => {
-        console.error('Audio playback error');
         setPreviewingVoice(null);
         setPreviewAudio(null);
         setLoadingPreview(null);
@@ -361,9 +364,19 @@ export default function Profile() {
       };
 
       setPreviewAudio(audio);
-      await audio.play();
+      
+      audio.play().catch(() => {
+        setPreviewingVoice(null);
+        setPreviewAudio(null);
+        setLoadingPreview(null);
+        URL.revokeObjectURL(audioUrl);
+        toast({
+          title: "Playback Error",  
+          description: "Browser blocked audio. Please click the button again.",
+          variant: "destructive",
+        });
+      });
     } catch (error) {
-      console.error('Voice preview error:', error);
       setLoadingPreview(null);
       setPreviewingVoice(null);
       setPreviewAudio(null);
