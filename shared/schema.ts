@@ -268,6 +268,114 @@ export const accountabilityPairs = pgTable("accountability_pairs", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const userFollows = pgTable("user_follows", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  followerId: varchar("follower_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  followingId: varchar("following_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const activityPosts = pgTable("activity_posts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  postType: text("post_type").notNull(), // 'workout', 'achievement', 'progress', 'general'
+  title: text("title").notNull(),
+  content: text("content"),
+  metadata: jsonb("metadata"), // { workoutId, achievementId, beforeAfter, stats }
+  isPublic: boolean("is_public").default(true),
+  imageUrl: text("image_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const postReactions = pgTable("post_reactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  postId: varchar("post_id").notNull().references(() => activityPosts.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  reactionType: text("reaction_type").notNull().default('like'), // 'like', 'celebrate', 'strong', 'inspired'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const postComments: any = pgTable("post_comments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  postId: varchar("post_id").notNull().references(() => activityPosts.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  parentCommentId: varchar("parent_comment_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const crewMessages = pgTable("crew_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  crewId: varchar("crew_id").notNull().references(() => crews.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  messageType: text("message_type").default('text'), // 'text', 'image', 'system'
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const crewInvitations = pgTable("crew_invitations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  crewId: varchar("crew_id").notNull().references(() => crews.id, { onDelete: "cascade" }),
+  inviterId: varchar("inviter_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  invitedUserId: varchar("invited_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default('pending'), // 'pending', 'accepted', 'declined'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const crewEvents = pgTable("crew_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  crewId: varchar("crew_id").notNull().references(() => crews.id, { onDelete: "cascade" }),
+  createdBy: varchar("created_by").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description"),
+  eventDate: timestamp("event_date").notNull(),
+  location: text("location"),
+  eventType: text("event_type"), // 'workout', 'meetup', 'challenge', 'social'
+  maxParticipants: integer("max_participants"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const crewEventAttendees = pgTable("crew_event_attendees", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  eventId: varchar("event_id").notNull().references(() => crewEvents.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default('going'), // 'going', 'maybe', 'not_going'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const recipeReviews = pgTable("recipe_reviews", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  recipeId: varchar("recipe_id").notNull().references(() => recipes.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  rating: integer("rating").notNull(), // 1-5 stars
+  review: text("review"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const recipeFavorites = pgTable("recipe_favorites", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  recipeId: varchar("recipe_id").notNull().references(() => recipes.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const recipeCollections = pgTable("recipe_collections", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  description: text("description"),
+  isPublic: boolean("is_public").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const recipeCollectionItems = pgTable("recipe_collection_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  collectionId: varchar("collection_id").notNull().references(() => recipeCollections.id, { onDelete: "cascade" }),
+  recipeId: varchar("recipe_id").notNull().references(() => recipes.id, { onDelete: "cascade" }),
+  addedAt: timestamp("added_at").defaultNow(),
+});
+
 export const coachProfiles = pgTable("coach_profiles", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -799,6 +907,66 @@ export const insertAccountabilityPairSchema = createInsertSchema(accountabilityP
   createdAt: true,
 });
 
+export const insertUserFollowSchema = createInsertSchema(userFollows).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertActivityPostSchema = createInsertSchema(activityPosts).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertPostReactionSchema = createInsertSchema(postReactions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertPostCommentSchema = createInsertSchema(postComments).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCrewMessageSchema = createInsertSchema(crewMessages).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCrewInvitationSchema = createInsertSchema(crewInvitations).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCrewEventSchema = createInsertSchema(crewEvents).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCrewEventAttendeeSchema = createInsertSchema(crewEventAttendees).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertRecipeReviewSchema = createInsertSchema(recipeReviews).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertRecipeFavoriteSchema = createInsertSchema(recipeFavorites).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertRecipeCollectionSchema = createInsertSchema(recipeCollections).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertRecipeCollectionItemSchema = createInsertSchema(recipeCollectionItems).omit({
+  id: true,
+  addedAt: true,
+});
+
 export const insertCoachProfileSchema = createInsertSchema(coachProfiles).omit({
   id: true,
   createdAt: true,
@@ -1214,6 +1382,42 @@ export type CrewActivity = typeof crewActivities.$inferSelect;
 
 export type InsertAccountabilityPair = z.infer<typeof insertAccountabilityPairSchema>;
 export type AccountabilityPair = typeof accountabilityPairs.$inferSelect;
+
+export type InsertUserFollow = z.infer<typeof insertUserFollowSchema>;
+export type UserFollow = typeof userFollows.$inferSelect;
+
+export type InsertActivityPost = z.infer<typeof insertActivityPostSchema>;
+export type ActivityPost = typeof activityPosts.$inferSelect;
+
+export type InsertPostReaction = z.infer<typeof insertPostReactionSchema>;
+export type PostReaction = typeof postReactions.$inferSelect;
+
+export type InsertPostComment = z.infer<typeof insertPostCommentSchema>;
+export type PostComment = typeof postComments.$inferSelect;
+
+export type InsertCrewMessage = z.infer<typeof insertCrewMessageSchema>;
+export type CrewMessage = typeof crewMessages.$inferSelect;
+
+export type InsertCrewInvitation = z.infer<typeof insertCrewInvitationSchema>;
+export type CrewInvitation = typeof crewInvitations.$inferSelect;
+
+export type InsertCrewEvent = z.infer<typeof insertCrewEventSchema>;
+export type CrewEvent = typeof crewEvents.$inferSelect;
+
+export type InsertCrewEventAttendee = z.infer<typeof insertCrewEventAttendeeSchema>;
+export type CrewEventAttendee = typeof crewEventAttendees.$inferSelect;
+
+export type InsertRecipeReview = z.infer<typeof insertRecipeReviewSchema>;
+export type RecipeReview = typeof recipeReviews.$inferSelect;
+
+export type InsertRecipeFavorite = z.infer<typeof insertRecipeFavoriteSchema>;
+export type RecipeFavorite = typeof recipeFavorites.$inferSelect;
+
+export type InsertRecipeCollection = z.infer<typeof insertRecipeCollectionSchema>;
+export type RecipeCollection = typeof recipeCollections.$inferSelect;
+
+export type InsertRecipeCollectionItem = z.infer<typeof insertRecipeCollectionItemSchema>;
+export type RecipeCollectionItem = typeof recipeCollectionItems.$inferSelect;
 
 export type InsertCoachProfile = z.infer<typeof insertCoachProfileSchema>;
 export type CoachProfile = typeof coachProfiles.$inferSelect;

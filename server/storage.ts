@@ -12,6 +12,8 @@ import {
   nonNegotiables, nonNegotiableCompletions,
   whoopTokens, whoopRecovery, whoopSleep, whoopWorkouts, whoopCycles, whoopBodyMeasurements,
   stravaTokens, stravaActivities, moodLogs, trainingLoad, terraUsers, terraData, notificationPreferences,
+  userFollows, activityPosts, postReactions, postComments, crewMessages, crewInvitations,
+  crewEvents, crewEventAttendees, recipeReviews, recipeFavorites, recipeCollections, recipeCollectionItems,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type TrainingLoad, type InsertTrainingLoad,
   type HealthMetrics, type InsertHealthMetrics,
@@ -70,7 +72,19 @@ import {
   type ExternalWallet, type InsertExternalWallet,
   type ProcessedDeposit, type InsertProcessedDeposit,
   tokenConfig, tokenBalances, tokenTransactions, rewardConfig,
-  externalWallets, processedDeposits
+  externalWallets, processedDeposits,
+  type UserFollow, type InsertUserFollow,
+  type ActivityPost, type InsertActivityPost,
+  type PostReaction, type InsertPostReaction,
+  type PostComment, type InsertPostComment,
+  type CrewMessage, type InsertCrewMessage,
+  type CrewInvitation, type InsertCrewInvitation,
+  type CrewEvent, type InsertCrewEvent,
+  type CrewEventAttendee, type InsertCrewEventAttendee,
+  type RecipeReview, type InsertRecipeReview,
+  type RecipeFavorite, type InsertRecipeFavorite,
+  type RecipeCollection, type InsertRecipeCollection,
+  type RecipeCollectionItem, type InsertRecipeCollectionItem
 } from "@shared/schema";
 import { eq, and, desc, sql, gte, lte, or, ilike } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -2245,6 +2259,346 @@ export class DatabaseStorage implements IStorage {
       .where(eq(recipes.id, id))
       .returning();
     return updated;
+  }
+
+  // Social Features - User Follows
+  async followUser(followerId: string, followingId: string): Promise<UserFollow> {
+    const [follow] = await db.insert(userFollows).values({ followerId, followingId }).returning();
+    return follow;
+  }
+
+  async unfollowUser(followerId: string, followingId: string): Promise<void> {
+    await db.delete(userFollows)
+      .where(and(eq(userFollows.followerId, followerId), eq(userFollows.followingId, followingId)));
+  }
+
+  async getFollowers(userId: string): Promise<any[]> {
+    const followers = await db
+      .select({
+        id: userFollows.id,
+        userId: users.id,
+        username: users.username,
+        createdAt: userFollows.createdAt
+      })
+      .from(userFollows)
+      .innerJoin(users, eq(users.id, userFollows.followerId))
+      .where(eq(userFollows.followingId, userId))
+      .orderBy(desc(userFollows.createdAt));
+    return followers;
+  }
+
+  async getFollowing(userId: string): Promise<any[]> {
+    const following = await db
+      .select({
+        id: userFollows.id,
+        userId: users.id,
+        username: users.username,
+        createdAt: userFollows.createdAt
+      })
+      .from(userFollows)
+      .innerJoin(users, eq(users.id, userFollows.followingId))
+      .where(eq(userFollows.followerId, userId))
+      .orderBy(desc(userFollows.createdAt));
+    return following;
+  }
+
+  async isFollowing(followerId: string, followingId: string): Promise<boolean> {
+    const [result] = await db
+      .select()
+      .from(userFollows)
+      .where(and(eq(userFollows.followerId, followerId), eq(userFollows.followingId, followingId)))
+      .limit(1);
+    return !!result;
+  }
+
+  // Social Feed - Activity Posts
+  async createActivityPost(post: InsertActivityPost): Promise<ActivityPost> {
+    const [created] = await db.insert(activityPosts).values(post).returning();
+    return created;
+  }
+
+  async getActivityFeed(userId: string, limit: number = 20, offset: number = 0): Promise<any[]> {
+    const following = await db
+      .select({ followingId: userFollows.followingId })
+      .from(userFollows)
+      .where(eq(userFollows.followerId, userId));
+    
+    const followingIds = following.map(f => f.followingId);
+    followingIds.push(userId);
+
+    const posts = await db
+      .select({
+        post: activityPosts,
+        user: { id: users.id, username: users.username },
+        reactionCount: sql<number>`COUNT(DISTINCT ${postReactions.id})`.as('reactionCount'),
+        commentCount: sql<number>`COUNT(DISTINCT ${postComments.id})`.as('commentCount')
+      })
+      .from(activityPosts)
+      .innerJoin(users, eq(users.id, activityPosts.userId))
+      .leftJoin(postReactions, eq(postReactions.postId, activityPosts.id))
+      .leftJoin(postComments, eq(postComments.postId, activityPosts.id))
+      .where(
+        and(
+          eq(activityPosts.isPublic, true),
+          sql`${activityPosts.userId} = ANY(${followingIds})`
+        )
+      )
+      .groupBy(activityPosts.id, users.id, users.username)
+      .orderBy(desc(activityPosts.createdAt))
+      .limit(limit)
+      .offset(offset);
+
+    return posts;
+  }
+
+  async getUserPosts(userId: string, limit: number = 20): Promise<any[]> {
+    const posts = await db
+      .select({
+        post: activityPosts,
+        reactionCount: sql<number>`COUNT(DISTINCT ${postReactions.id})`.as('reactionCount'),
+        commentCount: sql<number>`COUNT(DISTINCT ${postComments.id})`.as('commentCount')
+      })
+      .from(activityPosts)
+      .leftJoin(postReactions, eq(postReactions.postId, activityPosts.id))
+      .leftJoin(postComments, eq(postComments.postId, activityPosts.id))
+      .where(eq(activityPosts.userId, userId))
+      .groupBy(activityPosts.id)
+      .orderBy(desc(activityPosts.createdAt))
+      .limit(limit);
+
+    return posts;
+  }
+
+  async deleteActivityPost(postId: string, userId: string): Promise<void> {
+    await db.delete(activityPosts)
+      .where(and(eq(activityPosts.id, postId), eq(activityPosts.userId, userId)));
+  }
+
+  // Post Reactions
+  async addPostReaction(postId: string, userId: string, reactionType: string = 'like'): Promise<PostReaction> {
+    const [reaction] = await db.insert(postReactions)
+      .values({ postId, userId, reactionType })
+      .returning();
+    return reaction;
+  }
+
+  async removePostReaction(postId: string, userId: string): Promise<void> {
+    await db.delete(postReactions)
+      .where(and(eq(postReactions.postId, postId), eq(postReactions.userId, userId)));
+  }
+
+  async getPostReactions(postId: string): Promise<any[]> {
+    return db
+      .select({
+        reaction: postReactions,
+        user: { id: users.id, username: users.username }
+      })
+      .from(postReactions)
+      .innerJoin(users, eq(users.id, postReactions.userId))
+      .where(eq(postReactions.postId, postId))
+      .orderBy(desc(postReactions.createdAt));
+  }
+
+  // Post Comments
+  async addPostComment(comment: InsertPostComment): Promise<PostComment> {
+    const [created] = await db.insert(postComments).values(comment).returning();
+    return created;
+  }
+
+  async getPostComments(postId: string): Promise<any[]> {
+    return db
+      .select({
+        comment: postComments,
+        user: { id: users.id, username: users.username }
+      })
+      .from(postComments)
+      .innerJoin(users, eq(users.id, postComments.userId))
+      .where(eq(postComments.postId, postId))
+      .orderBy(postComments.createdAt);
+  }
+
+  async deletePostComment(commentId: string, userId: string): Promise<void> {
+    await db.delete(postComments)
+      .where(and(eq(postComments.id, commentId), eq(postComments.userId, userId)));
+  }
+
+  // Recipe Reviews & Favorites
+  async addRecipeReview(review: InsertRecipeReview): Promise<RecipeReview> {
+    const [created] = await db.insert(recipeReviews).values(review).returning();
+    return created;
+  }
+
+  async getRecipeReviews(recipeId: string): Promise<any[]> {
+    return db
+      .select({
+        review: recipeReviews,
+        user: { id: users.id, username: users.username }
+      })
+      .from(recipeReviews)
+      .innerJoin(users, eq(users.id, recipeReviews.userId))
+      .where(eq(recipeReviews.recipeId, recipeId))
+      .orderBy(desc(recipeReviews.createdAt));
+  }
+
+  async getRecipeAverageRating(recipeId: string): Promise<number> {
+    const [result] = await db
+      .select({ avgRating: sql<number>`AVG(${recipeReviews.rating})` })
+      .from(recipeReviews)
+      .where(eq(recipeReviews.recipeId, recipeId));
+    return Number(result?.avgRating || 0);
+  }
+
+  async addRecipeFavorite(userId: string, recipeId: string): Promise<RecipeFavorite> {
+    const [fav] = await db.insert(recipeFavorites).values({ userId, recipeId }).returning();
+    return fav;
+  }
+
+  async removeRecipeFavorite(userId: string, recipeId: string): Promise<void> {
+    await db.delete(recipeFavorites)
+      .where(and(eq(recipeFavorites.userId, userId), eq(recipeFavorites.recipeId, recipeId)));
+  }
+
+  async getUserFavoriteRecipes(userId: string): Promise<any[]> {
+    return db
+      .select({ recipe: recipes })
+      .from(recipeFavorites)
+      .innerJoin(recipes, eq(recipes.id, recipeFavorites.recipeId))
+      .where(eq(recipeFavorites.userId, userId))
+      .orderBy(desc(recipeFavorites.createdAt));
+  }
+
+  // Crew Messages
+  async sendCrewMessage(message: InsertCrewMessage): Promise<CrewMessage> {
+    const [created] = await db.insert(crewMessages).values(message).returning();
+    return created;
+  }
+
+  async getCrewMessages(crewId: string, limit: number = 50): Promise<any[]> {
+    return db
+      .select({
+        message: crewMessages,
+        user: { id: users.id, username: users.username }
+      })
+      .from(crewMessages)
+      .innerJoin(users, eq(users.id, crewMessages.userId))
+      .where(eq(crewMessages.crewId, crewId))
+      .orderBy(desc(crewMessages.createdAt))
+      .limit(limit);
+  }
+
+  // Crew Invitations
+  async sendCrewInvitation(invitation: InsertCrewInvitation): Promise<CrewInvitation> {
+    const [created] = await db.insert(crewInvitations).values(invitation).returning();
+    return created;
+  }
+
+  async getUserCrewInvitations(userId: string): Promise<any[]> {
+    return db
+      .select({
+        invitation: crewInvitations,
+        crew: crews,
+        inviter: { id: users.id, username: users.username }
+      })
+      .from(crewInvitations)
+      .innerJoin(crews, eq(crews.id, crewInvitations.crewId))
+      .innerJoin(users, eq(users.id, crewInvitations.inviterId))
+      .where(and(
+        eq(crewInvitations.invitedUserId, userId),
+        eq(crewInvitations.status, 'pending')
+      ))
+      .orderBy(desc(crewInvitations.createdAt));
+  }
+
+  async acceptCrewInvitation(invitationId: string): Promise<CrewInvitation> {
+    const [updated] = await db.update(crewInvitations)
+      .set({ status: 'accepted' })
+      .where(eq(crewInvitations.id, invitationId))
+      .returning();
+    return updated;
+  }
+
+  async declineCrewInvitation(invitationId: string): Promise<void> {
+    await db.update(crewInvitations)
+      .set({ status: 'declined' })
+      .where(eq(crewInvitations.id, invitationId));
+  }
+
+  // Crew Events
+  async createCrewEvent(event: InsertCrewEvent): Promise<CrewEvent> {
+    const [created] = await db.insert(crewEvents).values(event).returning();
+    return created;
+  }
+
+  async getCrewEvents(crewId: string): Promise<CrewEvent[]> {
+    return db.select().from(crewEvents)
+      .where(eq(crewEvents.crewId, crewId))
+      .orderBy(crewEvents.eventDate);
+  }
+
+  async rsvpCrewEvent(eventId: string, userId: string, status: string): Promise<CrewEventAttendee> {
+    const existing = await db.select().from(crewEventAttendees)
+      .where(and(eq(crewEventAttendees.eventId, eventId), eq(crewEventAttendees.userId, userId)))
+      .limit(1);
+
+    if (existing.length > 0) {
+      const [updated] = await db.update(crewEventAttendees)
+        .set({ status })
+        .where(and(eq(crewEventAttendees.eventId, eventId), eq(crewEventAttendees.userId, userId)))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db.insert(crewEventAttendees)
+        .values({ eventId, userId, status })
+        .returning();
+      return created;
+    }
+  }
+
+  async getEventAttendees(eventId: string): Promise<any[]> {
+    return db
+      .select({
+        attendee: crewEventAttendees,
+        user: { id: users.id, username: users.username }
+      })
+      .from(crewEventAttendees)
+      .innerJoin(users, eq(users.id, crewEventAttendees.userId))
+      .where(eq(crewEventAttendees.eventId, eventId));
+  }
+
+  // Recipe Collections
+  async createRecipeCollection(collection: InsertRecipeCollection): Promise<RecipeCollection> {
+    const [created] = await db.insert(recipeCollections).values(collection).returning();
+    return created;
+  }
+
+  async getUserRecipeCollections(userId: string): Promise<RecipeCollection[]> {
+    return db.select().from(recipeCollections)
+      .where(eq(recipeCollections.userId, userId))
+      .orderBy(desc(recipeCollections.createdAt));
+  }
+
+  async addRecipeToCollection(collectionId: string, recipeId: string): Promise<RecipeCollectionItem> {
+    const [item] = await db.insert(recipeCollectionItems)
+      .values({ collectionId, recipeId })
+      .returning();
+    return item;
+  }
+
+  async removeRecipeFromCollection(collectionId: string, recipeId: string): Promise<void> {
+    await db.delete(recipeCollectionItems)
+      .where(and(
+        eq(recipeCollectionItems.collectionId, collectionId),
+        eq(recipeCollectionItems.recipeId, recipeId)
+      ));
+  }
+
+  async getCollectionRecipes(collectionId: string): Promise<any[]> {
+    return db
+      .select({ recipe: recipes })
+      .from(recipeCollectionItems)
+      .innerJoin(recipes, eq(recipes.id, recipeCollectionItems.recipeId))
+      .where(eq(recipeCollectionItems.collectionId, collectionId))
+      .orderBy(desc(recipeCollectionItems.addedAt));
   }
 
   // Running Circuit Tracker
