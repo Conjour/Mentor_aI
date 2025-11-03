@@ -325,31 +325,16 @@ export default function Profile() {
         throw new Error('No audio data received');
       }
 
-      const binaryString = atob(data.audio);
-      const bytes = new Uint8Array(binaryString.length);
-      for (let i = 0; i < binaryString.length; i++) {
-        bytes[i] = binaryString.charCodeAt(i);
+      const byteCharacters = atob(data.audio);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
       }
-      const blob = new Blob([bytes], { type: 'audio/mpeg' });
-      const audioUrl = URL.createObjectURL(blob);
+      const byteArray = new Uint8Array(byteNumbers);
+      const audioBlob = new Blob([byteArray], { type: 'audio/mpeg' });
+      const audioUrl = URL.createObjectURL(audioBlob);
 
-      const audio = new Audio();
-      
-      audio.oncanplaythrough = () => {
-        setPreviewingVoice(voice);
-        setLoadingPreview(null);
-        audio.play().catch(err => {
-          console.error('Play error:', err);
-          setPreviewingVoice(null);
-          setPreviewAudio(null);
-          URL.revokeObjectURL(audioUrl);
-          toast({
-            title: "Playback Error",
-            description: "Failed to play audio. Please try again.",
-            variant: "destructive",
-          });
-        });
-      };
+      const audio = new Audio(audioUrl);
 
       audio.onended = () => {
         setPreviewingVoice(null);
@@ -357,25 +342,26 @@ export default function Profile() {
         URL.revokeObjectURL(audioUrl);
       };
       
-      audio.onerror = (e) => {
-        console.error('Audio error event:', e);
-        const target = e.target as HTMLAudioElement;
-        const errorDetails = target.error ? `Error code: ${target.error.code}` : 'Unknown error';
-        console.error('Audio error details:', errorDetails);
+      audio.onerror = () => {
+        console.error('Audio playback error');
         setPreviewingVoice(null);
         setPreviewAudio(null);
         setLoadingPreview(null);
         URL.revokeObjectURL(audioUrl);
         toast({
           title: "Audio Error",
-          description: "Failed to load audio preview. Please try again or contact support.",
+          description: "Failed to load audio. Please try again.",
           variant: "destructive",
         });
       };
 
+      audio.onplay = () => {
+        setPreviewingVoice(voice);
+        setLoadingPreview(null);
+      };
+
       setPreviewAudio(audio);
-      audio.src = audioUrl;
-      audio.load();
+      await audio.play();
     } catch (error) {
       console.error('Voice preview error:', error);
       setLoadingPreview(null);
