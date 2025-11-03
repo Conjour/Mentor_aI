@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Volume2, Pause, Play, VolumeX } from "lucide-react";
+import { Volume2, Pause, Play, VolumeX, Loader2 } from "lucide-react";
 import { useSpeech } from "@/hooks/useSpeech";
 
 interface SpeakButtonProps {
@@ -11,13 +11,15 @@ interface SpeakButtonProps {
 }
 
 export function SpeakButton({ text, variant = "ghost", size = "icon", className, testId }: SpeakButtonProps) {
-  const { speak, pause, resume, stop, isSpeaking, isPaused, isSupported } = useSpeech(text);
+  const { speak, pause, resume, stop, isSpeaking, isPaused, isLoading, isSupported } = useSpeech(text);
 
   if (!isSupported) {
     return null;
   }
 
   const handleClick = () => {
+    if (isLoading) return;
+    
     if (!isSpeaking) {
       speak();
     } else if (isPaused) {
@@ -40,9 +42,12 @@ export function SpeakButton({ text, variant = "ghost", size = "icon", className,
         onClick={handleClick}
         className={className}
         data-testid={testId || "button-speak"}
-        title={!isSpeaking ? "Read aloud" : isPaused ? "Resume" : "Pause"}
+        title={isLoading ? "Generating audio..." : !isSpeaking ? "Read aloud with AI voice" : isPaused ? "Resume" : "Pause"}
+        disabled={isLoading}
       >
-        {!isSpeaking ? (
+        {isLoading ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : !isSpeaking ? (
           <Volume2 className="h-4 w-4" />
         ) : isPaused ? (
           <Play className="h-4 w-4" />
@@ -50,7 +55,7 @@ export function SpeakButton({ text, variant = "ghost", size = "icon", className,
           <Pause className="h-4 w-4" />
         )}
       </Button>
-      {isSpeaking && (
+      {isSpeaking && !isLoading && (
         <Button
           variant={variant}
           size={size}
