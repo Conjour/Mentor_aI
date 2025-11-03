@@ -6884,7 +6884,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
   // WHOOP Integration Routes
   
   // Helper to get the correct redirect URI based on environment
-  const getWhoopRedirectUri = (req: Request): string => {
+  const getWhoopRedirectUri = (req: AuthRequest): string => {
     const host = req.get('host') || '';
     if (host.includes('nutritionmentor.replit.app')) {
       return 'https://nutritionmentor.replit.app/api/whoop/callback';
