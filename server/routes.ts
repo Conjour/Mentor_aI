@@ -6918,8 +6918,16 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
   // OAuth callback
   app.get("/api/whoop/callback", async (req: AuthRequest, res) => {
     try {
-      const { code, state } = req.query;
-      console.log("WHOOP callback received, code:", code ? "present" : "missing", "state:", state ? "present" : "missing");
+      const { code, state, error, error_description } = req.query;
+      console.log("WHOOP callback received, code:", code ? "present" : "missing", "state:", state ? "present" : "missing", "error:", error ? error : "none");
+      
+      // Check if WHOOP returned an OAuth error
+      if (error) {
+        const errorMsg = typeof error === 'string' ? error : 'unknown';
+        const errorDesc = typeof error_description === 'string' ? error_description : '';
+        console.error(`WHOOP OAuth error: ${errorMsg} - ${errorDesc}`);
+        return res.redirect(`/?whoop_error=${encodeURIComponent(errorMsg)}&whoop_error_description=${encodeURIComponent(errorDesc)}`);
+      }
       
       if (!code || typeof code !== 'string') {
         console.log("WHOOP callback: no code, redirecting with error");

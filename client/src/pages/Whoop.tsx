@@ -248,6 +248,47 @@ function WhoopContent() {
     },
   });
 
+  // Check for OAuth errors in URL parameters
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const error = params.get('whoop_error');
+    const errorDescription = params.get('whoop_error_description');
+    
+    if (error) {
+      const errorMessages: Record<string, string> = {
+        'access_denied': 'You denied access to WHOOP. Please authorize the app to continue.',
+        'no_code': 'Authorization failed - no code received from WHOOP.',
+        'no_state': 'Authorization failed - invalid session state.',
+        'invalid_state': 'Authorization failed - could not verify your session.',
+        'config': 'WHOOP integration not configured. Please contact support.',
+        'token_exchange': 'Failed to exchange authorization code for access token.',
+        'callback': 'An error occurred during WHOOP authorization.',
+      };
+      
+      const title = errorMessages[error] || `WHOOP Connection Error: ${error}`;
+      const description = errorDescription || 'Please try connecting again.';
+      
+      toast({
+        title,
+        description,
+        variant: "destructive",
+      });
+      
+      // Clean up URL
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+    
+    // Check for successful connection
+    const connected = params.get('connected');
+    if (connected === 'true') {
+      toast({
+        title: "WHOOP Connected",
+        description: "Your WHOOP account has been successfully connected!",
+      });
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [toast]);
+
   // Auto-sync on page load when connected
   const hasAutoSynced = useRef(false);
   useEffect(() => {
