@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { db } from "./db";
 import { users, workoutSessions, whoopRecovery } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema, insertMoodLogSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema, insertMoodLogSchema, insertCoachSchema, insertCoachClientRelationshipSchema, insertClientProfileSchema, insertBodyMetricsHistorySchema, insertClientExperienceLogSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import Stripe from "stripe";
@@ -9953,12 +9953,451 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
 
   app.get('/api/recipe-collections/:collectionId/recipes', requireAuth, async (req: AuthRequest, res) => {
     try {
-      const { collectionId } = req.params;
+      const { collectionId} = req.params;
       const recipes = await storage.getCollectionRecipes(collectionId);
       res.json(recipes);
     } catch (error) {
       console.error("Get collection recipes error:", error);
       res.status(500).json({ error: "Failed to get collection recipes" });
+    }
+  });
+
+  // ===== COACH-CLIENT SYSTEM ROUTES =====
+
+  // Coaches
+  app.post('/api/coaches', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const validated = insertCoachSchema.parse({
+        ...req.body,
+        userId: req.user.id
+      });
+      const coach = await storage.createCoach(validated);
+      res.status(201).json(coach);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Create coach error:", error);
+      res.status(500).json({ error: "Failed to create coach profile" });
+    }
+  });
+
+  app.get('/api/coaches/me', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const coach = await storage.getCoachByUserId(req.user.id);
+      if (!coach) {
+        return res.status(404).json({ error: "Coach profile not found" });
+      }
+      res.json(coach);
+    } catch (error) {
+      console.error("Get coach error:", error);
+      res.status(500).json({ error: "Failed to get coach profile" });
+    }
+  });
+
+  app.patch('/api/coaches/:coachId', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { coachId } = req.params;
+      const coach = await storage.getCoach(coachId);
+      if (!coach || coach.userId !== req.user.id) {
+        return res.status(403).json({ error: "Not authorized" });
+      }
+      const updated = await storage.updateCoach(coachId, req.body);
+      res.json(updated);
+    } catch (error) {
+      console.error("Update coach error:", error);
+      res.status(500).json({ error: "Failed to update coach profile" });
+    }
+  });
+
+  // Coach-Client Relationships
+  app.post('/api/coaches/clients', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const coach = await storage.getCoachByUserId(req.user.id);
+      if (!coach) {
+        return res.status(403).json({ error: "Not a coach" });
+      }
+      const validated = insertCoachClientRelationshipSchema.parse({
+        ...req.body,
+        coachId: coach.id
+      });
+      const relationship = await storage.addClient(validated);
+      res.status(201).json(relationship);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Add client error:", error);
+      res.status(500).json({ error: "Failed to add client" });
+    }
+  });
+
+  app.get('/api/coaches/clients', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const coach = await storage.getCoachByUserId(req.user.id);
+      if (!coach) {
+        return res.status(403).json({ error: "Not a coach" });
+      }
+      const clients = await storage.getCoachClients(coach.id);
+      res.json(clients);
+    } catch (error) {
+      console.error("Get clients error:", error);
+      res.status(500).json({ error: "Failed to get clients" });
+    }
+  });
+
+  app.get('/api/clients/coach', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const coachInfo = await storage.getClientCoach(req.user.id);
+      res.json(coachInfo || null);
+    } catch (error) {
+      console.error("Get client coach error:", error);
+      res.status(500).json({ error: "Failed to get coach info" });
+    }
+  });
+
+  app.patch('/api/coaches/clients/:relationshipId', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const coach = await storage.getCoachByUserId(req.user.id);
+      if (!coach) {
+        return res.status(403).json({ error: "Not a coach" });
+      }
+      const { relationshipId } = req.params;
+      const updated = await storage.updateClientRelationship(relationshipId, req.body);
+      res.json(updated);
+    } catch (error) {
+      console.error("Update client relationship error:", error);
+      res.status(500).json({ error: "Failed to update client relationship" });
+    }
+  });
+
+  app.delete('/api/coaches/clients/:relationshipId', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const coach = await storage.getCoachByUserId(req.user.id);
+      if (!coach) {
+        return res.status(403).json({ error: "Not a coach" });
+      }
+      const { relationshipId } = req.params;
+      await storage.removeClient(relationshipId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Remove client error:", error);
+      res.status(500).json({ error: "Failed to remove client" });
+    }
+  });
+
+  // Client Profiles
+  app.post('/api/client-profiles', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const validated = insertClientProfileSchema.parse({
+        ...req.body,
+        userId: req.user.id
+      });
+      const profile = await storage.createClientProfile(validated);
+      res.status(201).json(profile);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Create client profile error:", error);
+      res.status(500).json({ error: "Failed to create client profile" });
+    }
+  });
+
+  app.get('/api/client-profiles/:userId', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { userId } = req.params;
+      
+      // Check authorization: must be the client themselves or their coach
+      if (userId !== req.user.id) {
+        const coach = await storage.getCoachByUserId(req.user.id);
+        if (!coach) {
+          return res.status(403).json({ error: "Not authorized" });
+        }
+        const clients = await storage.getCoachClients(coach.id);
+        const isMyClient = clients.some(c => c.user?.id === userId);
+        if (!isMyClient) {
+          return res.status(403).json({ error: "Not authorized" });
+        }
+      }
+      
+      const profile = await storage.getClientProfile(userId);
+      res.json(profile || null);
+    } catch (error) {
+      console.error("Get client profile error:", error);
+      res.status(500).json({ error: "Failed to get client profile" });
+    }
+  });
+
+  app.patch('/api/client-profiles/:userId', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { userId } = req.params;
+      
+      // Only the client themselves can update their profile
+      if (userId !== req.user.id) {
+        return res.status(403).json({ error: "Not authorized" });
+      }
+      
+      const updated = await storage.updateClientProfile(userId, req.body);
+      res.json(updated);
+    } catch (error) {
+      console.error("Update client profile error:", error);
+      res.status(500).json({ error: "Failed to update client profile" });
+    }
+  });
+
+  // Body Metrics History
+  app.post('/api/body-metrics', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { userId, ...metricsData } = req.body;
+      
+      // Check authorization: must be the user themselves or their coach
+      let recordedBy = req.user.id;
+      if (userId && userId !== req.user.id) {
+        const coach = await storage.getCoachByUserId(req.user.id);
+        if (!coach) {
+          return res.status(403).json({ error: "Not authorized" });
+        }
+        const clients = await storage.getCoachClients(coach.id);
+        const isMyClient = clients.some(c => c.user?.id === userId);
+        if (!isMyClient) {
+          return res.status(403).json({ error: "Not authorized" });
+        }
+      }
+      
+      const metrics = await storage.addBodyMetrics({
+        userId: userId || req.user.id,
+        recordedBy,
+        ...metricsData
+      });
+      res.status(201).json(metrics);
+    } catch (error) {
+      console.error("Add body metrics error:", error);
+      res.status(500).json({ error: "Failed to add body metrics" });
+    }
+  });
+
+  app.get('/api/body-metrics/:userId', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { userId } = req.params;
+      const { limit } = req.query;
+      
+      // Check authorization
+      if (userId !== req.user.id) {
+        const coach = await storage.getCoachByUserId(req.user.id);
+        if (!coach) {
+          return res.status(403).json({ error: "Not authorized" });
+        }
+        const clients = await storage.getCoachClients(coach.id);
+        const isMyClient = clients.some(c => c.user?.id === userId);
+        if (!isMyClient) {
+          return res.status(403).json({ error: "Not authorized" });
+        }
+      }
+      
+      const history = await storage.getClientBodyMetricsHistory(userId, limit ? parseInt(limit as string) : 50);
+      res.json(history);
+    } catch (error) {
+      console.error("Get body metrics history error:", error);
+      res.status(500).json({ error: "Failed to get body metrics history" });
+    }
+  });
+
+  app.get('/api/body-metrics/:userId/comparison', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { userId } = req.params;
+      const { startDate, endDate } = req.query;
+      
+      // Check authorization
+      if (userId !== req.user.id) {
+        const coach = await storage.getCoachByUserId(req.user.id);
+        if (!coach) {
+          return res.status(403).json({ error: "Not authorized" });
+        }
+        const clients = await storage.getCoachClients(coach.id);
+        const isMyClient = clients.some(c => c.user?.id === userId);
+        if (!isMyClient) {
+          return res.status(403).json({ error: "Not authorized" });
+        }
+      }
+      
+      const comparison = await storage.getBodyMetricsComparison(
+        userId,
+        startDate as string,
+        endDate as string
+      );
+      res.json(comparison);
+    } catch (error) {
+      console.error("Get body metrics comparison error:", error);
+      res.status(500).json({ error: "Failed to get body metrics comparison" });
+    }
+  });
+
+  // Client Experience Logs
+  app.post('/api/experience-logs', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const validated = insertClientExperienceLogSchema.parse({
+        ...req.body,
+        userId: req.user.id
+      });
+      const log = await storage.createExperienceLog(validated);
+      res.status(201).json(log);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Create experience log error:", error);
+      res.status(500).json({ error: "Failed to create experience log" });
+    }
+  });
+
+  app.get('/api/experience-logs/:userId', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { userId } = req.params;
+      const { limit } = req.query;
+      
+      // Check authorization
+      if (userId !== req.user.id) {
+        const coach = await storage.getCoachByUserId(req.user.id);
+        if (!coach) {
+          return res.status(403).json({ error: "Not authorized" });
+        }
+        const clients = await storage.getCoachClients(coach.id);
+        const isMyClient = clients.some(c => c.user?.id === userId);
+        if (!isMyClient) {
+          return res.status(403).json({ error: "Not authorized" });
+        }
+      }
+      
+      const logs = await storage.getClientExperienceLogs(userId, limit ? parseInt(limit as string) : 50);
+      res.json(logs);
+    } catch (error) {
+      console.error("Get experience logs error:", error);
+      res.status(500).json({ error: "Failed to get experience logs" });
+    }
+  });
+
+  app.patch('/api/experience-logs/:logId', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { logId } = req.params;
+      const log = await storage.getExperienceLog(logId);
+      
+      if (!log) {
+        return res.status(404).json({ error: "Log not found" });
+      }
+      
+      // Only the client can update their own log
+      if (log.userId !== req.user.id) {
+        return res.status(403).json({ error: "Not authorized" });
+      }
+      
+      const updated = await storage.updateExperienceLog(logId, req.body);
+      res.json(updated);
+    } catch (error) {
+      console.error("Update experience log error:", error);
+      res.status(500).json({ error: "Failed to update experience log" });
+    }
+  });
+
+  app.post('/api/experience-logs/:logId/coach-feedback', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const coach = await storage.getCoachByUserId(req.user.id);
+      if (!coach) {
+        return res.status(403).json({ error: "Not a coach" });
+      }
+      
+      const { logId } = req.params;
+      const { feedback } = req.body;
+      
+      const log = await storage.getExperienceLog(logId);
+      if (!log) {
+        return res.status(404).json({ error: "Log not found" });
+      }
+      
+      // Verify this is the coach's client
+      const clients = await storage.getCoachClients(coach.id);
+      const isMyClient = clients.some(c => c.user?.id === log.userId);
+      if (!isMyClient) {
+        return res.status(403).json({ error: "Not authorized" });
+      }
+      
+      const updated = await storage.addCoachFeedback(logId, coach.id, feedback);
+      res.json(updated);
+    } catch (error) {
+      console.error("Add coach feedback error:", error);
+      res.status(500).json({ error: "Failed to add coach feedback" });
+    }
+  });
+
+  app.get('/api/coaches/experience-logs/unreviewed', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const coach = await storage.getCoachByUserId(req.user.id);
+      if (!coach) {
+        return res.status(403).json({ error: "Not a coach" });
+      }
+      
+      const logs = await storage.getUnreviewedExperienceLogs(coach.id);
+      res.json(logs);
+    } catch (error) {
+      console.error("Get unreviewed logs error:", error);
+      res.status(500).json({ error: "Failed to get unreviewed logs" });
     }
   });
 

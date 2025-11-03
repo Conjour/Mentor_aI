@@ -43,6 +43,7 @@ Preferred communication style: Simple, everyday language.
 -   **Life Bill**: Lifetime statistics tracker for cumulative metrics.
 -   **Health Education Libraries**: Comprehensive educational resources including Physiotherapy Library (with Shoulder Rehabilitation Programs) and Hydrotherapy Library, featuring search, filtering, TTS, and video demonstrations.
 -   **Social & Community Features**: Social Feed, Crews & Accountability Partners, Recipe Marketplace, and robust Authorization & Security with 11 supporting database tables and 40+ API endpoints.
+-   **Coach Dashboard System**: Professional coaching platform with client management, relationship tracking, detailed client profiles (health conditions, injuries, medications, diet preferences, lifestyle data), body metrics history with comparison analytics, experience logs with coach feedback, and comprehensive authorization framework. Supports 5 database tables, 20+ storage methods, and 25+ API endpoints with Zod validation.
 
 ### Voice Control & Accessibility
 -   **Voice Activation**: "Mentor" wake word, two-phase recognition, auto-listen/manual activation.

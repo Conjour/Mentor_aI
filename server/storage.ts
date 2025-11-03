@@ -14,6 +14,7 @@ import {
   stravaTokens, stravaActivities, moodLogs, trainingLoad, terraUsers, terraData, notificationPreferences,
   userFollows, activityPosts, postReactions, postComments, crewMessages, crewInvitations,
   crewEvents, crewEventAttendees, recipeReviews, recipeFavorites, recipeCollections, recipeCollectionItems,
+  coaches, coachClientRelationships, clientProfiles, bodyMetricsHistory, clientExperienceLogs,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type TrainingLoad, type InsertTrainingLoad,
   type HealthMetrics, type InsertHealthMetrics,
@@ -84,7 +85,12 @@ import {
   type RecipeReview, type InsertRecipeReview,
   type RecipeFavorite, type InsertRecipeFavorite,
   type RecipeCollection, type InsertRecipeCollection,
-  type RecipeCollectionItem, type InsertRecipeCollectionItem
+  type RecipeCollectionItem, type InsertRecipeCollectionItem,
+  type Coach, type InsertCoach,
+  type CoachClientRelationship, type InsertCoachClientRelationship,
+  type ClientProfile, type InsertClientProfile,
+  type BodyMetricsHistory, type InsertBodyMetricsHistory,
+  type ClientExperienceLog, type InsertClientExperienceLog
 } from "@shared/schema";
 import { eq, and, desc, sql, gte, lte, or, ilike } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -3581,6 +3587,247 @@ export class DatabaseStorage implements IStorage {
       .where(eq(processedDeposits.userId, userId))
       .orderBy(desc(processedDeposits.processedAt))
       .limit(limit);
+  }
+
+  // Coach-Client System
+
+  // Coaches
+  async createCoach(coach: InsertCoach): Promise<Coach> {
+    const [created] = await db.insert(coaches).values(coach).returning();
+    return created;
+  }
+
+  async getCoachByUserId(userId: string): Promise<Coach | undefined> {
+    const [coach] = await db.select().from(coaches).where(eq(coaches.userId, userId));
+    return coach;
+  }
+
+  async getCoach(coachId: string): Promise<Coach | undefined> {
+    const [coach] = await db.select().from(coaches).where(eq(coaches.id, coachId));
+    return coach;
+  }
+
+  async updateCoach(coachId: string, data: Partial<InsertCoach>): Promise<Coach> {
+    const [updated] = await db.update(coaches).set(data).where(eq(coaches.id, coachId)).returning();
+    return updated;
+  }
+
+  async isCoach(userId: string): Promise<boolean> {
+    const coach = await this.getCoachByUserId(userId);
+    return !!coach;
+  }
+
+  // Coach-Client Relationships
+  async addClient(relationship: InsertCoachClientRelationship): Promise<CoachClientRelationship> {
+    const [created] = await db.insert(coachClientRelationships).values(relationship).returning();
+    return created;
+  }
+
+  async getCoachClients(coachId: string): Promise<any[]> {
+    const relationships = await db
+      .select({
+        relationship: coachClientRelationships,
+        user: users,
+        healthMetrics: healthMetrics,
+        clientProfile: clientProfiles
+      })
+      .from(coachClientRelationships)
+      .leftJoin(users, eq(users.id, coachClientRelationships.clientId))
+      .leftJoin(healthMetrics, eq(healthMetrics.userId, coachClientRelationships.clientId))
+      .leftJoin(clientProfiles, eq(clientProfiles.userId, coachClientRelationships.clientId))
+      .where(and(
+        eq(coachClientRelationships.coachId, coachId),
+        eq(coachClientRelationships.status, 'active')
+      ))
+      .orderBy(desc(coachClientRelationships.createdAt));
+
+    // Get current workout plan for each client
+    const clientsWithPlans = await Promise.all(
+      relationships.map(async (rel) => {
+        const currentPlan = await db
+          .select()
+          .from(workoutPlans)
+          .where(eq(workoutPlans.userId, rel.user!.id))
+          .orderBy(desc(workoutPlans.createdAt))
+          .limit(1);
+
+        // Get latest body metrics
+        const latestMetrics = await db
+          .select()
+          .from(bodyMetricsHistory)
+          .where(eq(bodyMetricsHistory.userId, rel.user!.id))
+          .orderBy(desc(bodyMetricsHistory.recordedDate))
+          .limit(1);
+
+        return {
+          ...rel,
+          currentWorkoutPlan: currentPlan[0] || null,
+          latestBodyMetrics: latestMetrics[0] || null
+        };
+      })
+    );
+
+    return clientsWithPlans;
+  }
+
+  async getClientCoach(clientId: string): Promise<any | undefined> {
+    const [relationship] = await db
+      .select({
+        relationship: coachClientRelationships,
+        coach: coaches,
+        user: users
+      })
+      .from(coachClientRelationships)
+      .leftJoin(coaches, eq(coaches.id, coachClientRelationships.coachId))
+      .leftJoin(users, eq(users.id, coaches.userId))
+      .where(and(
+        eq(coachClientRelationships.clientId, clientId),
+        eq(coachClientRelationships.status, 'active')
+      ));
+
+    return relationship;
+  }
+
+  async updateClientRelationship(relationshipId: string, data: Partial<InsertCoachClientRelationship>): Promise<CoachClientRelationship> {
+    const [updated] = await db.update(coachClientRelationships).set(data).where(eq(coachClientRelationships.id, relationshipId)).returning();
+    return updated;
+  }
+
+  async removeClient(relationshipId: string): Promise<void> {
+    await db.update(coachClientRelationships)
+      .set({ status: 'inactive' })
+      .where(eq(coachClientRelationships.id, relationshipId));
+  }
+
+  // Client Profiles
+  async createClientProfile(profile: InsertClientProfile): Promise<ClientProfile> {
+    const [created] = await db.insert(clientProfiles).values(profile).returning();
+    return created;
+  }
+
+  async getClientProfile(userId: string): Promise<ClientProfile | undefined> {
+    const [profile] = await db.select().from(clientProfiles).where(eq(clientProfiles.userId, userId));
+    return profile;
+  }
+
+  async updateClientProfile(userId: string, data: Partial<InsertClientProfile>): Promise<ClientProfile> {
+    const [updated] = await db.update(clientProfiles)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(clientProfiles.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  // Body Metrics History
+  async addBodyMetrics(metrics: InsertBodyMetricsHistory): Promise<BodyMetricsHistory> {
+    const [created] = await db.insert(bodyMetricsHistory).values(metrics).returning();
+    return created;
+  }
+
+  async getClientBodyMetricsHistory(userId: string, limit: number = 50): Promise<BodyMetricsHistory[]> {
+    return db.select().from(bodyMetricsHistory)
+      .where(eq(bodyMetricsHistory.userId, userId))
+      .orderBy(desc(bodyMetricsHistory.recordedDate))
+      .limit(limit);
+  }
+
+  async getBodyMetricsByWorkoutPlan(workoutPlanId: string): Promise<BodyMetricsHistory[]> {
+    return db.select().from(bodyMetricsHistory)
+      .where(eq(bodyMetricsHistory.workoutPlanId, workoutPlanId))
+      .orderBy(desc(bodyMetricsHistory.recordedDate));
+  }
+
+  async getBodyMetricsComparison(userId: string, startDate: string, endDate: string): Promise<{start: BodyMetricsHistory | null, end: BodyMetricsHistory | null}> {
+    const [startMetrics] = await db.select().from(bodyMetricsHistory)
+      .where(and(
+        eq(bodyMetricsHistory.userId, userId),
+        gte(bodyMetricsHistory.recordedDate, startDate)
+      ))
+      .orderBy(bodyMetricsHistory.recordedDate)
+      .limit(1);
+
+    const [endMetrics] = await db.select().from(bodyMetricsHistory)
+      .where(and(
+        eq(bodyMetricsHistory.userId, userId),
+        lte(bodyMetricsHistory.recordedDate, endDate)
+      ))
+      .orderBy(desc(bodyMetricsHistory.recordedDate))
+      .limit(1);
+
+    return {
+      start: startMetrics || null,
+      end: endMetrics || null
+    };
+  }
+
+  // Client Experience Logs
+  async createExperienceLog(log: InsertClientExperienceLog): Promise<ClientExperienceLog> {
+    const [created] = await db.insert(clientExperienceLogs).values(log).returning();
+    return created;
+  }
+
+  async getClientExperienceLogs(userId: string, limit: number = 50): Promise<ClientExperienceLog[]> {
+    return db.select().from(clientExperienceLogs)
+      .where(eq(clientExperienceLogs.userId, userId))
+      .orderBy(desc(clientExperienceLogs.logDate))
+      .limit(limit);
+  }
+
+  async getExperienceLog(logId: string): Promise<ClientExperienceLog | undefined> {
+    const [log] = await db.select().from(clientExperienceLogs).where(eq(clientExperienceLogs.id, logId));
+    return log;
+  }
+
+  async updateExperienceLog(logId: string, data: Partial<InsertClientExperienceLog>): Promise<ClientExperienceLog> {
+    const [updated] = await db.update(clientExperienceLogs)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(clientExperienceLogs.id, logId))
+      .returning();
+    return updated;
+  }
+
+  async addCoachFeedback(logId: string, coachId: string, feedback: string): Promise<ClientExperienceLog> {
+    const [updated] = await db.update(clientExperienceLogs)
+      .set({
+        coachFeedback: feedback,
+        coachReviewedBy: coachId,
+        coachReviewedAt: new Date(),
+        updatedAt: new Date()
+      })
+      .where(eq(clientExperienceLogs.id, logId))
+      .returning();
+    return updated;
+  }
+
+  async getUnreviewedExperienceLogs(coachId: string, limit: number = 20): Promise<any[]> {
+    // Get all clients for this coach
+    const clientRelationships = await db
+      .select({ clientId: coachClientRelationships.clientId })
+      .from(coachClientRelationships)
+      .where(and(
+        eq(coachClientRelationships.coachId, coachId),
+        eq(coachClientRelationships.status, 'active')
+      ));
+
+    const clientIds = clientRelationships.map(r => r.clientId);
+    if (clientIds.length === 0) return [];
+
+    // Get unreviewed logs from those clients
+    const logs = await db
+      .select({
+        log: clientExperienceLogs,
+        user: users
+      })
+      .from(clientExperienceLogs)
+      .leftJoin(users, eq(users.id, clientExperienceLogs.userId))
+      .where(and(
+        sql`${clientExperienceLogs.userId} = ANY(${clientIds})`,
+        sql`${clientExperienceLogs.coachReviewedAt} IS NULL`
+      ))
+      .orderBy(desc(clientExperienceLogs.logDate))
+      .limit(limit);
+
+    return logs;
   }
 }
 
