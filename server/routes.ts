@@ -1255,6 +1255,52 @@ Return ONLY the JSON object, no additional text.`
     res.json(likes);
   });
 
+  // Text-to-Speech route with OpenAI
+  app.post("/api/text-to-speech", async (req, res) => {
+    try {
+      const { text, voice = "nova" } = req.body;
+
+      if (!text || typeof text !== 'string') {
+        return res.status(400).json({ error: "Text is required" });
+      }
+
+      if (text.length > 4096) {
+        return res.status(400).json({ error: "Text is too long (max 4096 characters)" });
+      }
+
+      const validVoices = ["alloy", "echo", "fable", "onyx", "nova", "shimmer"];
+      if (!validVoices.includes(voice)) {
+        return res.status(400).json({ error: "Invalid voice. Must be one of: " + validVoices.join(", ") });
+      }
+
+      if (!openai) {
+        return res.status(500).json({ error: "OpenAI API not configured" });
+      }
+
+      const mp3Response = await openai.audio.speech.create({
+        model: "tts-1",
+        voice: voice as any,
+        input: text,
+      });
+
+      const buffer = Buffer.from(await mp3Response.arrayBuffer());
+      const base64Audio = buffer.toString('base64');
+
+      res.json({
+        success: true,
+        audio: base64Audio,
+        format: 'mp3',
+        voice: voice
+      });
+    } catch (error: any) {
+      console.error("TTS error:", error);
+      res.status(500).json({ 
+        error: "Failed to generate speech",
+        details: error.message 
+      });
+    }
+  });
+
   // Nutrition Plan routes
   app.get("/api/users/:userId/nutrition-plans", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     const plans = await storage.getNutritionPlans(req.params.userId, 5);
