@@ -300,27 +300,9 @@ export default function Profile() {
     if (previewAudio) {
       previewAudio.pause();
       previewAudio.currentTime = 0;
+      setPreviewAudio(null);
     }
 
-    const audio = new Audio();
-    audio.onended = () => {
-      setPreviewingVoice(null);
-      setPreviewAudio(null);
-    };
-    
-    audio.onerror = (e) => {
-      console.error('Audio playback error:', e);
-      setPreviewingVoice(null);
-      setPreviewAudio(null);
-      setLoadingPreview(null);
-      toast({
-        title: "Playback Error",
-        description: "Failed to play audio. Please try again.",
-        variant: "destructive",
-      });
-    };
-
-    setPreviewAudio(audio);
     setLoadingPreview(voice);
     
     try {
@@ -334,8 +316,8 @@ export default function Profile() {
       });
 
       if (!response.ok) {
-        const error = await response.text();
-        throw new Error(error || 'Failed to generate preview');
+        const errorText = await response.text();
+        throw new Error(errorText || 'Failed to generate preview');
       }
 
       const data = await response.json();
@@ -343,17 +325,51 @@ export default function Profile() {
         throw new Error('No audio data received');
       }
 
-      audio.src = `data:audio/mpeg;base64,${data.audio}`;
-      setPreviewingVoice(voice);
-      setLoadingPreview(null);
+      const audio = new Audio();
       
-      await audio.play();
+      audio.oncanplaythrough = () => {
+        setPreviewingVoice(voice);
+        setLoadingPreview(null);
+        audio.play().catch(err => {
+          console.error('Play error:', err);
+          setPreviewingVoice(null);
+          setPreviewAudio(null);
+          toast({
+            title: "Playback Error",
+            description: "Failed to play audio. Please try again.",
+            variant: "destructive",
+          });
+        });
+      };
+
+      audio.onended = () => {
+        setPreviewingVoice(null);
+        setPreviewAudio(null);
+      };
+      
+      audio.onerror = (e) => {
+        console.error('Audio error event:', e);
+        const target = e.target as HTMLAudioElement;
+        const errorDetails = target.error ? `Error code: ${target.error.code}` : 'Unknown error';
+        console.error('Audio error details:', errorDetails);
+        setPreviewingVoice(null);
+        setPreviewAudio(null);
+        setLoadingPreview(null);
+        toast({
+          title: "Audio Error",
+          description: "Failed to load audio preview. The browser may not support the format.",
+          variant: "destructive",
+        });
+      };
+
+      setPreviewAudio(audio);
+      audio.src = `data:audio/mpeg;base64,${data.audio}`;
+      audio.load();
     } catch (error) {
       console.error('Voice preview error:', error);
       setLoadingPreview(null);
       setPreviewingVoice(null);
       setPreviewAudio(null);
-      audio.pause();
       toast({
         title: "Preview Error",
         description: error instanceof Error ? error.message : "Failed to generate voice preview",
