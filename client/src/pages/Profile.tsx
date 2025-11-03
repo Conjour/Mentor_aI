@@ -314,22 +314,31 @@ export default function Profile() {
         body: JSON.stringify({ text: sampleText, voice }),
       });
 
-      if (!response.ok) throw new Error('Failed to generate preview');
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(error || 'Failed to generate preview');
+      }
 
-      const { audio: base64Audio } = await response.json();
-      const audio = new Audio(`data:audio/mp3;base64,${base64Audio}`);
+      const data = await response.json();
+      if (!data.audio) {
+        throw new Error('No audio data received');
+      }
+
+      const audio = new Audio(`data:audio/mpeg;base64,${data.audio}`);
       
       audio.onended = () => {
         setPreviewingVoice(null);
         setPreviewAudio(null);
       };
       
-      audio.onerror = () => {
+      audio.onerror = (e) => {
+        console.error('Audio playback error:', e);
         setPreviewingVoice(null);
         setPreviewAudio(null);
+        setLoadingPreview(null);
         toast({
           title: "Playback Error",
-          description: "Failed to play audio preview",
+          description: "Failed to play audio. Your browser may have blocked autoplay.",
           variant: "destructive",
         });
       };
@@ -337,13 +346,28 @@ export default function Profile() {
       setPreviewAudio(audio);
       setPreviewingVoice(voice);
       setLoadingPreview(null);
-      await audio.play();
+      
+      try {
+        await audio.play();
+      } catch (playError) {
+        console.error('Play error:', playError);
+        setPreviewingVoice(null);
+        setPreviewAudio(null);
+        setLoadingPreview(null);
+        toast({
+          title: "Playback Error",
+          description: "Browser blocked autoplay. Please try again.",
+          variant: "destructive",
+        });
+      }
     } catch (error) {
       console.error('Voice preview error:', error);
       setLoadingPreview(null);
+      setPreviewingVoice(null);
+      setPreviewAudio(null);
       toast({
         title: "Preview Error",
-        description: "Failed to generate voice preview",
+        description: error instanceof Error ? error.message : "Failed to generate voice preview",
         variant: "destructive",
       });
     }
