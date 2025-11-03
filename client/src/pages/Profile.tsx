@@ -325,6 +325,14 @@ export default function Profile() {
         throw new Error('No audio data received');
       }
 
+      const binaryString = atob(data.audio);
+      const bytes = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: 'audio/mpeg' });
+      const audioUrl = URL.createObjectURL(blob);
+
       const audio = new Audio();
       
       audio.oncanplaythrough = () => {
@@ -334,6 +342,7 @@ export default function Profile() {
           console.error('Play error:', err);
           setPreviewingVoice(null);
           setPreviewAudio(null);
+          URL.revokeObjectURL(audioUrl);
           toast({
             title: "Playback Error",
             description: "Failed to play audio. Please try again.",
@@ -345,6 +354,7 @@ export default function Profile() {
       audio.onended = () => {
         setPreviewingVoice(null);
         setPreviewAudio(null);
+        URL.revokeObjectURL(audioUrl);
       };
       
       audio.onerror = (e) => {
@@ -355,15 +365,16 @@ export default function Profile() {
         setPreviewingVoice(null);
         setPreviewAudio(null);
         setLoadingPreview(null);
+        URL.revokeObjectURL(audioUrl);
         toast({
           title: "Audio Error",
-          description: "Failed to load audio preview. The browser may not support the format.",
+          description: "Failed to load audio preview. Please try again or contact support.",
           variant: "destructive",
         });
       };
 
       setPreviewAudio(audio);
-      audio.src = `data:audio/mpeg;base64,${data.audio}`;
+      audio.src = audioUrl;
       audio.load();
     } catch (error) {
       console.error('Voice preview error:', error);
