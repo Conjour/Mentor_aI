@@ -2004,6 +2004,199 @@ export const insertProcessedDepositSchema = createInsertSchema(processedDeposits
   processedAt: true,
 });
 
+// Coach-Client System
+export const coaches = pgTable("coaches", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  specialization: text("specialization").array(), // strength, nutrition, wellness, rehabilitation, etc.
+  certifications: text("certifications").array(),
+  bio: text("bio"),
+  yearsExperience: integer("years_experience"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const coachClientRelationships = pgTable("coach_client_relationships", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  coachId: varchar("coach_id").notNull().references(() => coaches.id, { onDelete: "cascade" }),
+  clientId: varchar("client_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  status: text("status").default('active'), // active, inactive, pending
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const clientProfiles = pgTable("client_profiles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  
+  // Goals & Preferences
+  primaryGoal: text("primary_goal"), // weight_loss, muscle_gain, endurance, rehabilitation, general_fitness
+  secondaryGoals: text("secondary_goals").array(),
+  trainingExperience: text("training_experience"), // beginner, intermediate, advanced
+  availableEquipment: text("available_equipment").array(),
+  workoutFrequency: integer("workout_frequency"), // times per week
+  sessionDuration: integer("session_duration"), // minutes
+  
+  // Health Information
+  medicalConditions: text("medical_conditions").array(),
+  previousInjuries: jsonb("previous_injuries"), // [{injury: string, date: string, status: string, notes: string}]
+  currentInjuries: text("current_injuries").array(),
+  medications: text("medications").array(),
+  surgeries: jsonb("surgeries"), // [{type: string, date: string, notes: string}]
+  
+  // Diet & Nutrition
+  dietType: text("diet_type"), // omnivore, vegetarian, vegan, pescatarian, keto, paleo
+  mealPreferences: text("meal_preferences").array(),
+  supplementsUsed: text("supplements_used").array(),
+  waterIntakeGoal: integer("water_intake_goal"), // ml per day
+  
+  // Lifestyle
+  sleepHoursAverage: real("sleep_hours_average"),
+  stressLevel: text("stress_level"), // low, moderate, high
+  occupation: text("occupation"),
+  activityLevel: text("activity_level"), // sedentary, lightly_active, moderately_active, very_active
+  
+  // Emergency Contact
+  emergencyContactName: text("emergency_contact_name"),
+  emergencyContactPhone: text("emergency_contact_phone"),
+  emergencyContactRelation: text("emergency_contact_relation"),
+  
+  // Metadata
+  onboardingCompleted: boolean("onboarding_completed").default(false),
+  lastAssessmentDate: date("last_assessment_date"),
+  nextAssessmentDate: date("next_assessment_date"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const bodyMetricsHistory = pgTable("body_metrics_history", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  workoutPlanId: varchar("workout_plan_id").references(() => workoutPlans.id, { onDelete: "set null" }),
+  
+  // Body Composition
+  weight: real("weight"), // lbs or kg
+  bodyFatPercentage: real("body_fat_percentage"),
+  muscleMass: real("muscle_mass"),
+  bmi: real("bmi"),
+  
+  // Measurements (in inches or cm)
+  chest: real("chest"),
+  waist: real("waist"),
+  hips: real("hips"),
+  leftBicep: real("left_bicep"),
+  rightBicep: real("right_bicep"),
+  leftThigh: real("left_thigh"),
+  rightThigh: real("right_thigh"),
+  leftCalf: real("left_calf"),
+  rightCalf: real("right_calf"),
+  neck: real("neck"),
+  shoulders: real("shoulders"),
+  
+  // Performance Metrics
+  restingHeartRate: integer("resting_heart_rate"),
+  bloodPressureSystolic: integer("blood_pressure_systolic"),
+  bloodPressureDiastolic: integer("blood_pressure_diastolic"),
+  vo2Max: real("vo2_max"),
+  
+  // Notes
+  notes: text("notes"),
+  photoUrls: text("photo_urls").array(), // progress photos
+  
+  // Metadata
+  recordedDate: date("recorded_date").notNull(),
+  recordedBy: varchar("recorded_by").references(() => users.id), // coach or self
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const clientExperienceLogs = pgTable("client_experience_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  workoutPlanId: varchar("workout_plan_id").references(() => workoutPlans.id, { onDelete: "set null" }),
+  
+  // Experience Details
+  logDate: date("log_date").notNull(),
+  sessionType: text("session_type"), // workout, nutrition_check, assessment, consultation
+  duration: integer("duration"), // minutes
+  
+  // Subjective Feedback
+  energyLevel: integer("energy_level"), // 1-10
+  motivationLevel: integer("motivation_level"), // 1-10
+  difficultyRating: integer("difficulty_rating"), // 1-10
+  enjoymentRating: integer("enjoyment_rating"), // 1-10
+  
+  // Physical Feedback
+  painLevel: integer("pain_level"), // 0-10
+  painLocation: text("pain_location").array(),
+  soreness: text("soreness"), // none, mild, moderate, severe
+  sorenessAreas: text("soreness_areas").array(),
+  
+  // Performance
+  performanceRating: integer("performance_rating"), // 1-10 (how well they performed)
+  completionRate: integer("completion_rate"), // percentage of workout completed
+  personalRecords: jsonb("personal_records"), // [{exercise: string, metric: string, value: number}]
+  
+  // Qualitative Feedback
+  notes: text("notes"),
+  challengesFaced: text("challenges_faced"),
+  wins: text("wins"),
+  questionsForCoach: text("questions_for_coach"),
+  
+  // Coach Response
+  coachFeedback: text("coach_feedback"),
+  coachReviewedAt: timestamp("coach_reviewed_at"),
+  coachReviewedBy: varchar("coach_reviewed_by").references(() => coaches.id),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Insert Schemas
+export const insertCoachSchema = createInsertSchema(coaches).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCoachClientRelationshipSchema = createInsertSchema(coachClientRelationships).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertClientProfileSchema = createInsertSchema(clientProfiles).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertBodyMetricsHistorySchema = createInsertSchema(bodyMetricsHistory).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertClientExperienceLogSchema = createInsertSchema(clientExperienceLogs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Types
+export type InsertCoach = z.infer<typeof insertCoachSchema>;
+export type Coach = typeof coaches.$inferSelect;
+
+export type InsertCoachClientRelationship = z.infer<typeof insertCoachClientRelationshipSchema>;
+export type CoachClientRelationship = typeof coachClientRelationships.$inferSelect;
+
+export type InsertClientProfile = z.infer<typeof insertClientProfileSchema>;
+export type ClientProfile = typeof clientProfiles.$inferSelect;
+
+export type InsertBodyMetricsHistory = z.infer<typeof insertBodyMetricsHistorySchema>;
+export type BodyMetricsHistory = typeof bodyMetricsHistory.$inferSelect;
+
+export type InsertClientExperienceLog = z.infer<typeof insertClientExperienceLogSchema>;
+export type ClientExperienceLog = typeof clientExperienceLogs.$inferSelect;
+
 // Types
 export type InsertTokenConfig = z.infer<typeof insertTokenConfigSchema>;
 export type TokenConfig = typeof tokenConfig.$inferSelect;
