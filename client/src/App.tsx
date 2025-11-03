@@ -355,7 +355,7 @@ function AuthenticatedApp({ isVoiceOpen, setIsVoiceOpen, style }: {
   style: Record<string, string>; 
 }) {
   useNotifications(); // Enable browser notifications for reminders
-  const [showFloatingVoice, setShowFloatingVoice] = useState(false);
+  const [showFloatingVoice, setShowFloatingVoice] = useState(true);
 
   return (
     <SidebarProvider style={style as React.CSSProperties}>
