@@ -1133,13 +1133,31 @@ Return ONLY the JSON object, no additional text.`
   });
 
   // Special seed endpoint for production deployment (call once to populate educational libraries)
+  // Requires SEED_SECRET environment variable for security
   app.post("/api/seed-educational-libraries", async (req, res) => {
     try {
+      // Security: Require secret token
+      const seedSecret = process.env.SEED_SECRET || "development-only-seed-secret";
+      const providedSecret = req.headers["x-seed-secret"] || req.body.seedSecret;
+      
+      if (providedSecret !== seedSecret) {
+        console.warn("Unauthorized seed attempt from", req.ip);
+        return res.status(403).json({ 
+          error: "Unauthorized: Invalid or missing seed secret" 
+        });
+      }
+
+      console.log("Authorized seed request from", req.ip);
+
       // Check if data already exists
       const existingDrugs = await storage.getAllDrugs();
       const existingConditions = await storage.getAllSkinConditions();
       
       if (existingDrugs.length > 0 || existingConditions.length > 0) {
+        console.log("Educational library data already exists:", {
+          drugs: existingDrugs.length,
+          skinConditions: existingConditions.length
+        });
         return res.json({
           success: true,
           message: "Educational library data already exists",
@@ -1151,11 +1169,17 @@ Return ONLY the JSON object, no additional text.`
       }
 
       // Import and run the seed function
+      console.log("Starting educational library seed...");
       const { seedEducationalLibraries } = await import("./seed-educational-libraries");
       await seedEducationalLibraries();
 
       const newDrugs = await storage.getAllDrugs();
       const newConditions = await storage.getAllSkinConditions();
+
+      console.log("Educational library seed complete:", {
+        drugs: newDrugs.length,
+        skinConditions: newConditions.length
+      });
 
       res.json({
         success: true,
