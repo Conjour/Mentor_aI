@@ -871,13 +871,13 @@ export default function WorkoutPlans() {
   if (plansLoading) {
     return (
       <div className="space-y-6">
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div className="flex-1">
-            <h1 className="text-3xl font-serif font-bold">Workout Plans</h1>
-            <p className="text-muted-foreground mt-1">AI-powered personalized training</p>
-            <p className="mt-3 text-sm text-orange-600 dark:text-orange-400 font-medium flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4" />
-              Always stretch the muscle groups you intend to train to reduce chance of injury and get proper range of motion
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div className="flex-1 min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-serif font-bold break-words">Workout Plans</h1>
+            <p className="text-muted-foreground mt-1 text-sm sm:text-base">AI-powered personalized training</p>
+            <p className="mt-3 text-xs sm:text-sm text-orange-600 dark:text-orange-400 font-medium flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+              <span>Always stretch the muscle groups you intend to train to reduce chance of injury and get proper range of motion</span>
             </p>
           </div>
           <Skeleton className="h-10 w-40" />
@@ -894,16 +894,16 @@ export default function WorkoutPlans() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div className="flex-1">
-          <h1 className="text-3xl font-serif font-bold" data-testid="heading-workout-plans">Workout Plans</h1>
-          <p className="text-muted-foreground mt-1" data-testid="text-subtitle">AI-powered personalized training</p>
-          <p className="mt-3 text-sm text-orange-600 dark:text-orange-400 font-medium flex items-center gap-2" data-testid="text-safety-reminder">
-            <AlertTriangle className="h-4 w-4" />
-            Always stretch the muscle groups you intend to train to reduce chance of injury and get proper range of motion
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold break-words" data-testid="heading-workout-plans">Workout Plans</h1>
+          <p className="text-muted-foreground mt-1 text-sm sm:text-base" data-testid="text-subtitle">AI-powered personalized training</p>
+          <p className="mt-3 text-xs sm:text-sm text-orange-600 dark:text-orange-400 font-medium flex items-start gap-2" data-testid="text-safety-reminder">
+            <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+            <span>Always stretch the muscle groups you intend to train to reduce chance of injury and get proper range of motion</span>
           </p>
         </div>
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-2 flex-wrap w-full sm:w-auto">
           <Button 
             variant="outline"
             onClick={() => loadRockHardMutation.mutate()}
