@@ -7083,12 +7083,12 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       console.log("Query date range:", { start: startStr, end: endStr });
       
       const [profileRes, bodyRes, recoveryRes, sleepRes, workoutRes, cycleRes] = await Promise.all([
-        fetch(`${baseUrl}/v1/user/profile/basic`, { headers }),
-        fetch(`${baseUrl}/v1/user/measurement/body`, { headers }),
-        fetch(`${baseUrl}/v1/recovery?start=${startStr}&end=${endStr}`, { headers }),
-        fetch(`${baseUrl}/v1/activity/sleep?start=${startStr}&end=${endStr}`, { headers }),
-        fetch(`${baseUrl}/v1/activity/workout?start=${startStr}&end=${endStr}`, { headers }),
-        fetch(`${baseUrl}/v1/cycle?start=${startStr}&end=${endStr}`, { headers }),
+        fetch(`${baseUrl}/v2/user/profile`, { headers }),
+        fetch(`${baseUrl}/v2/user/body_measurement`, { headers }),
+        fetch(`${baseUrl}/v2/recovery?start=${startStr}&end=${endStr}`, { headers }),
+        fetch(`${baseUrl}/v2/activity/sleep?start=${startStr}&end=${endStr}`, { headers }),
+        fetch(`${baseUrl}/v2/activity/workout?start=${startStr}&end=${endStr}`, { headers }),
+        fetch(`${baseUrl}/v2/cycle?start=${startStr}&end=${endStr}`, { headers }),
       ]);
       
       console.log("WHOOP API responses:", {
