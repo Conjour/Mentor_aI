@@ -6883,6 +6883,16 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
 
   // WHOOP Integration Routes
   
+  // Helper to get the correct redirect URI based on environment
+  const getWhoopRedirectUri = (req: Request): string => {
+    const host = req.get('host') || '';
+    if (host.includes('nutritionmentor.replit.app')) {
+      return 'https://nutritionmentor.replit.app/api/whoop/callback';
+    } else {
+      return `https://${host}/api/whoop/callback`;
+    }
+  };
+
   // OAuth authorization URL
   app.get("/api/whoop/auth-url", requireAuth, async (req: AuthRequest, res) => {
     try {
@@ -6904,7 +6914,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       // Include userId in state to maintain session across OAuth redirect
       const state = JSON.stringify({ userId: req.userId, rand: Math.random().toString(36).substring(2, 15) });
       const encodedState = Buffer.from(state).toString('base64');
-      const redirectUri = 'https://nutritionmentor.replit.app/api/whoop/callback';
+      const redirectUri = getWhoopRedirectUri(req);
       
       const authUrl = `https://api.prod.whoop.com/oauth/oauth2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${encodeURIComponent(scopes)}&state=${encodedState}`;
       
@@ -6958,8 +6968,8 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         return res.redirect('/?whoop_error=config');
       }
 
-      const redirectUri = 'https://nutritionmentor.replit.app/api/whoop/callback';
-      console.log("WHOOP callback: exchanging code for token");
+      const redirectUri = getWhoopRedirectUri(req);
+      console.log("WHOOP callback: exchanging code for token, redirectUri:", redirectUri);
       
       const tokenResponse = await fetch('https://api.prod.whoop.com/oauth/oauth2/token', {
         method: 'POST',
