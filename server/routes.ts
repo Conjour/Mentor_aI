@@ -8448,7 +8448,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
   // Server-side translation cache with 24-hour TTL
   const translationCache = new Map<string, { translation: any, timestamp: number }>();
   const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
-  const TRANSLATION_VERSION = "v5"; // Increment this to invalidate all cached translations
+  const TRANSLATION_VERSION = "v6"; // Increment this to invalidate all cached translations
 
   // Translate exercises from Spanish to English using comprehensive manual mapping
   app.post("/api/exercises/translate", async (req, res) => {
@@ -8603,6 +8603,14 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         "asistida": "assisted",
         "asistido": "assisted",
         "entre bancos": "between benches",
+        "cerrado": "closed",
+        "cerrada": "closed",
+        "abierto": "open",
+        "abierta": "open",
+        "asiento": "seat",
+        "ajuste": "adjust",
+        "ajusta": "adjust",
+        "ajustar": "adjust",
         
         // Action verbs
         "comience": "begin",
@@ -8791,20 +8799,24 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         let translated = text.toLowerCase();
         
         // Replace all mapped terms (order matters - more specific first)
+        // Use word boundaries to avoid replacing parts of words
         const sortedEntries = Object.entries(translationMap).sort((a, b) => b[0].length - a[0].length);
         sortedEntries.forEach(([spanish, english]) => {
-          const regex = new RegExp(spanish.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+          // Escape special regex characters
+          const escapedSpanish = spanish.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          // Match whole words only using word boundaries or spaces
+          const regex = new RegExp(`\\b${escapedSpanish}\\b`, 'gi');
           translated = translated.replace(regex, english);
         });
         
-        // Translate remaining Spanish connectors
+        // Translate remaining Spanish connectors (with word boundaries)
         translated = translated
-          .replace(/\s+con\s+/g, ' with ')
-          .replace(/\s+de\s+/g, ' ')  // Remove 'de' as it's often unnecessary in English
-          .replace(/\s+en\s+/g, ' on ')
-          .replace(/\s+a\s+/g, ' to ')
-          .replace(/\s+y\s+/g, ' and ')
-          .replace(/\s+o\s+/g, ' or ');
+          .replace(/\bcon\b/g, 'with')
+          .replace(/\bde\b/g, '')  // Remove 'de' as it's often unnecessary in English
+          .replace(/\ben\b/g, 'on')
+          .replace(/\ba\b/g, 'to')
+          .replace(/\by\b/g, 'and')
+          .replace(/\bo\b/g, 'or');
         
         // Clean up extra spaces
         translated = translated.replace(/\s+/g, ' ').trim();
