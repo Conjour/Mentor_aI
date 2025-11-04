@@ -54,6 +54,11 @@ export default function Analytics() {
     enabled: !!user?.id,
   });
 
+  const { data: correlationData, isLoading: correlationLoading } = useQuery({
+    queryKey: ['/api/analytics/correlation-matrix', '90'],
+    enabled: !!user?.id,
+  });
+
   // Process training load data for charts
   const trainingLoadChartData = (trainingLoad || [])
     .slice(-30)
@@ -273,6 +278,7 @@ export default function Analytics() {
           <TabsTrigger value="mood" data-testid="tab-mood">Mood & Energy</TabsTrigger>
           <TabsTrigger value="habits" data-testid="tab-habits">Habits</TabsTrigger>
           <TabsTrigger value="biohacking" data-testid="tab-biohacking">Biohacking</TabsTrigger>
+          <TabsTrigger value="correlations" data-testid="tab-correlations">Correlations</TabsTrigger>
         </TabsList>
 
         <TabsContent value="training" className="space-y-4">
@@ -560,6 +566,107 @@ export default function Analytics() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        <TabsContent value="correlations" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Health Metrics Correlation Matrix</CardTitle>
+              <CardDescription>
+                Discover relationships between different health metrics (90-day analysis)
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {correlationLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <p className="text-muted-foreground">Loading correlation data...</p>
+                </div>
+              ) : correlationData?.strongCorrelations?.length > 0 ? (
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4">Strongest Correlations</h3>
+                    <div className="space-y-3">
+                      {correlationData.strongCorrelations.map((corr: any, index: number) => {
+                        const corrValue = (corr.correlation * 100).toFixed(0);
+                        const absCorr = Math.abs(corr.correlation);
+                        const bgColor = corr.direction === 'positive' 
+                          ? absCorr > 0.7 ? 'bg-green-500/10 border-green-500/30' : 'bg-green-500/5 border-green-500/20'
+                          : absCorr > 0.7 ? 'bg-red-500/10 border-red-500/30' : 'bg-red-500/5 border-red-500/20';
+                        
+                        return (
+                          <div key={index} className={`p-4 rounded-lg border ${bgColor}`} data-testid={`correlation-${index}`}>
+                            <div className="flex items-center justify-between mb-2">
+                              <div className="flex-1">
+                                <div className="font-medium">
+                                  {corr.metric1} ↔ {corr.metric2}
+                                </div>
+                                <div className="text-xs text-muted-foreground mt-1">
+                                  {corr.strength === 'strong' ? 'Strong' : 'Moderate'} {corr.direction} correlation
+                                  ({corr.sampleSize} data points)
+                                </div>
+                              </div>
+                              <div className={`text-2xl font-bold ${corr.direction === 'positive' ? 'text-green-600' : 'text-red-600'}`}>
+                                {corr.direction === 'positive' ? '+' : ''}{corrValue}%
+                              </div>
+                            </div>
+                            <div className="w-full bg-muted rounded-full h-2">
+                              <div 
+                                className={`h-2 rounded-full ${corr.direction === 'positive' ? 'bg-green-500' : 'bg-red-500'}`}
+                                style={{ width: `${absCorr * 100}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t">
+                    <h3 className="text-lg font-semibold mb-3">What This Means</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <Card>
+                        <CardHeader className="pb-3">
+                          <CardTitle className="text-sm font-medium flex items-center gap-2">
+                            <TrendingUp className="h-4 w-4 text-green-500" />
+                            Positive Correlations
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent className="text-sm text-muted-foreground">
+                          When one metric increases, the other tends to increase too. For example, better sleep quality often correlates with higher energy levels.
+                        </CardContent>
+                      </Card>
+                      <Card>
+                        <CardHeader className="pb-3">
+                          <CardTitle className="text-sm font-medium flex items-center gap-2">
+                            <TrendingDown className="h-4 w-4 text-red-500" />
+                            Negative Correlations
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent className="text-sm text-muted-foreground">
+                          When one metric increases, the other tends to decrease. For example, higher stress levels often correlate with lower sleep quality.
+                        </CardContent>
+                      </Card>
+                    </div>
+                  </div>
+
+                  <div className="pt-4">
+                    <p className="text-xs text-muted-foreground text-center">
+                      Based on {correlationData.dataPoints} days of health data over the last {correlationData.periodDays} days
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <Brain className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
+                  <h3 className="text-lg font-semibold mb-2">Not Enough Data Yet</h3>
+                  <p className="text-muted-foreground max-w-md mx-auto">
+                    Keep tracking your health metrics! Once you have at least 5 days of data across multiple metrics, 
+                    we'll show you powerful insights about how different aspects of your health influence each other.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>

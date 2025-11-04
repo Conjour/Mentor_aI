@@ -5260,6 +5260,228 @@ Return the response as a JSON object with this structure:
     }
   });
 
+  // Correlation Matrix - Discover relationships between health metrics
+  app.get("/api/analytics/correlation-matrix", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { days = 90 } = req.query;
+      const userId = req.user.id;
+      const startDate = new Date();
+      startDate.setDate(startDate.getDate() - parseInt(days as string));
+      const startDateStr = startDate.toISOString().split('T')[0];
+
+      // Fetch all health metrics for correlation analysis
+      const [
+        sleepData,
+        moodData,
+        workoutSessions,
+        foodLogs,
+        waterLogs,
+        heartRateData,
+        glucoseData,
+        trainingLoadData,
+        fastingSessions,
+        biomarkers
+      ] = await Promise.all([
+        storage.getTerraSleepByUser(userId, startDateStr),
+        storage.getMoodLogs(userId, startDateStr),
+        storage.getWorkoutSessions(userId, startDateStr),
+        db.select().from(foodLogs).where(and(
+          eq(foodLogs.userId, userId),
+          gte(foodLogs.date, startDateStr)
+        )),
+        db.select().from(waterLogs).where(and(
+          eq(waterLogs.userId, userId),
+          gte(waterLogs.date, startDateStr)
+        )),
+        storage.getTerraHeartRateByUser(userId, startDateStr),
+        storage.getTerraGlucoseByUser(userId, startDateStr),
+        storage.getTrainingLoad(userId, startDateStr),
+        storage.getFastingSessions(userId, startDateStr),
+        storage.getBiomarkers(userId, undefined, startDateStr)
+      ]);
+
+      // Helper function to calculate Pearson correlation coefficient
+      const calculateCorrelation = (x: number[], y: number[]): number => {
+        if (x.length !== y.length || x.length === 0) return 0;
+        
+        const n = x.length;
+        const sumX = x.reduce((a, b) => a + b, 0);
+        const sumY = y.reduce((a, b) => a + b, 0);
+        const sumXY = x.reduce((acc, xi, i) => acc + xi * y[i], 0);
+        const sumX2 = x.reduce((acc, xi) => acc + xi * xi, 0);
+        const sumY2 = y.reduce((acc, yi) => acc + yi * yi, 0);
+        
+        const numerator = n * sumXY - sumX * sumY;
+        const denominator = Math.sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY));
+        
+        return denominator === 0 ? 0 : numerator / denominator;
+      };
+
+      // Organize data by date for alignment
+      const metricsByDate = new Map<string, any>();
+
+      // Process sleep data
+      sleepData?.forEach(sleep => {
+        const date = sleep.sleepDate;
+        if (!metricsByDate.has(date)) metricsByDate.set(date, {});
+        metricsByDate.get(date).sleepQuality = sleep.sleepQuality;
+        metricsByDate.get(date).sleepDuration = sleep.totalDuration;
+        metricsByDate.get(date).deepSleep = sleep.deepSleepDuration;
+        metricsByDate.get(date).remSleep = sleep.remSleepDuration;
+        metricsByDate.get(date).sleepEfficiency = sleep.sleepEfficiency;
+        metricsByDate.get(date).hrv = sleep.avgHrv;
+        metricsByDate.get(date).restingHR = sleep.minHeartRate;
+      });
+
+      // Process mood data
+      moodData?.forEach(mood => {
+        const date = mood.date;
+        if (!metricsByDate.has(date)) metricsByDate.set(date, {});
+        metricsByDate.get(date).energy = mood.energy;
+        metricsByDate.get(date).stress = mood.stress;
+      });
+
+      // Process workout data
+      workoutSessions?.forEach(workout => {
+        const date = workout.date;
+        if (!metricsByDate.has(date)) metricsByDate.set(date, {});
+        metricsByDate.get(date).workoutCompleted = 1;
+        metricsByDate.get(date).workoutDuration = workout.duration || 0;
+      });
+
+      // Process food logs (calculate daily calories)
+      const caloriesByDate = new Map<string, number>();
+      foodLogs?.forEach(food => {
+        const date = food.date;
+        caloriesByDate.set(date, (caloriesByDate.get(date) || 0) + (food.calories || 0));
+      });
+      caloriesByDate.forEach((calories, date) => {
+        if (!metricsByDate.has(date)) metricsByDate.set(date, {});
+        metricsByDate.get(date).calories = calories;
+      });
+
+      // Process water logs
+      const waterByDate = new Map<string, number>();
+      waterLogs?.forEach(water => {
+        const date = water.date;
+        waterByDate.set(date, (waterByDate.get(date) || 0) + (water.amount || 0));
+      });
+      waterByDate.forEach((amount, date) => {
+        if (!metricsByDate.has(date)) metricsByDate.set(date, {});
+        metricsByDate.get(date).hydration = amount;
+      });
+
+      // Process training load
+      trainingLoadData?.forEach(load => {
+        const date = load.date;
+        if (!metricsByDate.has(date)) metricsByDate.set(date, {});
+        metricsByDate.get(date).strain = load.dailyStrain;
+        metricsByDate.get(date).recoveryScore = load.recoveryScore;
+        metricsByDate.get(date).tsb = load.trainingStressBalance;
+      });
+
+      // Process glucose data (daily average)
+      const glucoseByDate = new Map<string, number[]>();
+      glucoseData?.forEach(glucose => {
+        const date = new Date(glucose.timestamp).toISOString().split('T')[0];
+        if (!glucoseByDate.has(date)) glucoseByDate.set(date, []);
+        glucoseByDate.get(date).push(glucose.glucoseValue);
+      });
+      glucoseByDate.forEach((values, date) => {
+        if (!metricsByDate.has(date)) metricsByDate.set(date, {});
+        metricsByDate.get(date).avgGlucose = values.reduce((a, b) => a + b, 0) / values.length;
+      });
+
+      // Define metrics to correlate
+      const metricNames = [
+        'sleepQuality', 'sleepDuration', 'deepSleep', 'remSleep', 'sleepEfficiency',
+        'energy', 'stress', 'workoutCompleted', 'workoutDuration',
+        'calories', 'hydration', 'strain', 'recoveryScore', 'tsb',
+        'hrv', 'restingHR', 'avgGlucose'
+      ];
+
+      // Build correlation matrix
+      const matrix: any = {};
+      const metricLabels: any = {
+        sleepQuality: 'Sleep Quality',
+        sleepDuration: 'Sleep Duration',
+        deepSleep: 'Deep Sleep',
+        remSleep: 'REM Sleep',
+        sleepEfficiency: 'Sleep Efficiency',
+        energy: 'Energy Level',
+        stress: 'Stress Level',
+        workoutCompleted: 'Workout Frequency',
+        workoutDuration: 'Workout Duration',
+        calories: 'Calorie Intake',
+        hydration: 'Hydration',
+        strain: 'Training Strain',
+        recoveryScore: 'Recovery Score',
+        tsb: 'Training Balance',
+        hrv: 'HRV',
+        restingHR: 'Resting HR',
+        avgGlucose: 'Avg Glucose'
+      };
+
+      for (const metric1 of metricNames) {
+        matrix[metric1] = {};
+        for (const metric2 of metricNames) {
+          const data1: number[] = [];
+          const data2: number[] = [];
+
+          metricsByDate.forEach(metrics => {
+            if (metrics[metric1] != null && metrics[metric2] != null) {
+              data1.push(metrics[metric1]);
+              data2.push(metrics[metric2]);
+            }
+          });
+
+          matrix[metric1][metric2] = {
+            correlation: data1.length >= 3 ? calculateCorrelation(data1, data2) : null,
+            sampleSize: data1.length
+          };
+        }
+      }
+
+      // Find strongest correlations
+      const strongCorrelations: any[] = [];
+      for (const metric1 of metricNames) {
+        for (const metric2 of metricNames) {
+          if (metric1 < metric2) { // Avoid duplicates
+            const corr = matrix[metric1][metric2]?.correlation;
+            if (corr !== null && Math.abs(corr) > 0.5 && matrix[metric1][metric2].sampleSize >= 5) {
+              strongCorrelations.push({
+                metric1: metricLabels[metric1],
+                metric2: metricLabels[metric2],
+                correlation: corr,
+                strength: Math.abs(corr) > 0.7 ? 'strong' : 'moderate',
+                direction: corr > 0 ? 'positive' : 'negative',
+                sampleSize: matrix[metric1][metric2].sampleSize
+              });
+            }
+          }
+        }
+      }
+
+      // Sort by absolute correlation value
+      strongCorrelations.sort((a, b) => Math.abs(b.correlation) - Math.abs(a.correlation));
+
+      res.json({
+        matrix,
+        metricLabels,
+        strongCorrelations: strongCorrelations.slice(0, 10), // Top 10
+        dataPoints: metricsByDate.size,
+        periodDays: days
+      });
+    } catch (error) {
+      console.error('Correlation matrix error:', error);
+      res.status(500).json({ error: "Failed to calculate correlation matrix" });
+    }
+  });
+
   // AI Workout Generator route
   app.post("/api/ai/generate-workout", requireAuth, async (req: AuthRequest, res) => {
     try {
