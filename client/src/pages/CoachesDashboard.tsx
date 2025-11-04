@@ -19,6 +19,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import CoachProfileEditor from "@/components/CoachProfileEditor";
 
 interface Client {
   relationship: any;
@@ -75,6 +76,7 @@ export default function CoachesDashboard() {
   const [searchTerm, setSearchTerm] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [addClientDialogOpen, setAddClientDialogOpen] = useState(false);
+  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const { toast } = useToast();
 
   const form = useForm<CoachProfileForm>({
@@ -459,14 +461,22 @@ export default function CoachesDashboard() {
             Manage your clients and track their progress
           </p>
         </div>
-        <Dialog open={addClientDialogOpen} onOpenChange={setAddClientDialogOpen}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-add-client">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Client
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto" data-testid="dialog-add-client">
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={() => setProfileEditorOpen(true)}
+            data-testid="button-edit-profile"
+          >
+            Edit Profile
+          </Button>
+          <Dialog open={addClientDialogOpen} onOpenChange={setAddClientDialogOpen}>
+            <DialogTrigger asChild>
+              <Button data-testid="button-add-client">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Client
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto" data-testid="dialog-add-client">
             <DialogHeader>
               <DialogTitle>Add New Client</DialogTitle>
               <DialogDescription>
@@ -810,8 +820,9 @@ export default function CoachesDashboard() {
                 </div>
               </form>
             </Form>
-          </DialogContent>
-        </Dialog>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -997,6 +1008,12 @@ export default function CoachesDashboard() {
           )}
         </CardContent>
       </Card>
+
+      {/* Coach Profile Editor */}
+      <CoachProfileEditor 
+        open={profileEditorOpen} 
+        onClose={() => setProfileEditorOpen(false)} 
+      />
     </div>
   );
 }

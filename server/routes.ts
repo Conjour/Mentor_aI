@@ -10866,6 +10866,31 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  app.patch('/api/coaches/me', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const coach = await storage.getCoachByUserId(req.user.id);
+      if (!coach) {
+        return res.status(404).json({ error: "Coach profile not found" });
+      }
+      
+      // Validate request body using partial schema
+      const updateSchema = insertCoachSchema.partial().omit({ userId: true });
+      const validated = updateSchema.parse(req.body);
+      
+      const updated = await storage.updateCoach(coach.id, validated);
+      res.json(updated);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Update coach error:", error);
+      res.status(500).json({ error: "Failed to update coach profile" });
+    }
+  });
+
   app.get('/api/coaches', async (req, res) => {
     try {
       const coaches = await storage.getAllCoaches();
