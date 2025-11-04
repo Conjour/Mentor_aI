@@ -56,19 +56,22 @@ export default function CoachesDashboard() {
     }
   });
 
-  const { data: coach } = useQuery({
+  const { data: coach, isLoading: coachLoading, error: coachError } = useQuery({
     queryKey: ['/api/coaches/me'],
-    enabled: !!user
+    enabled: !!user,
+    retry: false
   });
 
   const { data: clients = [], isLoading } = useQuery<Client[]>({
     queryKey: ['/api/coaches/clients'],
-    enabled: !!coach
+    enabled: !!coach,
+    retry: false
   });
 
   const { data: unreviewedLogs = [] } = useQuery<any[]>({
     queryKey: ['/api/coaches/experience-logs/unreviewed'],
-    enabled: !!coach
+    enabled: !!coach,
+    retry: false
   });
 
   const createCoachMutation = useMutation({
@@ -133,14 +136,49 @@ export default function CoachesDashboard() {
     return "default";
   };
 
+  // Check if user is logged in
+  if (!user) {
+    return (
+      <div className="container max-w-4xl mx-auto p-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Please Log In</CardTitle>
+            <CardDescription>
+              You need to be logged in to access the coach dashboard.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link href="/auth">
+              <Button data-testid="button-login">Go to Login</Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Show loading state while checking for coach profile
+  if (coachLoading) {
+    return (
+      <div className="container max-w-7xl mx-auto p-6">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+            <p className="text-muted-foreground">Loading coach dashboard...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!coach) {
     return (
       <div className="container max-w-4xl mx-auto p-6">
         <Card>
           <CardHeader>
-            <CardTitle>Coach Profile Not Found</CardTitle>
+            <CardTitle>Create Your Coach Profile</CardTitle>
             <CardDescription>
-              You need to create a coach profile to access the coach dashboard.
+              Set up your coach profile to start managing clients and tracking their progress.
             </CardDescription>
           </CardHeader>
           <CardContent>
