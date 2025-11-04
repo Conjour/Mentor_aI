@@ -2140,12 +2140,32 @@ export const insertProcessedDepositSchema = createInsertSchema(processedDeposits
 export const coaches = pgTable("coaches", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  
+  // Basic Information
   specialization: text("specialization").array(), // strength, nutrition, wellness, rehabilitation, etc.
   certifications: text("certifications").array(),
   bio: text("bio"),
   yearsExperience: integer("years_experience"),
+  
+  // Professional Profile
+  coachingApproach: text("coaching_approach"), // 150-word max coaching philosophy
+  videoIntroUrl: text("video_intro_url"), // URL to 60-second video introduction
+  verificationDocuments: jsonb("verification_documents"), // [{type: string, url: string, verifiedAt: string, expiresAt: string}]
+  
+  // Methodologies & Frameworks
+  methodologies: text("methodologies").array(), // e.g., "Cycle-Aware Training", "N-of-1 Experiments", "Periodization"
+  safetyProtocols: jsonb("safety_protocols"), // {supplementInteractions: [...], medicationWarnings: [...], screeningQuestions: [...]}
+  
+  // Availability
+  availabilityCalendar: jsonb("availability_calendar"), // {schedule: {monday: [...], tuesday: [...]}, timezone: string, bookingBuffer: number}
+  
+  // Matching Preferences
+  preferredClientTypes: text("preferred_client_types").array(), // beginner, intermediate, advanced, injury_recovery, etc.
+  maxClients: integer("max_clients").default(10),
+  
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const coachClientRelationships = pgTable("coach_client_relationships", {
@@ -2285,10 +2305,68 @@ export const clientExperienceLogs = pgTable("client_experience_logs", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// N-of-1 Experiments (Personalized Client Testing)
+export const nOfOneExperiments = pgTable("n_of_one_experiments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  coachId: varchar("coach_id").references(() => coaches.id, { onDelete: "set null" }),
+  
+  // Experiment Design
+  title: text("title").notNull(),
+  hypothesis: text("hypothesis").notNull(), // What are we testing?
+  intervention: text("intervention").notNull(), // What's being changed?
+  controlCondition: text("control_condition"), // Baseline or control state
+  
+  // Measurement
+  primaryOutcome: text("primary_outcome").notNull(), // e.g., "sleep quality", "energy levels", "strength gains"
+  secondaryOutcomes: text("secondary_outcomes").array(),
+  measurementFrequency: text("measurement_frequency"), // daily, weekly, per_session
+  dataPoints: jsonb("data_points"), // [{date: string, value: number, notes: string, confounders: string[]}]
+  
+  // Timeline
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date"),
+  plannedDuration: integer("planned_duration"), // days
+  
+  // Analysis
+  status: text("status").default('active'), // active, completed, abandoned
+  results: text("results"), // Findings and conclusions
+  statisticalSignificance: boolean("statistical_significance"),
+  effectSize: real("effect_size"), // Quantified impact
+  recommendations: text("recommendations"), // Next steps based on results
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Client Matching System
+export const clientMatchingPreferences = pgTable("client_matching_preferences", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  
+  // Matching Criteria
+  preferredCoachGender: text("preferred_coach_gender"), // any, male, female, non-binary
+  preferredSpecializations: text("preferred_specializations").array(),
+  preferredMethodologies: text("preferred_methodologies").array(), // Cycle-Aware Training, N-of-1, etc.
+  communicationStyle: text("communication_style"), // motivational, technical, supportive, direct
+  sessionFrequency: text("session_frequency"), // daily, 2-3x_week, weekly, bi_weekly
+  
+  // Availability
+  preferredSessionTimes: jsonb("preferred_session_times"), // {monday: [...], tuesday: [...]}
+  timezone: text("timezone").default('America/New_York'),
+  
+  // Budget & Commitment
+  budgetRange: text("budget_range"), // Under $50, $50-100, $100-200, $200+
+  commitmentLevel: text("commitment_level"), // casual, moderate, serious, elite
+  
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Insert Schemas
 export const insertCoachSchema = createInsertSchema(coaches).omit({
   id: true,
   createdAt: true,
+  updatedAt: true,
 });
 
 export const insertCoachClientRelationshipSchema = createInsertSchema(coachClientRelationships).omit({
@@ -2313,6 +2391,17 @@ export const insertClientExperienceLogSchema = createInsertSchema(clientExperien
   updatedAt: true,
 });
 
+export const insertNOfOneExperimentSchema = createInsertSchema(nOfOneExperiments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertClientMatchingPreferencesSchema = createInsertSchema(clientMatchingPreferences).omit({
+  id: true,
+  updatedAt: true,
+});
+
 // Types
 export type InsertCoach = z.infer<typeof insertCoachSchema>;
 export type Coach = typeof coaches.$inferSelect;
@@ -2328,6 +2417,12 @@ export type BodyMetricsHistory = typeof bodyMetricsHistory.$inferSelect;
 
 export type InsertClientExperienceLog = z.infer<typeof insertClientExperienceLogSchema>;
 export type ClientExperienceLog = typeof clientExperienceLogs.$inferSelect;
+
+export type InsertNOfOneExperiment = z.infer<typeof insertNOfOneExperimentSchema>;
+export type NOfOneExperiment = typeof nOfOneExperiments.$inferSelect;
+
+export type InsertClientMatchingPreferences = z.infer<typeof insertClientMatchingPreferencesSchema>;
+export type ClientMatchingPreferences = typeof clientMatchingPreferences.$inferSelect;
 
 // Types
 export type InsertTokenConfig = z.infer<typeof insertTokenConfigSchema>;
