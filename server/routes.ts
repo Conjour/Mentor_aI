@@ -10380,8 +10380,25 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       if (!coach) {
         return res.status(403).json({ error: "Not a coach" });
       }
+      
+      // Handle email lookup if clientEmail is provided instead of clientId
+      let clientId = req.body.clientId;
+      if (req.body.clientEmail && !clientId) {
+        const client = await storage.getUserByEmail(req.body.clientEmail);
+        if (!client) {
+          return res.status(404).json({ error: "User with this email not found" });
+        }
+        clientId = client.id;
+      }
+      
+      if (!clientId) {
+        return res.status(400).json({ error: "Client ID or email is required" });
+      }
+      
       const validated = insertCoachClientRelationshipSchema.parse({
-        ...req.body,
+        clientId,
+        startDate: req.body.startDate,
+        notes: req.body.notes,
         coachId: coach.id
       });
       const relationship = await storage.addClient(validated);

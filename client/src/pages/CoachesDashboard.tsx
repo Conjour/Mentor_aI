@@ -40,10 +40,19 @@ const coachProfileSchema = z.object({
 
 type CoachProfileForm = z.infer<typeof coachProfileSchema>;
 
+const addClientSchema = z.object({
+  clientEmail: z.string().email("Please enter a valid email address"),
+  startDate: z.string().min(1, "Start date is required"),
+  notes: z.string().optional()
+});
+
+type AddClientForm = z.infer<typeof addClientSchema>;
+
 export default function CoachesDashboard() {
   const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [addClientDialogOpen, setAddClientDialogOpen] = useState(false);
   const { toast } = useToast();
 
   const form = useForm<CoachProfileForm>({
@@ -53,6 +62,15 @@ export default function CoachesDashboard() {
       certifications: "",
       bio: "",
       yearsExperience: 0
+    }
+  });
+
+  const addClientForm = useForm<AddClientForm>({
+    resolver: zodResolver(addClientSchema),
+    defaultValues: {
+      clientEmail: "",
+      startDate: new Date().toISOString().split('T')[0],
+      notes: ""
     }
   });
 
@@ -119,6 +137,50 @@ export default function CoachesDashboard() {
 
   const onSubmit = (data: CoachProfileForm) => {
     createCoachMutation.mutate(data);
+  };
+
+  const addClientMutation = useMutation({
+    mutationFn: async (data: AddClientForm) => {
+      const response = await fetch('/api/coaches/clients', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          clientEmail: data.clientEmail,
+          startDate: data.startDate,
+          notes: data.notes || undefined
+        }),
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to add client');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/coaches/clients'] });
+      setAddClientDialogOpen(false);
+      addClientForm.reset();
+      toast({
+        title: "Success",
+        description: "Client added successfully"
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add client",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const onAddClient = (data: AddClientForm) => {
+    addClientMutation.mutate(data);
   };
 
   const filteredClients = clients.filter(client =>
@@ -346,10 +408,99 @@ export default function CoachesDashboard() {
             Manage your clients and track their progress
           </p>
         </div>
-        <Button data-testid="button-add-client">
-          <Plus className="h-4 w-4 mr-2" />
-          Add Client
-        </Button>
+        <Dialog open={addClientDialogOpen} onOpenChange={setAddClientDialogOpen}>
+          <DialogTrigger asChild>
+            <Button data-testid="button-add-client">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Client
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[500px]" data-testid="dialog-add-client">
+            <DialogHeader>
+              <DialogTitle>Add New Client</DialogTitle>
+              <DialogDescription>
+                Add a new client to your coaching roster by entering their email address
+              </DialogDescription>
+            </DialogHeader>
+            <Form {...addClientForm}>
+              <form onSubmit={addClientForm.handleSubmit(onAddClient)} className="space-y-4">
+                <FormField
+                  control={addClientForm.control}
+                  name="clientEmail"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Client Email</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="email"
+                          placeholder="client@example.com" 
+                          data-testid="input-client-email"
+                          {...field} 
+                        />
+                      </FormControl>
+                      <p className="text-xs text-muted-foreground">
+                        Enter the email address of your client (they must have an account)
+                      </p>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={addClientForm.control}
+                  name="startDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Start Date</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="date"
+                          data-testid="input-start-date"
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={addClientForm.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Notes (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Add any initial notes about this client..." 
+                          rows={3}
+                          data-testid="textarea-client-notes"
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="flex justify-end gap-3">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={() => setAddClientDialogOpen(false)}
+                    data-testid="button-cancel-add-client"
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={addClientMutation.isPending}
+                    data-testid="button-submit-add-client"
+                  >
+                    {addClientMutation.isPending ? "Adding..." : "Add Client"}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
