@@ -91,6 +91,7 @@ import Physiotherapy from "@/pages/Physiotherapy";
 import Hydrotherapy from "@/pages/Hydrotherapy";
 import SocialFeed from "@/pages/SocialFeed";
 import CoachesDashboard from "@/pages/CoachesDashboard";
+import Coaches from "@/pages/Coaches";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType}) {
@@ -268,6 +269,9 @@ function Router() {
       </Route>
       <Route path="/coach/dashboard">
         <ProtectedRouteWrapper component={CoachesDashboard} />
+      </Route>
+      <Route path="/coaches">
+        <ProtectedRouteWrapper component={Coaches} />
       </Route>
       <Route path="/experiments">
         <ProtectedRouteWrapper component={PersonalExperiments} />
