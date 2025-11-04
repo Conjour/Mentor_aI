@@ -9485,6 +9485,120 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  app.post('/api/users/:userId/biomarkers/sync-whoop', requireAuth, validateUserAccess, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      
+      // Check if WHOOP is connected
+      const whoopToken = await storage.getWhoopToken(userId);
+      if (!whoopToken) {
+        return res.status(400).json({ error: "WHOOP not connected" });
+      }
+
+      // Get the latest 7 days of WHOOP data
+      const recoveryData = await storage.getWhoopRecovery(userId, 7);
+      const sleepData = await storage.getWhoopSleep(userId, 7);
+      
+      const { insertBiomarkerSchema } = await import('@shared/schema');
+      let syncedCount = 0;
+      const errors: string[] = [];
+
+      // Sync Recovery data (HRV, Resting Heart Rate, Recovery Score)
+      for (const recovery of recoveryData) {
+        const date = recovery.createdAt ? format(new Date(recovery.createdAt), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
+        const measurementTime = recovery.createdAt ? format(new Date(recovery.createdAt), "HH:mm") : "08:00";
+
+        try {
+          // Sync HRV
+          if (recovery.hrv !== null && recovery.hrv !== undefined) {
+            const hrvData = insertBiomarkerSchema.parse({
+              userId,
+              type: "hrv",
+              value: recovery.hrv,
+              unit: "ms",
+              date,
+              measurementTime,
+              context: "morning",
+              notes: "Auto-synced from WHOOP",
+            });
+            await storage.createBiomarker(hrvData);
+            syncedCount++;
+          }
+
+          // Sync Resting Heart Rate
+          if (recovery.restingHeartRate !== null && recovery.restingHeartRate !== undefined) {
+            const rhrData = insertBiomarkerSchema.parse({
+              userId,
+              type: "rhr",
+              value: recovery.restingHeartRate,
+              unit: "bpm",
+              date,
+              measurementTime,
+              context: "morning",
+              notes: "Auto-synced from WHOOP",
+            });
+            await storage.createBiomarker(rhrData);
+            syncedCount++;
+          }
+
+          // Sync Recovery Score
+          if (recovery.score !== null && recovery.score !== undefined) {
+            const scoreData = insertBiomarkerSchema.parse({
+              userId,
+              type: "recovery_score",
+              value: recovery.score,
+              unit: "%",
+              date,
+              measurementTime,
+              context: "morning",
+              notes: "Auto-synced from WHOOP",
+            });
+            await storage.createBiomarker(scoreData);
+            syncedCount++;
+          }
+        } catch (err) {
+          // Likely duplicate, skip silently
+          console.log("Skipping duplicate biomarker:", date, err);
+        }
+      }
+
+      // Sync Sleep data (Respiratory Rate)
+      for (const sleep of sleepData) {
+        const date = sleep.start ? format(new Date(sleep.start), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
+        const measurementTime = sleep.start ? format(new Date(sleep.start), "HH:mm") : "08:00";
+
+        try {
+          if (sleep.respiratoryRate !== null && sleep.respiratoryRate !== undefined) {
+            const respData = insertBiomarkerSchema.parse({
+              userId,
+              type: "respiratory_rate",
+              value: sleep.respiratoryRate,
+              unit: "bpm",
+              date,
+              measurementTime,
+              context: "morning",
+              notes: "Auto-synced from WHOOP",
+            });
+            await storage.createBiomarker(respData);
+            syncedCount++;
+          }
+        } catch (err) {
+          // Likely duplicate, skip silently
+          console.log("Skipping duplicate respiratory rate:", date, err);
+        }
+      }
+
+      res.json({ 
+        success: true, 
+        synced: syncedCount,
+        message: `Successfully synced ${syncedCount} biomarker entries from WHOOP`
+      });
+    } catch (error) {
+      console.error("WHOOP biomarker sync error:", error);
+      res.status(500).json({ error: "Failed to sync biomarkers from WHOOP" });
+    }
+  });
+
   // Terra Integration Routes
   app.get('/api/users/:userId/terra-user', requireAuth, validateUserAccess, async (req, res) => {
     try {

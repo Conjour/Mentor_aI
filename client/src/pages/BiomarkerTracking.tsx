@@ -11,15 +11,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Activity, TrendingUp, TrendingDown, Minus, Plus, Heart, Settings2, AlertCircle, CheckCircle2, ArrowUp, ArrowDown } from "lucide-react";
+import { Activity, TrendingUp, TrendingDown, Minus, Plus, Heart, Settings2, AlertCircle, CheckCircle2, ArrowUp, ArrowDown, RefreshCw, Watch } from "lucide-react";
 import { format, parseISO, subDays } from "date-fns";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { useToast } from "@/hooks/use-toast";
 
 const BIOMARKER_TYPES = [
   { value: "glucose", label: "Blood Glucose", unit: "mg/dL", icon: Activity, color: "text-red-500" },
   { value: "ketones", label: "Blood Ketones", unit: "mmol/L", icon: Activity, color: "text-purple-500" },
-  { value: "hrv", label: "Heart Rate Variability", unit: "ms", icon: Heart, color: "text-blue-500" },
-  { value: "rhr", label: "Resting Heart Rate", unit: "bpm", icon: Heart, color: "text-pink-500" },
+  { value: "hrv", label: "Heart Rate Variability (HRV)", unit: "ms", icon: Heart, color: "text-blue-500", whoopSync: true },
+  { value: "rhr", label: "Resting Heart Rate", unit: "bpm", icon: Heart, color: "text-pink-500", whoopSync: true },
+  { value: "respiratory_rate", label: "Respiratory Rate", unit: "bpm", icon: Activity, color: "text-cyan-500", whoopSync: true },
+  { value: "recovery_score", label: "Recovery Score", unit: "%", icon: TrendingUp, color: "text-green-500", whoopSync: true },
   { value: "testosterone", label: "Testosterone", unit: "ng/dL", icon: Activity, color: "text-orange-500" },
   { value: "cortisol", label: "Cortisol", unit: "μg/dL", icon: Activity, color: "text-yellow-500" },
 ];
@@ -28,6 +31,7 @@ const CONTEXT_OPTIONS = ["fasted", "post-meal", "morning", "evening", "pre-worko
 
 export default function BiomarkerTracking() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showManageTypesDialog, setShowManageTypesDialog] = useState(false);
   const [editingType, setEditingType] = useState<any>(null);
@@ -62,6 +66,30 @@ export default function BiomarkerTracking() {
   const { data: customTypes = [] } = useQuery({
     queryKey: ["/api/users", user?.id, "custom-biomarker-types"],
     enabled: !!user?.id,
+  });
+
+  const { data: whoopStatus } = useQuery({
+    queryKey: ['/api/whoop/status'],
+    enabled: !!user?.id,
+  });
+
+  const syncWhoopMutation = useMutation({
+    mutationFn: async () =>
+      apiRequest("POST", `/api/users/${user?.id}/biomarkers/sync-whoop`, {}),
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "biomarkers"] });
+      toast({
+        title: "WHOOP Data Synced",
+        description: data.message || `Successfully synced ${data.synced} biomarker entries`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        variant: "destructive",
+        title: "Sync Failed",
+        description: error.message || "Failed to sync biomarkers from WHOOP",
+      });
+    },
   });
 
   const createMutation = useMutation({
@@ -271,6 +299,26 @@ export default function BiomarkerTracking() {
           <p className="text-muted-foreground">Monitor blood glucose, ketones, HRV, and custom biomarkers</p>
         </div>
         <div className="flex gap-2">
+          {whoopStatus?.connected && (
+            <Button 
+              variant="outline" 
+              onClick={() => syncWhoopMutation.mutate()}
+              disabled={syncWhoopMutation.isPending}
+              data-testid="button-sync-whoop"
+            >
+              {syncWhoopMutation.isPending ? (
+                <>
+                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                  Syncing...
+                </>
+              ) : (
+                <>
+                  <Watch className="w-4 h-4 mr-2" />
+                  Sync from WHOOP
+                </>
+              )}
+            </Button>
+          )}
           <Button variant="outline" onClick={() => setShowManageTypesDialog(true)} data-testid="button-manage-types">
             <Settings2 className="w-4 h-4 mr-2" />
             Manage Types
