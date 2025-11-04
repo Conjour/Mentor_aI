@@ -487,7 +487,7 @@ export function AppSidebar() {
           </SidebarMenuItem>
         </SidebarMenu>
         <div className="mt-4">
-          <CurrencyDisplay amount={stats?.currency ?? 0} />
+          <CurrencyDisplay />
         </div>
       </SidebarFooter>
     </Sidebar>
