@@ -10352,6 +10352,16 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  app.get('/api/coaches', async (req, res) => {
+    try {
+      const coaches = await storage.getAllCoaches();
+      res.json(coaches);
+    } catch (error) {
+      console.error("Get all coaches error:", error);
+      res.status(500).json({ error: "Failed to get coaches" });
+    }
+  });
+
   app.patch('/api/coaches/:coachId', requireAuth, async (req: AuthRequest, res) => {
     try {
       if (!req.user) {

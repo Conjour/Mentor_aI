@@ -3832,6 +3832,26 @@ export class DatabaseStorage implements IStorage {
     return coach;
   }
 
+  async getAllCoaches(): Promise<any[]> {
+    const allCoaches = await db
+      .select({
+        coach: coaches,
+        user: {
+          id: users.id,
+          username: users.username,
+          email: users.email
+        }
+      })
+      .from(coaches)
+      .innerJoin(users, eq(coaches.userId, users.id))
+      .where(eq(coaches.isActive, true));
+    
+    return allCoaches.map(row => ({
+      ...row.coach,
+      user: row.user
+    }));
+  }
+
   async updateCoach(coachId: string, data: Partial<InsertCoach>): Promise<Coach> {
     const [updated] = await db.update(coaches).set(data).where(eq(coaches.id, coachId)).returning();
     return updated;
