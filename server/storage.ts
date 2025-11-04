@@ -512,6 +512,7 @@ export interface IStorage {
   getBiomarkers(userId: string, type?: string, startDate?: string, endDate?: string): Promise<any[]>;
   getBiomarkerTypes(userId: string): Promise<string[]>;
   createBiomarker(biomarker: any): Promise<any>;
+  upsertBiomarker(biomarker: any): Promise<any>;
   updateBiomarker(id: string, userId: string, data: any): Promise<any>;
   deleteBiomarker(id: string, userId: string): Promise<void>;
 
@@ -3648,6 +3649,31 @@ export class DatabaseStorage implements IStorage {
   async createBiomarker(biomarker: InsertBiomarker): Promise<Biomarker> {
     const [created] = await db.insert(biomarkers).values(biomarker).returning();
     return created;
+  }
+
+  async upsertBiomarker(biomarker: InsertBiomarker): Promise<{ biomarker: Biomarker; wasCreated: boolean }> {
+    // Check if biomarker already exists for this user, type, date, and time
+    const [existing] = await db.select().from(biomarkers)
+      .where(and(
+        eq(biomarkers.userId, biomarker.userId),
+        eq(biomarkers.type, biomarker.type),
+        eq(biomarkers.date, biomarker.date),
+        eq(biomarkers.measurementTime, biomarker.measurementTime || "")
+      ))
+      .limit(1);
+
+    if (existing) {
+      // Update existing biomarker
+      const [updated] = await db.update(biomarkers)
+        .set({ ...biomarker, updatedAt: new Date() })
+        .where(eq(biomarkers.id, existing.id))
+        .returning();
+      return { biomarker: updated, wasCreated: false };
+    } else {
+      // Create new biomarker
+      const [created] = await db.insert(biomarkers).values(biomarker).returning();
+      return { biomarker: created, wasCreated: true };
+    }
   }
 
   async updateBiomarker(id: string, userId: string, data: Partial<InsertBiomarker>): Promise<Biomarker> {

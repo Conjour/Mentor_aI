@@ -7789,6 +7789,94 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         }
       }
 
+      // Auto-sync biomarkers from WHOOP data
+      const { insertBiomarkerSchema } = await import('@shared/schema');
+      let biomarkersCreated = 0;
+      let biomarkersUpdated = 0;
+
+      // Sync Recovery data to biomarkers
+      if (results.recovery?.records) {
+        for (const record of results.recovery.records) {
+          const date = record.created_at ? format(new Date(record.created_at), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
+          const measurementTime = record.created_at ? format(new Date(record.created_at), "HH:mm") : "08:00";
+
+          // Sync HRV
+          if (record.score?.hrv_rmssd_milli !== null && record.score?.hrv_rmssd_milli !== undefined) {
+            const hrvData = insertBiomarkerSchema.parse({
+              userId: req.userId!,
+              type: "hrv",
+              value: record.score.hrv_rmssd_milli,
+              unit: "ms",
+              date,
+              measurementTime,
+              context: "morning",
+              notes: "Auto-synced from WHOOP",
+            });
+            const result = await storage.upsertBiomarker(hrvData);
+            if (result.wasCreated) biomarkersCreated++;
+            else biomarkersUpdated++;
+          }
+
+          // Sync Resting Heart Rate
+          if (record.score?.resting_heart_rate !== null && record.score?.resting_heart_rate !== undefined) {
+            const rhrData = insertBiomarkerSchema.parse({
+              userId: req.userId!,
+              type: "rhr",
+              value: record.score.resting_heart_rate,
+              unit: "bpm",
+              date,
+              measurementTime,
+              context: "morning",
+              notes: "Auto-synced from WHOOP",
+            });
+            const result = await storage.upsertBiomarker(rhrData);
+            if (result.wasCreated) biomarkersCreated++;
+            else biomarkersUpdated++;
+          }
+
+          // Sync Recovery Score
+          if (record.score?.recovery_score !== null && record.score?.recovery_score !== undefined) {
+            const scoreData = insertBiomarkerSchema.parse({
+              userId: req.userId!,
+              type: "recovery_score",
+              value: record.score.recovery_score,
+              unit: "%",
+              date,
+              measurementTime,
+              context: "morning",
+              notes: "Auto-synced from WHOOP",
+            });
+            const result = await storage.upsertBiomarker(scoreData);
+            if (result.wasCreated) biomarkersCreated++;
+            else biomarkersUpdated++;
+          }
+        }
+      }
+
+      // Sync Sleep data to biomarkers (Respiratory Rate)
+      if (results.sleep?.records) {
+        for (const record of results.sleep.records) {
+          const date = record.start ? format(new Date(record.start), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
+          const measurementTime = record.start ? format(new Date(record.start), "HH:mm") : "08:00";
+
+          if (record.score?.respiratory_rate !== null && record.score?.respiratory_rate !== undefined) {
+            const respData = insertBiomarkerSchema.parse({
+              userId: req.userId!,
+              type: "respiratory_rate",
+              value: record.score.respiratory_rate,
+              unit: "bpm",
+              date,
+              measurementTime,
+              context: "morning",
+              notes: "Auto-synced from WHOOP",
+            });
+            const result = await storage.upsertBiomarker(respData);
+            if (result.wasCreated) biomarkersCreated++;
+            else biomarkersUpdated++;
+          }
+        }
+      }
+
       res.json({ 
         success: true, 
         synced: {
@@ -7796,6 +7884,8 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
           sleep: results.sleep?.records?.length || 0,
           workouts: results.workout?.records?.length || 0,
           cycles: results.cycle?.records?.length || 0,
+          biomarkersCreated,
+          biomarkersUpdated,
         }
       });
     } catch (error) {
@@ -9500,65 +9590,63 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       const sleepData = await storage.getWhoopSleep(userId, 7);
       
       const { insertBiomarkerSchema } = await import('@shared/schema');
-      let syncedCount = 0;
-      const errors: string[] = [];
+      let createdCount = 0;
+      let updatedCount = 0;
 
       // Sync Recovery data (HRV, Resting Heart Rate, Recovery Score)
       for (const recovery of recoveryData) {
         const date = recovery.createdAt ? format(new Date(recovery.createdAt), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
         const measurementTime = recovery.createdAt ? format(new Date(recovery.createdAt), "HH:mm") : "08:00";
 
-        try {
-          // Sync HRV
-          if (recovery.hrv !== null && recovery.hrv !== undefined) {
-            const hrvData = insertBiomarkerSchema.parse({
-              userId,
-              type: "hrv",
-              value: recovery.hrv,
-              unit: "ms",
-              date,
-              measurementTime,
-              context: "morning",
-              notes: "Auto-synced from WHOOP",
-            });
-            await storage.createBiomarker(hrvData);
-            syncedCount++;
-          }
+        // Sync HRV
+        if (recovery.hrv !== null && recovery.hrv !== undefined) {
+          const hrvData = insertBiomarkerSchema.parse({
+            userId,
+            type: "hrv",
+            value: recovery.hrv,
+            unit: "ms",
+            date,
+            measurementTime,
+            context: "morning",
+            notes: "Auto-synced from WHOOP",
+          });
+          const result = await storage.upsertBiomarker(hrvData);
+          if (result.wasCreated) createdCount++;
+          else updatedCount++;
+        }
 
-          // Sync Resting Heart Rate
-          if (recovery.restingHeartRate !== null && recovery.restingHeartRate !== undefined) {
-            const rhrData = insertBiomarkerSchema.parse({
-              userId,
-              type: "rhr",
-              value: recovery.restingHeartRate,
-              unit: "bpm",
-              date,
-              measurementTime,
-              context: "morning",
-              notes: "Auto-synced from WHOOP",
-            });
-            await storage.createBiomarker(rhrData);
-            syncedCount++;
-          }
+        // Sync Resting Heart Rate
+        if (recovery.restingHeartRate !== null && recovery.restingHeartRate !== undefined) {
+          const rhrData = insertBiomarkerSchema.parse({
+            userId,
+            type: "rhr",
+            value: recovery.restingHeartRate,
+            unit: "bpm",
+            date,
+            measurementTime,
+            context: "morning",
+            notes: "Auto-synced from WHOOP",
+          });
+          const result = await storage.upsertBiomarker(rhrData);
+          if (result.wasCreated) createdCount++;
+          else updatedCount++;
+        }
 
-          // Sync Recovery Score
-          if (recovery.score !== null && recovery.score !== undefined) {
-            const scoreData = insertBiomarkerSchema.parse({
-              userId,
-              type: "recovery_score",
-              value: recovery.score,
-              unit: "%",
-              date,
-              measurementTime,
-              context: "morning",
-              notes: "Auto-synced from WHOOP",
-            });
-            await storage.createBiomarker(scoreData);
-            syncedCount++;
-          }
-        } catch (err) {
-          // Likely duplicate, skip silently
-          console.log("Skipping duplicate biomarker:", date, err);
+        // Sync Recovery Score
+        if (recovery.score !== null && recovery.score !== undefined) {
+          const scoreData = insertBiomarkerSchema.parse({
+            userId,
+            type: "recovery_score",
+            value: recovery.score,
+            unit: "%",
+            date,
+            measurementTime,
+            context: "morning",
+            notes: "Auto-synced from WHOOP",
+          });
+          const result = await storage.upsertBiomarker(scoreData);
+          if (result.wasCreated) createdCount++;
+          else updatedCount++;
         }
       }
 
@@ -9567,31 +9655,30 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         const date = sleep.start ? format(new Date(sleep.start), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
         const measurementTime = sleep.start ? format(new Date(sleep.start), "HH:mm") : "08:00";
 
-        try {
-          if (sleep.respiratoryRate !== null && sleep.respiratoryRate !== undefined) {
-            const respData = insertBiomarkerSchema.parse({
-              userId,
-              type: "respiratory_rate",
-              value: sleep.respiratoryRate,
-              unit: "bpm",
-              date,
-              measurementTime,
-              context: "morning",
-              notes: "Auto-synced from WHOOP",
-            });
-            await storage.createBiomarker(respData);
-            syncedCount++;
-          }
-        } catch (err) {
-          // Likely duplicate, skip silently
-          console.log("Skipping duplicate respiratory rate:", date, err);
+        if (sleep.respiratoryRate !== null && sleep.respiratoryRate !== undefined) {
+          const respData = insertBiomarkerSchema.parse({
+            userId,
+            type: "respiratory_rate",
+            value: sleep.respiratoryRate,
+            unit: "bpm",
+            date,
+            measurementTime,
+            context: "morning",
+            notes: "Auto-synced from WHOOP",
+          });
+          const result = await storage.upsertBiomarker(respData);
+          if (result.wasCreated) createdCount++;
+          else updatedCount++;
         }
       }
 
+      const totalSynced = createdCount + updatedCount;
       res.json({ 
         success: true, 
-        synced: syncedCount,
-        message: `Successfully synced ${syncedCount} biomarker entries from WHOOP`
+        synced: totalSynced,
+        created: createdCount,
+        updated: updatedCount,
+        message: `Successfully synced ${totalSynced} biomarker entries (${createdCount} new, ${updatedCount} updated)`
       });
     } catch (error) {
       console.error("WHOOP biomarker sync error:", error);
