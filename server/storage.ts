@@ -3665,7 +3665,7 @@ export class DatabaseStorage implements IStorage {
     if (existing) {
       // Update existing biomarker
       const [updated] = await db.update(biomarkers)
-        .set({ ...biomarker, updatedAt: new Date() })
+        .set(biomarker)
         .where(eq(biomarkers.id, existing.id))
         .returning();
       return { biomarker: updated, wasCreated: false };

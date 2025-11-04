@@ -38,7 +38,7 @@ Preferred communication style: Simple, everyday language.
 -   **Training Load Analysis**: Exponential Moving Averages (ATL, CTL), Training Stress Balance (TSB), multi-source data integration.
 -   **Push Notifications**: Customizable reminders for various wellness activities.
 -   **Analytics & Insights Dashboard**: Comprehensive analytics with interactive charts for training load, recovery, nutrition, mood/energy, habit streaks, and an Advanced Analytics Dashboard with recovery impact, sleep quality, HRV trends, injury risk, and performance forecasts. Includes **Correlation Matrix** feature that calculates Pearson correlation coefficients between health metrics (sleep, workouts, nutrition, mood, recovery, HRV, glucose) to discover relationships and patterns across 90 days of data.
--   **Biohacking**: Fasting tracker, cold/heat therapy logger, multi-biomarker tracking, correlation analysis.
+-   **Biohacking**: Fasting tracker, cold/heat therapy logger, multi-biomarker tracking with **WHOOP Auto-Sync** (HRV, Resting Heart Rate, Respiratory Rate, Recovery Score), correlation analysis.
 -   **Financial Tracking**: Two-tier system with Financial Journal and detailed Financial Transactions.
 -   **Life Bill**: Lifetime statistics tracker for cumulative metrics.
 -   **Health Education Libraries**: Comprehensive educational resources including Physiotherapy Library (with Shoulder Rehabilitation Programs) and Hydrotherapy Library, featuring search, filtering, TTS, and video demonstrations.
@@ -65,7 +65,7 @@ Preferred communication style: Simple, everyday language.
 -   **AI Integration**: OpenAI API (GPT-4o-mini, TTS-1).
 -   **Fonts**: Google Fonts CDN.
 -   **Crypto Market Data**: Messari API.
--   **Health Data Sync**: WHOOP API, Strava API v3.
+-   **Health Data Sync**: WHOOP API (recovery, sleep, workouts, cycles + auto-sync to biomarkers), Strava API v3.
 -   **Nutrition Database**: FatSecret Nutrition API.
 -   **Accessibility & Input**: Web Speech API.
 -   **Scanning**: `html5-qrcode` (barcode), `Tesseract.js` (OCR).
