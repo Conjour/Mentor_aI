@@ -17,7 +17,6 @@ import { Mic } from "lucide-react";
 import { useState } from "react";
 import Dashboard from "@/pages/Dashboard";
 import Nutrition from "@/pages/Nutrition";
-import NutritionistChat from "@/pages/NutritionistChat";
 import WorkoutPlans from "@/pages/WorkoutPlans";
 import Track from "@/pages/Track";
 import Challenges from "@/pages/Challenges";
@@ -140,9 +139,6 @@ function Router() {
       </Route>
       <Route path="/nutrition-tracker">
         <ProtectedRouteWrapper component={NutritionTracker} />
-      </Route>
-      <Route path="/nutritionist">
-        <ProtectedRouteWrapper component={NutritionistChat} />
       </Route>
       <Route path="/workout">
         <ProtectedRouteWrapper component={WorkoutPlans} />
