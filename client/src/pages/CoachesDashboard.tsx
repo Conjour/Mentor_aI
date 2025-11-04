@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,14 @@ import { useState } from "react";
 import { Search, Users, TrendingUp, Activity, Calendar, Plus } from "lucide-react";
 import { Link } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Textarea } from "@/components/ui/textarea";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface Client {
   relationship: any;
@@ -23,9 +31,30 @@ interface Client {
   latestBodyMetrics: any;
 }
 
+const coachProfileSchema = z.object({
+  specialization: z.string().min(1, "Specialization is required"),
+  certifications: z.string().optional(),
+  bio: z.string().optional(),
+  yearsOfExperience: z.number().min(0, "Years of experience must be positive").optional()
+});
+
+type CoachProfileForm = z.infer<typeof coachProfileSchema>;
+
 export default function CoachesDashboard() {
   const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const { toast } = useToast();
+
+  const form = useForm<CoachProfileForm>({
+    resolver: zodResolver(coachProfileSchema),
+    defaultValues: {
+      specialization: "",
+      certifications: "",
+      bio: "",
+      yearsOfExperience: 0
+    }
+  });
 
   const { data: coach } = useQuery({
     queryKey: ['/api/coaches/me'],
@@ -37,10 +66,50 @@ export default function CoachesDashboard() {
     enabled: !!coach
   });
 
-  const { data: unreviewedLogs = [] } = useQuery({
+  const { data: unreviewedLogs = [] } = useQuery<any[]>({
     queryKey: ['/api/coaches/experience-logs/unreviewed'],
     enabled: !!coach
   });
+
+  const createCoachMutation = useMutation({
+    mutationFn: async (data: CoachProfileForm) => {
+      const response = await fetch('/api/coaches', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data),
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to create coach profile');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/coaches/me'] });
+      setDialogOpen(false);
+      form.reset();
+      toast({
+        title: "Success",
+        description: "Coach profile created successfully"
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create coach profile",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const onSubmit = (data: CoachProfileForm) => {
+    createCoachMutation.mutate(data);
+  };
 
   const filteredClients = clients.filter(client =>
     client.user?.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -75,7 +144,112 @@ export default function CoachesDashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button data-testid="button-create-coach">Create Coach Profile</Button>
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild>
+                <Button data-testid="button-create-coach">Create Coach Profile</Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[500px]" data-testid="dialog-create-coach">
+                <DialogHeader>
+                  <DialogTitle>Create Coach Profile</DialogTitle>
+                  <DialogDescription>
+                    Set up your coach profile to start managing clients
+                  </DialogDescription>
+                </DialogHeader>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="specialization"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Specialization</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="e.g., Strength Training, Weight Loss, Sports Performance" 
+                              data-testid="input-specialization"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="certifications"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Certifications (Optional)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="e.g., NASM-CPT, ACE, CSCS" 
+                              data-testid="input-certifications"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="yearsOfExperience"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Years of Experience (Optional)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number"
+                              min="0"
+                              placeholder="0" 
+                              data-testid="input-years-experience"
+                              {...field}
+                              onChange={e => field.onChange(parseInt(e.target.value) || 0)}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="bio"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Bio (Optional)</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Tell clients about your coaching philosophy and experience..." 
+                              rows={4}
+                              data-testid="textarea-bio"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="flex justify-end gap-3">
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => setDialogOpen(false)}
+                        data-testid="button-cancel"
+                      >
+                        Cancel
+                      </Button>
+                      <Button 
+                        type="submit" 
+                        disabled={createCoachMutation.isPending}
+                        data-testid="button-submit-coach"
+                      >
+                        {createCoachMutation.isPending ? "Creating..." : "Create Profile"}
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
           </CardContent>
         </Card>
       </div>
