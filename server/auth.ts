@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 
 export interface AuthRequest extends Request {
   userId?: string;
+  user?: { id: string };
 }
 
 export function requireAuth(req: AuthRequest, res: Response, next: NextFunction) {
@@ -12,6 +13,7 @@ export function requireAuth(req: AuthRequest, res: Response, next: NextFunction)
   }
   
   req.userId = userId;
+  req.user = { id: userId };
   next();
 }
 
