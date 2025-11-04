@@ -12,6 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -43,7 +45,27 @@ type CoachProfileForm = z.infer<typeof coachProfileSchema>;
 const addClientSchema = z.object({
   clientEmail: z.string().email("Please enter a valid email address"),
   startDate: z.string().min(1, "Start date is required"),
-  notes: z.string().optional()
+  notes: z.string().optional(),
+  
+  // Client Profile Fields
+  primaryGoal: z.enum(['weight_loss', 'muscle_gain', 'endurance', 'rehabilitation', 'general_fitness']).optional(),
+  trainingExperience: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
+  workoutFrequency: z.number().min(1).max(7).optional(),
+  sessionDuration: z.number().min(15).max(180).optional(),
+  
+  // Health Information
+  medicalConditions: z.string().optional(),
+  currentInjuries: z.string().optional(),
+  medications: z.string().optional(),
+  
+  // Lifestyle
+  dietType: z.enum(['omnivore', 'vegetarian', 'vegan', 'pescatarian', 'keto', 'paleo']).optional(),
+  activityLevel: z.enum(['sedentary', 'lightly_active', 'moderately_active', 'very_active']).optional(),
+  
+  // Emergency Contact
+  emergencyContactName: z.string().optional(),
+  emergencyContactPhone: z.string().optional(),
+  emergencyContactRelation: z.string().optional()
 });
 
 type AddClientForm = z.infer<typeof addClientSchema>;
@@ -70,7 +92,19 @@ export default function CoachesDashboard() {
     defaultValues: {
       clientEmail: "",
       startDate: new Date().toISOString().split('T')[0],
-      notes: ""
+      notes: "",
+      primaryGoal: undefined,
+      trainingExperience: undefined,
+      workoutFrequency: 3,
+      sessionDuration: 60,
+      medicalConditions: "",
+      currentInjuries: "",
+      medications: "",
+      dietType: undefined,
+      activityLevel: undefined,
+      emergencyContactName: "",
+      emergencyContactPhone: "",
+      emergencyContactRelation: ""
     }
   });
 
@@ -141,16 +175,33 @@ export default function CoachesDashboard() {
 
   const addClientMutation = useMutation({
     mutationFn: async (data: AddClientForm) => {
+      const payload = {
+        clientEmail: data.clientEmail,
+        startDate: data.startDate,
+        notes: data.notes || undefined,
+        clientProfile: {
+          primaryGoal: data.primaryGoal,
+          trainingExperience: data.trainingExperience,
+          workoutFrequency: data.workoutFrequency,
+          sessionDuration: data.sessionDuration,
+          medicalConditions: data.medicalConditions ? data.medicalConditions.split(',').map(m => m.trim()).filter(m => m) : [],
+          currentInjuries: data.currentInjuries ? data.currentInjuries.split(',').map(i => i.trim()).filter(i => i) : [],
+          medications: data.medications ? data.medications.split(',').map(m => m.trim()).filter(m => m) : [],
+          dietType: data.dietType,
+          activityLevel: data.activityLevel,
+          emergencyContactName: data.emergencyContactName || undefined,
+          emergencyContactPhone: data.emergencyContactPhone || undefined,
+          emergencyContactRelation: data.emergencyContactRelation || undefined,
+          onboardingCompleted: true
+        }
+      };
+      
       const response = await fetch('/api/coaches/clients', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          clientEmail: data.clientEmail,
-          startDate: data.startDate,
-          notes: data.notes || undefined
-        }),
+        body: JSON.stringify(payload),
         credentials: 'include'
       });
       
@@ -415,72 +466,332 @@ export default function CoachesDashboard() {
               Add Client
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[500px]" data-testid="dialog-add-client">
+          <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto" data-testid="dialog-add-client">
             <DialogHeader>
               <DialogTitle>Add New Client</DialogTitle>
               <DialogDescription>
-                Add a new client to your coaching roster by entering their email address
+                Complete client information to create a comprehensive profile
               </DialogDescription>
             </DialogHeader>
             <Form {...addClientForm}>
               <form onSubmit={addClientForm.handleSubmit(onAddClient)} className="space-y-4">
-                <FormField
-                  control={addClientForm.control}
-                  name="clientEmail"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Client Email</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="email"
-                          placeholder="client@example.com" 
-                          data-testid="input-client-email"
-                          {...field} 
-                        />
-                      </FormControl>
-                      <p className="text-xs text-muted-foreground">
-                        Enter the email address of your client (they must have an account)
-                      </p>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={addClientForm.control}
-                  name="startDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Start Date</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="date"
-                          data-testid="input-start-date"
-                          {...field} 
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={addClientForm.control}
-                  name="notes"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Notes (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea 
-                          placeholder="Add any initial notes about this client..." 
-                          rows={3}
-                          data-testid="textarea-client-notes"
-                          {...field} 
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <div className="flex justify-end gap-3">
+                <Tabs defaultValue="basic" className="w-full">
+                  <TabsList className="grid w-full grid-cols-4">
+                    <TabsTrigger value="basic">Basic</TabsTrigger>
+                    <TabsTrigger value="goals">Goals</TabsTrigger>
+                    <TabsTrigger value="health">Health</TabsTrigger>
+                    <TabsTrigger value="emergency">Emergency</TabsTrigger>
+                  </TabsList>
+                  
+                  <TabsContent value="basic" className="space-y-4">
+                    <FormField
+                      control={addClientForm.control}
+                      name="clientEmail"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Client Email *</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="email"
+                              placeholder="client@example.com" 
+                              data-testid="input-client-email"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <p className="text-xs text-muted-foreground">
+                            User must have an existing account
+                          </p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={addClientForm.control}
+                      name="startDate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Start Date *</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="date"
+                              data-testid="input-start-date"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={addClientForm.control}
+                      name="notes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Notes</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Initial assessment notes..." 
+                              rows={3}
+                              data-testid="textarea-client-notes"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </TabsContent>
+                  
+                  <TabsContent value="goals" className="space-y-4">
+                    <FormField
+                      control={addClientForm.control}
+                      name="primaryGoal"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Primary Goal</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-primary-goal">
+                                <SelectValue placeholder="Select primary goal" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="weight_loss">Weight Loss</SelectItem>
+                              <SelectItem value="muscle_gain">Muscle Gain</SelectItem>
+                              <SelectItem value="endurance">Endurance</SelectItem>
+                              <SelectItem value="rehabilitation">Rehabilitation</SelectItem>
+                              <SelectItem value="general_fitness">General Fitness</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={addClientForm.control}
+                      name="trainingExperience"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Training Experience</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-training-experience">
+                                <SelectValue placeholder="Select experience level" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="beginner">Beginner</SelectItem>
+                              <SelectItem value="intermediate">Intermediate</SelectItem>
+                              <SelectItem value="advanced">Advanced</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={addClientForm.control}
+                        name="workoutFrequency"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Workouts/Week</FormLabel>
+                            <FormControl>
+                              <Input 
+                                type="number"
+                                min="1"
+                                max="7"
+                                data-testid="input-workout-frequency"
+                                {...field}
+                                onChange={e => field.onChange(parseInt(e.target.value) || 3)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={addClientForm.control}
+                        name="sessionDuration"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Session Duration (min)</FormLabel>
+                            <FormControl>
+                              <Input 
+                                type="number"
+                                min="15"
+                                max="180"
+                                data-testid="input-session-duration"
+                                {...field}
+                                onChange={e => field.onChange(parseInt(e.target.value) || 60)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <FormField
+                      control={addClientForm.control}
+                      name="dietType"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Diet Type</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-diet-type">
+                                <SelectValue placeholder="Select diet preference" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="omnivore">Omnivore</SelectItem>
+                              <SelectItem value="vegetarian">Vegetarian</SelectItem>
+                              <SelectItem value="vegan">Vegan</SelectItem>
+                              <SelectItem value="pescatarian">Pescatarian</SelectItem>
+                              <SelectItem value="keto">Keto</SelectItem>
+                              <SelectItem value="paleo">Paleo</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={addClientForm.control}
+                      name="activityLevel"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Activity Level</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-activity-level">
+                                <SelectValue placeholder="Select activity level" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="sedentary">Sedentary</SelectItem>
+                              <SelectItem value="lightly_active">Lightly Active</SelectItem>
+                              <SelectItem value="moderately_active">Moderately Active</SelectItem>
+                              <SelectItem value="very_active">Very Active</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </TabsContent>
+                  
+                  <TabsContent value="health" className="space-y-4">
+                    <FormField
+                      control={addClientForm.control}
+                      name="medicalConditions"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Medical Conditions</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="Diabetes, Hypertension, etc. (comma-separated)" 
+                              data-testid="input-medical-conditions"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={addClientForm.control}
+                      name="currentInjuries"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Current Injuries</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="Knee pain, Shoulder injury, etc. (comma-separated)" 
+                              data-testid="input-current-injuries"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={addClientForm.control}
+                      name="medications"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Current Medications</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="Medication names (comma-separated)" 
+                              data-testid="input-medications"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </TabsContent>
+                  
+                  <TabsContent value="emergency" className="space-y-4">
+                    <FormField
+                      control={addClientForm.control}
+                      name="emergencyContactName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Emergency Contact Name</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="Full name" 
+                              data-testid="input-emergency-name"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={addClientForm.control}
+                      name="emergencyContactPhone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Emergency Contact Phone</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="tel"
+                              placeholder="+1 (555) 123-4567" 
+                              data-testid="input-emergency-phone"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={addClientForm.control}
+                      name="emergencyContactRelation"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Relationship</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="Spouse, Parent, Sibling, etc." 
+                              data-testid="input-emergency-relation"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </TabsContent>
+                </Tabs>
+                
+                <div className="flex justify-end gap-3 pt-4 border-t">
                   <Button 
                     type="button" 
                     variant="outline" 

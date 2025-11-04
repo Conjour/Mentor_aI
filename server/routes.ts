@@ -10395,6 +10395,19 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         return res.status(400).json({ error: "Client ID or email is required" });
       }
       
+      // Create/update client profile if provided
+      if (req.body.clientProfile) {
+        const existingProfile = await storage.getClientProfile(clientId);
+        if (existingProfile) {
+          await storage.updateClientProfile(clientId, req.body.clientProfile);
+        } else {
+          await storage.createClientProfile({
+            userId: clientId,
+            ...req.body.clientProfile
+          });
+        }
+      }
+      
       const validated = insertCoachClientRelationshipSchema.parse({
         clientId,
         startDate: req.body.startDate,
