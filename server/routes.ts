@@ -8448,6 +8448,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
   // Server-side translation cache with 24-hour TTL
   const translationCache = new Map<string, { translation: any, timestamp: number }>();
   const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
+  const TRANSLATION_VERSION = "v2"; // Increment this to invalidate all cached translations
 
   // Translate exercises from Spanish to English using comprehensive manual mapping
   app.post("/api/exercises/translate", async (req, res) => {
@@ -8638,7 +8639,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
 
       // Check cache and translate exercises
       const translatedExercises = exercises.map(exercise => {
-        const cacheKey = `ex_${exercise.exerciseId || exercise.id}`;
+        const cacheKey = `${TRANSLATION_VERSION}_ex_${exercise.exerciseId || exercise.id}`;
         const cached = translationCache.get(cacheKey);
         
         // Return cached translation if valid
