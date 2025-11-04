@@ -8448,7 +8448,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
   // Server-side translation cache with 24-hour TTL
   const translationCache = new Map<string, { translation: any, timestamp: number }>();
   const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
-  const TRANSLATION_VERSION = "v6"; // Increment this to invalidate all cached translations
+  const TRANSLATION_VERSION = "v7"; // Increment this to invalidate all cached translations
 
   // Translate exercises from Spanish to English using comprehensive manual mapping
   app.post("/api/exercises/translate", async (req, res) => {
@@ -8540,6 +8540,13 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         "barra en v": "v-bar",
         "martillo": "hammer",
         
+        // Bench positions
+        "inclinado": "incline",
+        "declinado": "decline",
+        "declive": "decline",
+        "plano": "flat",
+        "horizontal": "flat",
+        
         // Instructions and exercise steps
         "paso": "step",
         "paso.1": "step 1",
@@ -8611,8 +8618,25 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         "ajuste": "adjust",
         "ajusta": "adjust",
         "ajustar": "adjust",
+        "espacio": "space",
+        "suficiente": "sufficient",
+        "equilibrio": "balance",
+        "tiempo": "time",
+        "plano": "flat",
+        "planos": "flat",
         
         // Action verbs
+        "encuentre": "find",
+        "encuentra": "find",
+        "encontrar": "find",
+        "siéntese": "sit down",
+        "siéntate": "sit down",
+        "extendiendo": "extending",
+        "adjunte": "attach",
+        "adjunta": "attach",
+        "adjuntar": "attach",
+        "colóquela": "place it",
+        "colóquelo": "place it",
         "comience": "begin",
         "comienza": "begin",
         "comenzar": "begin",
