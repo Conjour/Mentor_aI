@@ -35,7 +35,7 @@ const coachProfileSchema = z.object({
   specialization: z.string().min(1, "Specialization is required"),
   certifications: z.string().optional(),
   bio: z.string().optional(),
-  yearsOfExperience: z.number().min(0, "Years of experience must be positive").optional()
+  yearsExperience: z.number().min(0, "Years of experience must be positive").optional()
 });
 
 type CoachProfileForm = z.infer<typeof coachProfileSchema>;
@@ -52,7 +52,7 @@ export default function CoachesDashboard() {
       specialization: "",
       certifications: "",
       bio: "",
-      yearsOfExperience: 0
+      yearsExperience: 0
     }
   });
 
@@ -76,12 +76,19 @@ export default function CoachesDashboard() {
 
   const createCoachMutation = useMutation({
     mutationFn: async (data: CoachProfileForm) => {
+      const payload = {
+        specialization: data.specialization.split(',').map(s => s.trim()).filter(s => s),
+        certifications: data.certifications ? data.certifications.split(',').map(c => c.trim()).filter(c => c) : [],
+        bio: data.bio || undefined,
+        yearsExperience: data.yearsExperience || undefined
+      };
+      
       const response = await fetch('/api/coaches', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify(payload),
         credentials: 'include'
       });
       
@@ -173,7 +180,7 @@ export default function CoachesDashboard() {
 
   if (!coach) {
     return (
-      <div className="container max-w-4xl mx-auto p-6">
+      <div className="container max-w-4xl mx-auto p-6 space-y-6">
         <Card>
           <CardHeader>
             <CardTitle>Create Your Coach Profile</CardTitle>
@@ -181,7 +188,7 @@ export default function CoachesDashboard() {
               Set up your coach profile to start managing clients and tracking their progress.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-6">
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
               <DialogTrigger asChild>
                 <Button data-testid="button-create-coach">Create Coach Profile</Button>
@@ -208,6 +215,7 @@ export default function CoachesDashboard() {
                               {...field} 
                             />
                           </FormControl>
+                          <p className="text-xs text-muted-foreground">Separate multiple areas with commas</p>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -225,13 +233,14 @@ export default function CoachesDashboard() {
                               {...field} 
                             />
                           </FormControl>
+                          <p className="text-xs text-muted-foreground">Separate multiple certifications with commas</p>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                     <FormField
                       control={form.control}
-                      name="yearsOfExperience"
+                      name="yearsExperience"
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Years of Experience (Optional)</FormLabel>
@@ -288,6 +297,40 @@ export default function CoachesDashboard() {
                 </Form>
               </DialogContent>
             </Dialog>
+            
+            <div className="mt-6 p-4 bg-muted/50 rounded-lg">
+              <h3 className="font-semibold mb-3">What you'll get with your Coach Dashboard:</h3>
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="flex items-start gap-2">
+                  <Users className="h-5 w-5 text-primary mt-0.5" />
+                  <div>
+                    <p className="font-medium text-sm">Client Management</p>
+                    <p className="text-xs text-muted-foreground">Add and track multiple clients</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Activity className="h-5 w-5 text-primary mt-0.5" />
+                  <div>
+                    <p className="font-medium text-sm">Progress Tracking</p>
+                    <p className="text-xs text-muted-foreground">Monitor body metrics and goals</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Calendar className="h-5 w-5 text-primary mt-0.5" />
+                  <div>
+                    <p className="font-medium text-sm">Workout Plans</p>
+                    <p className="text-xs text-muted-foreground">Create and assign custom plans</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <TrendingUp className="h-5 w-5 text-primary mt-0.5" />
+                  <div>
+                    <p className="font-medium text-sm">Performance Analytics</p>
+                    <p className="text-xs text-muted-foreground">Review exercise logs with feedback</p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
