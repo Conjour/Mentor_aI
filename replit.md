@@ -37,7 +37,7 @@ Preferred communication style: Simple, everyday language.
 -   **Mood & Mental State Tracking**: Daily logging, 30-day trend analysis.
 -   **Training Load Analysis**: Exponential Moving Averages (ATL, CTL), Training Stress Balance (TSB), multi-source data integration.
 -   **Push Notifications**: Customizable reminders for various wellness activities.
--   **Analytics & Insights Dashboard**: Comprehensive analytics with interactive charts for training load, recovery, nutrition, mood/energy, habit streaks, and an Advanced Analytics Dashboard with recovery impact, sleep quality, HRV trends, injury risk, and performance forecasts.
+-   **Analytics & Insights Dashboard**: Comprehensive analytics with interactive charts for training load, recovery, nutrition, mood/energy, habit streaks, and an Advanced Analytics Dashboard with recovery impact, sleep quality, HRV trends, injury risk, and performance forecasts. Includes **Correlation Matrix** feature that calculates Pearson correlation coefficients between health metrics (sleep, workouts, nutrition, mood, recovery, HRV, glucose) to discover relationships and patterns across 90 days of data.
 -   **Biohacking**: Fasting tracker, cold/heat therapy logger, multi-biomarker tracking, correlation analysis.
 -   **Financial Tracking**: Two-tier system with Financial Journal and detailed Financial Transactions.
 -   **Life Bill**: Lifetime statistics tracker for cumulative metrics.
