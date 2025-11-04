@@ -11,7 +11,7 @@ import {
   financialTransactions, exerciseCompletions, exercisePerformance, workoutSessions,
   nonNegotiables, nonNegotiableCompletions,
   whoopTokens, whoopRecovery, whoopSleep, whoopWorkouts, whoopCycles, whoopBodyMeasurements,
-  stravaTokens, stravaActivities, moodLogs, trainingLoad, terraUsers, terraData, notificationPreferences,
+  stravaTokens, stravaActivities, moodLogs, trainingLoad, terraUsers, terraData, terraHeartRate, terraSleep, terraGlucose, terraActivity, notificationPreferences,
   userFollows, activityPosts, postReactions, postComments, crewMessages, crewInvitations,
   crewEvents, crewEventAttendees, recipeReviews, recipeFavorites, recipeCollections, recipeCollectionItems,
   coaches, coachClientRelationships, clientProfiles, bodyMetricsHistory, clientExperienceLogs,
@@ -456,6 +456,30 @@ export interface IStorage {
   deleteTerraUser(userId: string): Promise<void>;
   getTerraData(terraUserId: string, dataType?: string, startDate?: string, endDate?: string): Promise<any[]>;
   createTerraData(data: any): Promise<any>;
+  
+  // Terra Real-time Heart Rate
+  getTerraHeartRateByUser(userId: string, startDate?: string, endDate?: string): Promise<any[]>;
+  getTerraHeartRateByWorkout(workoutId: string): Promise<any[]>;
+  createTerraHeartRate(data: any): Promise<any>;
+  getLatestHeartRate(userId: string): Promise<any>;
+  
+  // Terra Sleep Tracking
+  getTerraSleepByUser(userId: string, startDate?: string, endDate?: string): Promise<any[]>;
+  getTerraSleepByDate(userId: string, sleepDate: string): Promise<any>;
+  createTerraSleep(data: any): Promise<any>;
+  getSleepQualityTrend(userId: string, days: number): Promise<any[]>;
+  
+  // Terra Continuous Glucose Monitoring
+  getTerraGlucoseByUser(userId: string, startDate?: string, endDate?: string): Promise<any[]>;
+  getTerraGlucoseRecent(userId: string, hours: number): Promise<any[]>;
+  createTerraGlucose(data: any): Promise<any>;
+  getGlucoseTrends(userId: string, startDate: string, endDate: string): Promise<any>;
+  
+  // Terra Activity Tracking
+  getTerraActivityByUser(userId: string, startDate?: string, endDate?: string): Promise<any[]>;
+  getTerraActivityByType(userId: string, activityType: string, limit?: number): Promise<any[]>;
+  createTerraActivity(data: any): Promise<any>;
+  getTerraActivityById(id: string): Promise<any>;
 
   // Notification Preferences
   getNotificationPreferences(userId: string): Promise<any>;
@@ -3122,6 +3146,207 @@ export class DatabaseStorage implements IStorage {
   async createTerraData(data: any): Promise<any> {
     const [created] = await db.insert(terraData).values(data).returning();
     return created;
+  }
+
+  // Terra Real-time Heart Rate
+  async getTerraHeartRateByUser(userId: string, startDate?: string, endDate?: string): Promise<any[]> {
+    let query = db.select().from(terraHeartRate)
+      .where(eq(terraHeartRate.userId, userId));
+    
+    if (startDate && endDate) {
+      query = query.where(and(
+        gte(sql`DATE(${terraHeartRate.startTime})`, startDate),
+        lte(sql`DATE(${terraHeartRate.startTime})`, endDate)
+      ));
+    }
+    
+    return query.orderBy(desc(terraHeartRate.startTime));
+  }
+
+  async getTerraHeartRateByWorkout(workoutId: string): Promise<any[]> {
+    return db.select().from(terraHeartRate)
+      .where(eq(terraHeartRate.workoutId, workoutId))
+      .orderBy(desc(terraHeartRate.startTime));
+  }
+
+  async createTerraHeartRate(data: any): Promise<any> {
+    const [created] = await db.insert(terraHeartRate).values(data).returning();
+    return created;
+  }
+
+  async getLatestHeartRate(userId: string): Promise<any> {
+    const [latest] = await db.select().from(terraHeartRate)
+      .where(eq(terraHeartRate.userId, userId))
+      .orderBy(desc(terraHeartRate.startTime))
+      .limit(1);
+    return latest;
+  }
+
+  // Terra Sleep Tracking
+  async getTerraSleepByUser(userId: string, startDate?: string, endDate?: string): Promise<any[]> {
+    let query = db.select().from(terraSleep)
+      .where(eq(terraSleep.userId, userId));
+    
+    if (startDate && endDate) {
+      query = query.where(and(
+        gte(terraSleep.sleepDate, startDate),
+        lte(terraSleep.sleepDate, endDate)
+      ));
+    }
+    
+    return query.orderBy(desc(terraSleep.sleepDate));
+  }
+
+  async getTerraSleepByDate(userId: string, sleepDate: string): Promise<any> {
+    const [sleep] = await db.select().from(terraSleep)
+      .where(and(
+        eq(terraSleep.userId, userId),
+        eq(terraSleep.sleepDate, sleepDate)
+      ));
+    return sleep;
+  }
+
+  async createTerraSleep(data: any): Promise<any> {
+    const [created] = await db.insert(terraSleep).values(data).returning();
+    return created;
+  }
+
+  async getSleepQualityTrend(userId: string, days: number): Promise<any[]> {
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+    
+    return db.select({
+      sleepDate: terraSleep.sleepDate,
+      sleepQuality: terraSleep.sleepQuality,
+      totalDuration: terraSleep.totalDuration,
+      deepSleepDuration: terraSleep.deepSleepDuration,
+      remSleepDuration: terraSleep.remSleepDuration,
+      sleepEfficiency: terraSleep.sleepEfficiency,
+    }).from(terraSleep)
+      .where(and(
+        eq(terraSleep.userId, userId),
+        gte(terraSleep.sleepDate, startDate.toISOString().split('T')[0])
+      ))
+      .orderBy(terraSleep.sleepDate);
+  }
+
+  // Terra Continuous Glucose Monitoring
+  async getTerraGlucoseByUser(userId: string, startDate?: string, endDate?: string): Promise<any[]> {
+    let query = db.select().from(terraGlucose)
+      .where(eq(terraGlucose.userId, userId));
+    
+    if (startDate && endDate) {
+      query = query.where(and(
+        gte(terraGlucose.timestamp, new Date(startDate)),
+        lte(terraGlucose.timestamp, new Date(endDate))
+      ));
+    }
+    
+    return query.orderBy(desc(terraGlucose.timestamp));
+  }
+
+  async getTerraGlucoseRecent(userId: string, hours: number): Promise<any[]> {
+    const since = new Date();
+    since.setHours(since.getHours() - hours);
+    
+    return db.select().from(terraGlucose)
+      .where(and(
+        eq(terraGlucose.userId, userId),
+        gte(terraGlucose.timestamp, since)
+      ))
+      .orderBy(desc(terraGlucose.timestamp));
+  }
+
+  async createTerraGlucose(data: any): Promise<any> {
+    const [created] = await db.insert(terraGlucose).values(data).returning();
+    return created;
+  }
+
+  async getGlucoseTrends(userId: string, startDate: string, endDate: string): Promise<any> {
+    const readings = await db.select().from(terraGlucose)
+      .where(and(
+        eq(terraGlucose.userId, userId),
+        gte(terraGlucose.timestamp, new Date(startDate)),
+        lte(terraGlucose.timestamp, new Date(endDate))
+      ))
+      .orderBy(terraGlucose.timestamp);
+    
+    if (readings.length === 0) {
+      return {
+        avgGlucose: null,
+        minGlucose: null,
+        maxGlucose: null,
+        readings: [],
+        timeInRange: { low: 0, normal: 0, high: 0 }
+      };
+    }
+    
+    const values = readings.map(r => r.glucoseValue);
+    const avgGlucose = values.reduce((a, b) => a + b, 0) / values.length;
+    const minGlucose = Math.min(...values);
+    const maxGlucose = Math.max(...values);
+    
+    let low = 0, normal = 0, high = 0;
+    readings.forEach(r => {
+      if (r.glucoseValue < 70) low++;
+      else if (r.glucoseValue > 180) high++;
+      else normal++;
+    });
+    
+    const total = readings.length;
+    
+    return {
+      avgGlucose: Math.round(avgGlucose),
+      minGlucose,
+      maxGlucose,
+      readings,
+      timeInRange: {
+        low: Math.round((low / total) * 100),
+        normal: Math.round((normal / total) * 100),
+        high: Math.round((high / total) * 100)
+      }
+    };
+  }
+
+  // Terra Activity Tracking
+  async getTerraActivityByUser(userId: string, startDate?: string, endDate?: string): Promise<any[]> {
+    let query = db.select().from(terraActivity)
+      .where(eq(terraActivity.userId, userId));
+    
+    if (startDate && endDate) {
+      query = query.where(and(
+        gte(sql`DATE(${terraActivity.startTime})`, startDate),
+        lte(sql`DATE(${terraActivity.startTime})`, endDate)
+      ));
+    }
+    
+    return query.orderBy(desc(terraActivity.startTime));
+  }
+
+  async getTerraActivityByType(userId: string, activityType: string, limit?: number): Promise<any[]> {
+    let query = db.select().from(terraActivity)
+      .where(and(
+        eq(terraActivity.userId, userId),
+        eq(terraActivity.activityType, activityType)
+      ))
+      .orderBy(desc(terraActivity.startTime));
+    
+    if (limit) {
+      query = query.limit(limit);
+    }
+    
+    return query;
+  }
+
+  async createTerraActivity(data: any): Promise<any> {
+    const [created] = await db.insert(terraActivity).values(data).returning();
+    return created;
+  }
+
+  async getTerraActivityById(id: string): Promise<any> {
+    const [activity] = await db.select().from(terraActivity)
+      .where(eq(terraActivity.id, id));
+    return activity;
   }
 
   // Notification Preferences

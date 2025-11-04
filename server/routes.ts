@@ -9003,6 +9003,277 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     }
   });
 
+  // Terra API Webhook Routes
+  app.post("/api/terra/webhook", async (req, res) => {
+    try {
+      console.log("Terra webhook received:", req.body);
+      const { user, type, data } = req.body;
+      
+      if (!user || !type || !data) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+      
+      const terraUser = await storage.getTerraUser(user.user_id);
+      if (!terraUser) {
+        console.log("Terra user not found:", user.user_id);
+        return res.status(404).json({ error: "Terra user not found" });
+      }
+      
+      switch (type) {
+        case "heart_rate":
+          if (data.heart_rate_data) {
+            await storage.createTerraHeartRate({
+              userId: terraUser.userId,
+              terraUserId: terraUser.id,
+              heartRateData: data.heart_rate_data.samples || [],
+              avgHeartRate: data.heart_rate_data.summary?.avg_hr_bpm,
+              maxHeartRate: data.heart_rate_data.summary?.max_hr_bpm,
+              minHeartRate: data.heart_rate_data.summary?.min_hr_bpm,
+              restingHeartRate: data.heart_rate_data.summary?.resting_hr_bpm,
+              hrv: data.heart_rate_data.summary?.hrv_ms,
+              startTime: new Date(data.metadata?.start_time || new Date()),
+              endTime: data.metadata?.end_time ? new Date(data.metadata.end_time) : null,
+              dataSource: user.provider,
+            });
+          }
+          break;
+          
+        case "sleep":
+          if (data.sleep_durations_data) {
+            await storage.createTerraSleep({
+              userId: terraUser.userId,
+              terraUserId: terraUser.id,
+              sleepDate: data.metadata?.start_time?.split('T')[0] || new Date().toISOString().split('T')[0],
+              startTime: new Date(data.metadata?.start_time || new Date()),
+              endTime: new Date(data.metadata?.end_time || new Date()),
+              totalDuration: Math.round((data.sleep_durations_data.sleep?.duration_asleep_state_seconds || 0) / 60),
+              awakeDuration: Math.round((data.sleep_durations_data.sleep?.duration_awake_state_seconds || 0) / 60),
+              lightSleepDuration: Math.round((data.sleep_durations_data.sleep?.duration_light_sleep_state_seconds || 0) / 60),
+              deepSleepDuration: Math.round((data.sleep_durations_data.sleep?.duration_deep_sleep_state_seconds || 0) / 60),
+              remSleepDuration: Math.round((data.sleep_durations_data.sleep?.duration_REM_sleep_state_seconds || 0) / 60),
+              sleepEfficiency: data.sleep_durations_data.sleep?.efficiency,
+              sleepQuality: data.sleep_durations_data.score,
+              avgHeartRate: data.heart_rate_data?.summary?.avg_hr_bpm,
+              minHeartRate: data.heart_rate_data?.summary?.min_hr_bpm,
+              avgHrv: data.heart_rate_data?.summary?.hrv_ms,
+              respiratoryRate: data.respiration_data?.breaths_per_minute,
+              sleepStages: data.sleep_durations_data.sleep_stages || [],
+              temperature: data.temperature_data?.ambient_temperature_celsius,
+              oxygenSaturation: data.oxygen_data?.saturation_percentage,
+              dataSource: user.provider,
+            });
+          }
+          break;
+          
+        case "glucose":
+          if (data.glucose_data && data.glucose_data.samples) {
+            for (const sample of data.glucose_data.samples) {
+              await storage.createTerraGlucose({
+                userId: terraUser.userId,
+                terraUserId: terraUser.id,
+                timestamp: new Date(sample.timestamp || new Date()),
+                glucoseValue: sample.blood_glucose_mg_per_dL,
+                glucoseMmol: sample.blood_glucose_mmol_per_L,
+                trend: sample.trend,
+                deviceType: user.provider,
+                dataSource: user.provider,
+              });
+            }
+          }
+          break;
+          
+        case "activity":
+        case "workout":
+          if (data.distance_data || data.movement_data) {
+            await storage.createTerraActivity({
+              userId: terraUser.userId,
+              terraUserId: terraUser.id,
+              activityType: data.metadata?.name || data.metadata?.sport || 'unknown',
+              startTime: new Date(data.metadata?.start_time || new Date()),
+              endTime: data.metadata?.end_time ? new Date(data.metadata.end_time) : null,
+              duration: data.metadata?.duration_seconds,
+              distance: data.distance_data?.summary?.distance_meters,
+              calories: data.calories_data?.total_burned_calories,
+              avgPace: data.distance_data?.summary?.avg_pace_minutes_per_kilometer,
+              avgSpeed: data.distance_data?.summary?.avg_speed_meters_per_second,
+              avgHeartRate: data.heart_rate_data?.summary?.avg_hr_bpm,
+              maxHeartRate: data.heart_rate_data?.summary?.max_hr_bpm,
+              avgPower: data.power_data?.avg_watts,
+              elevationGain: data.distance_data?.summary?.elevation_gain_meters,
+              steps: data.distance_data?.summary?.steps,
+              strain: data.metadata?.strain,
+              route: data.position_data?.polyline || data.position_data?.samples,
+              dataSource: user.provider,
+              externalId: data.metadata?.id,
+            });
+          }
+          break;
+      }
+      
+      res.json({ success: true, message: "Webhook processed" });
+    } catch (error) {
+      console.error("Terra webhook error:", error);
+      res.status(500).json({ error: "Failed to process webhook" });
+    }
+  });
+
+  // Get Terra Heart Rate Data
+  app.get("/api/terra/heart-rate", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const { startDate, endDate } = req.query;
+      const heartRateData = await storage.getTerraHeartRateByUser(
+        req.user.id,
+        startDate as string,
+        endDate as string
+      );
+      
+      res.json(heartRateData);
+    } catch (error) {
+      console.error("Get heart rate error:", error);
+      res.status(500).json({ error: "Failed to get heart rate data" });
+    }
+  });
+
+  // Get Latest Heart Rate
+  app.get("/api/terra/heart-rate/latest", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const latestHR = await storage.getLatestHeartRate(req.user.id);
+      res.json(latestHR || null);
+    } catch (error) {
+      console.error("Get latest heart rate error:", error);
+      res.status(500).json({ error: "Failed to get latest heart rate" });
+    }
+  });
+
+  // Get Terra Sleep Data
+  app.get("/api/terra/sleep", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const { startDate, endDate } = req.query;
+      const sleepData = await storage.getTerraSleepByUser(
+        req.user.id,
+        startDate as string,
+        endDate as string
+      );
+      
+      res.json(sleepData);
+    } catch (error) {
+      console.error("Get sleep data error:", error);
+      res.status(500).json({ error: "Failed to get sleep data" });
+    }
+  });
+
+  // Get Sleep Quality Trend
+  app.get("/api/terra/sleep/quality-trend", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const days = parseInt(req.query.days as string) || 30;
+      const trend = await storage.getSleepQualityTrend(req.user.id, days);
+      
+      res.json(trend);
+    } catch (error) {
+      console.error("Get sleep quality trend error:", error);
+      res.status(500).json({ error: "Failed to get sleep quality trend" });
+    }
+  });
+
+  // Get Terra Glucose Data
+  app.get("/api/terra/glucose", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const { startDate, endDate, hours } = req.query;
+      
+      let glucoseData;
+      if (hours) {
+        glucoseData = await storage.getTerraGlucoseRecent(req.user.id, parseInt(hours as string));
+      } else {
+        glucoseData = await storage.getTerraGlucoseByUser(
+          req.user.id,
+          startDate as string,
+          endDate as string
+        );
+      }
+      
+      res.json(glucoseData);
+    } catch (error) {
+      console.error("Get glucose data error:", error);
+      res.status(500).json({ error: "Failed to get glucose data" });
+    }
+  });
+
+  // Get Glucose Trends
+  app.get("/api/terra/glucose/trends", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const { startDate, endDate } = req.query;
+      if (!startDate || !endDate) {
+        return res.status(400).json({ error: "startDate and endDate are required" });
+      }
+      
+      const trends = await storage.getGlucoseTrends(
+        req.user.id,
+        startDate as string,
+        endDate as string
+      );
+      
+      res.json(trends);
+    } catch (error) {
+      console.error("Get glucose trends error:", error);
+      res.status(500).json({ error: "Failed to get glucose trends" });
+    }
+  });
+
+  // Get Terra Activity Data
+  app.get("/api/terra/activity", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const { startDate, endDate, type, limit } = req.query;
+      
+      let activityData;
+      if (type) {
+        activityData = await storage.getTerraActivityByType(
+          req.user.id,
+          type as string,
+          limit ? parseInt(limit as string) : undefined
+        );
+      } else {
+        activityData = await storage.getTerraActivityByUser(
+          req.user.id,
+          startDate as string,
+          endDate as string
+        );
+      }
+      
+      res.json(activityData);
+    } catch (error) {
+      console.error("Get activity data error:", error);
+      res.status(500).json({ error: "Failed to get activity data" });
+    }
+  });
+
   // Crypto / Token System Routes (all protected with authentication)
   app.get('/api/crypto/info', requireAuth, async (req: AuthRequest, res) => {
     try {

@@ -1695,6 +1695,106 @@ export const terraData = pgTable("terra_data", {
   receivedAt: timestamp("received_at").defaultNow(),
 });
 
+// Real-time Heart Rate Monitoring
+export const terraHeartRate = pgTable("terra_heart_rate", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  terraUserId: varchar("terra_user_id").references(() => terraUsers.id, { onDelete: "cascade" }),
+  workoutId: varchar("workout_id").references(() => workoutPlans.id, { onDelete: "set null" }),
+  heartRateData: jsonb("heart_rate_data").notNull(), // array of {timestamp, bpm, hrv}
+  avgHeartRate: integer("avg_heart_rate"),
+  maxHeartRate: integer("max_heart_rate"),
+  minHeartRate: integer("min_heart_rate"),
+  restingHeartRate: integer("resting_heart_rate"),
+  hrv: real("hrv"), // heart rate variability in ms
+  startTime: timestamp("start_time").notNull(),
+  endTime: timestamp("end_time"),
+  duration: integer("duration"), // in seconds
+  zone1Duration: integer("zone1_duration"), // very light (< 60% max HR)
+  zone2Duration: integer("zone2_duration"), // light (60-70% max HR)
+  zone3Duration: integer("zone3_duration"), // moderate (70-80% max HR)
+  zone4Duration: integer("zone4_duration"), // hard (80-90% max HR)
+  zone5Duration: integer("zone5_duration"), // maximum (90-100% max HR)
+  calories: integer("calories"),
+  dataSource: text("data_source"), // apple_health, whoop, garmin, polar, etc.
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Enhanced Sleep Tracking
+export const terraSleep = pgTable("terra_sleep", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  terraUserId: varchar("terra_user_id").references(() => terraUsers.id, { onDelete: "cascade" }),
+  sleepDate: date("sleep_date").notNull(),
+  startTime: timestamp("start_time").notNull(),
+  endTime: timestamp("end_time").notNull(),
+  totalDuration: integer("total_duration").notNull(), // in minutes
+  awakeDuration: integer("awake_duration"), // time awake in minutes
+  lightSleepDuration: integer("light_sleep_duration"), // in minutes
+  deepSleepDuration: integer("deep_sleep_duration"), // in minutes
+  remSleepDuration: integer("rem_sleep_duration"), // in minutes
+  sleepEfficiency: real("sleep_efficiency"), // percentage
+  sleepQuality: integer("sleep_quality"), // 1-100 score
+  avgHeartRate: integer("avg_heart_rate"),
+  minHeartRate: integer("min_heart_rate"),
+  avgHrv: real("avg_hrv"), // ms
+  respiratoryRate: real("respiratory_rate"), // breaths per minute
+  sleepStages: jsonb("sleep_stages"), // array of {stage, startTime, duration}
+  interruptions: integer("interruptions"), // number of wake-ups
+  temperature: real("temperature"), // body temperature in Celsius
+  oxygenSaturation: real("oxygen_saturation"), // SpO2 percentage
+  dataSource: text("data_source"), // apple_health, whoop, oura, eight_sleep, etc.
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Continuous Glucose Monitoring (CGM)
+export const terraGlucose = pgTable("terra_glucose", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  terraUserId: varchar("terra_user_id").references(() => terraUsers.id, { onDelete: "cascade" }),
+  timestamp: timestamp("timestamp").notNull(),
+  glucoseValue: real("glucose_value").notNull(), // mg/dL
+  glucoseMmol: real("glucose_mmol"), // mmol/L
+  trend: text("trend"), // rising_fast, rising, stable, falling, falling_fast
+  trendArrow: text("trend_arrow"), // ↑↑, ↑, →, ↓, ↓↓
+  deviceType: text("device_type"), // freestyle_libre, dexcom, medtronic
+  sensorAge: integer("sensor_age"), // days since sensor insertion
+  context: text("context"), // fasting, pre_meal, post_meal, exercise, sleep
+  foodLogId: varchar("food_log_id").references(() => foodLogs.id, { onDelete: "set null" }),
+  workoutId: varchar("workout_id").references(() => workoutPlans.id, { onDelete: "set null" }),
+  alert: text("alert"), // high, low, urgent_low, etc.
+  dataSource: text("data_source"), // freestyle_libre, dexcom_g7, dexcom_g6, etc.
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Real-time Activity/Workout Data from Terra
+export const terraActivity = pgTable("terra_activity", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  terraUserId: varchar("terra_user_id").references(() => terraUsers.id, { onDelete: "cascade" }),
+  activityType: text("activity_type").notNull(), // running, cycling, swimming, weightlifting, etc.
+  startTime: timestamp("start_time").notNull(),
+  endTime: timestamp("end_time"),
+  duration: integer("duration"), // in seconds
+  distance: real("distance"), // in meters
+  calories: integer("calories"),
+  avgPace: real("avg_pace"), // min/km or min/mile
+  avgSpeed: real("avg_speed"), // km/h or mph
+  avgHeartRate: integer("avg_heart_rate"),
+  maxHeartRate: integer("max_heart_rate"),
+  avgPower: integer("avg_power"), // watts (for cycling)
+  elevationGain: real("elevation_gain"), // meters
+  steps: integer("steps"),
+  activeZoneMinutes: integer("active_zone_minutes"),
+  strain: real("strain"), // WHOOP strain score (0-21)
+  tss: integer("tss"), // Training Stress Score
+  route: jsonb("route"), // array of GPS coordinates
+  splits: jsonb("splits"), // array of lap/split data
+  dataSource: text("data_source"), // strava, whoop, garmin, apple_health, etc.
+  externalId: text("external_id"), // ID from source platform
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const notificationPreferences = pgTable("notification_preferences", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
@@ -1805,6 +1905,26 @@ export const insertTerraDataSchema = createInsertSchema(terraData).omit({
   receivedAt: true,
 });
 
+export const insertTerraHeartRateSchema = createInsertSchema(terraHeartRate).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTerraSleepSchema = createInsertSchema(terraSleep).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTerraGlucoseSchema = createInsertSchema(terraGlucose).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTerraActivitySchema = createInsertSchema(terraActivity).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertNotificationPreferencesSchema = createInsertSchema(notificationPreferences).omit({
   id: true,
   createdAt: true,
@@ -1828,6 +1948,18 @@ export type TerraUser = typeof terraUsers.$inferSelect;
 
 export type InsertTerraData = z.infer<typeof insertTerraDataSchema>;
 export type TerraData = typeof terraData.$inferSelect;
+
+export type InsertTerraHeartRate = z.infer<typeof insertTerraHeartRateSchema>;
+export type TerraHeartRate = typeof terraHeartRate.$inferSelect;
+
+export type InsertTerraSleep = z.infer<typeof insertTerraSleepSchema>;
+export type TerraSleep = typeof terraSleep.$inferSelect;
+
+export type InsertTerraGlucose = z.infer<typeof insertTerraGlucoseSchema>;
+export type TerraGlucose = typeof terraGlucose.$inferSelect;
+
+export type InsertTerraActivity = z.infer<typeof insertTerraActivitySchema>;
+export type TerraActivity = typeof terraActivity.$inferSelect;
 
 export type InsertNotificationPreferences = z.infer<typeof insertNotificationPreferencesSchema>;
 export type NotificationPreferences = typeof notificationPreferences.$inferSelect;
