@@ -31,8 +31,8 @@ Preferred communication style: Simple, everyday language.
 -   **Color Scheme**: Dark mode primary (deep navy-black), vibrant teal primary, soft purple accent, semantic colors, with light mode support.
 
 ### Key Features
--   **AI-Powered Fitness & Nutrition**: AI Workout Generator (GPT-4 powered), AI Meal Planner, Injury Prevention Alert System, Voice Coach (OpenAI TTS).
--   **Workout Scheduling & Tracking**: Week-based scheduling, multi-day program automation, drag-and-drop, set-by-set logging, Guided Workout Builder.
+-   **AI-Powered Fitness & Nutrition**: AI Workout Generator (GPT-4 powered) with comprehensive multi-day weekly plans (1-7 days), warm-up/main/cooldown structure, progression plans, recovery/nutrition guidance, save/schedule functionality, AI Meal Planner, Injury Prevention Alert System, Voice Coach (OpenAI TTS).
+-   **Workout Scheduling & Tracking**: Week-based scheduling, multi-day program automation, drag-and-drop, set-by-set logging, Guided Workout Builder, AI-generated plan calendar integration.
 -   **Running Circuit Tracking with GPS**: Live GPS tracking, distance, elevation, live stats, pause/resume, circuit metadata, waypoint storage.
 -   **Mood & Mental State Tracking**: Daily logging, 30-day trend analysis.
 -   **Training Load Analysis**: Exponential Moving Averages (ATL, CTL), Training Stress Balance (TSB), multi-source data integration.
