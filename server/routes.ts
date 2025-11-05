@@ -5380,6 +5380,100 @@ Return the response as a JSON object with this structure:
     }
   });
 
+  // WHOOP Workout Analytics - Sport distribution and trends
+  app.get("/api/analytics/whoop-workouts", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const userId = req.user.id;
+      const days = 30;
+      const workouts = await storage.getWhoopWorkouts(userId, days);
+
+      if (workouts.length === 0) {
+        return res.json({
+          sportDistribution: [],
+          weeklyTrends: [],
+          averageStrainBySport: [],
+          totalWorkouts: 0,
+          totalMinutes: 0,
+          totalCalories: 0
+        });
+      }
+
+      // Sport distribution
+      const sportCounts = new Map<string, number>();
+      const sportStrain = new Map<string, number[]>();
+      
+      workouts.forEach(w => {
+        const sport = w.sportName || `Sport ${w.sportId}` || 'Unknown';
+        sportCounts.set(sport, (sportCounts.get(sport) || 0) + 1);
+        
+        if (w.strain) {
+          if (!sportStrain.has(sport)) sportStrain.set(sport, []);
+          sportStrain.get(sport)!.push(w.strain);
+        }
+      });
+
+      const sportDistribution = Array.from(sportCounts.entries()).map(([sport, count]) => ({
+        sport,
+        count,
+        percentage: Math.round((count / workouts.length) * 100)
+      })).sort((a, b) => b.count - a.count);
+
+      // Average strain by sport
+      const averageStrainBySport = Array.from(sportStrain.entries()).map(([sport, strains]) => ({
+        sport,
+        averageStrain: Math.round((strains.reduce((sum, s) => sum + s, 0) / strains.length) * 10) / 10,
+        workouts: strains.length
+      })).sort((a, b) => b.averageStrain - a.averageStrain);
+
+      // Weekly trends (last 4 weeks)
+      const weeklyTrends = [];
+      for (let i = 0; i < 4; i++) {
+        const weekStart = new Date();
+        weekStart.setDate(weekStart.getDate() - (i * 7) - 7);
+        const weekEnd = new Date();
+        weekEnd.setDate(weekEnd.getDate() - (i * 7));
+        
+        const weekWorkouts = workouts.filter(w => {
+          const workoutDate = new Date(w.start);
+          return workoutDate >= weekStart && workoutDate < weekEnd;
+        });
+        
+        weeklyTrends.unshift({
+          week: `Week ${4 - i}`,
+          workouts: weekWorkouts.length,
+          totalStrain: Math.round(weekWorkouts.reduce((sum, w) => sum + (w.strain || 0), 0) * 10) / 10
+        });
+      }
+
+      // Totals
+      const totalMinutes = Math.round(
+        workouts.reduce((sum, w) => {
+          const durationMs = new Date(w.end).getTime() - new Date(w.start).getTime();
+          return sum + (durationMs / 60000);
+        }, 0)
+      );
+      const totalCalories = Math.round(
+        workouts.reduce((sum, w) => sum + ((w.kilojoules || 0) / 4.184), 0)
+      );
+
+      res.json({
+        sportDistribution,
+        weeklyTrends,
+        averageStrainBySport,
+        totalWorkouts: workouts.length,
+        totalMinutes,
+        totalCalories
+      });
+    } catch (error) {
+      console.error('WHOOP workout analytics error:', error);
+      res.status(500).json({ error: "Failed to fetch WHOOP workout analytics" });
+    }
+  });
+
   // Correlation Matrix - Discover relationships between health metrics
   app.get("/api/analytics/correlation-matrix", requireAuth, async (req: AuthRequest, res) => {
     try {
@@ -7891,6 +7985,25 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
             rawData: record,
           });
         }
+
+        // Update user stats with all WHOOP workouts
+        const allWhoopWorkouts = await storage.getWhoopWorkouts(req.userId!, 999);
+        const totalWorkouts = allWhoopWorkouts.length;
+        const totalMinutes = Math.round(
+          allWhoopWorkouts.reduce((sum, w) => {
+            const durationMs = new Date(w.end).getTime() - new Date(w.start).getTime();
+            return sum + (durationMs / 60000);
+          }, 0)
+        );
+        const totalCalories = Math.round(
+          allWhoopWorkouts.reduce((sum, w) => sum + ((w.kilojoules || 0) / 4.184), 0)
+        );
+
+        await storage.updateUserStats(req.userId!, {
+          totalWhoopWorkouts: totalWorkouts,
+          totalWhoopWorkoutMinutes: totalMinutes,
+          totalWhoopCalories: totalCalories
+        });
       }
 
       if (results.cycle?.records) {
@@ -8480,28 +8593,45 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       const startDateStr = startDate.toISOString().split('T')[0];
       const endDateStr = endDate.toISOString().split('T')[0];
 
-      // Fetch WHOOP recovery and cycles for strain data
-      const [whoopRecoveryData, whoopCycles, stravaActivities, exercisePerf] = await Promise.all([
+      // Fetch WHOOP recovery, cycles, workouts, and other data sources
+      const [whoopRecoveryData, whoopCycles, whoopWorkouts, stravaActivities, exercisePerf] = await Promise.all([
         storage.getWhoopRecovery(userId, 42).catch(() => []),
         storage.getWhoopCycles(userId, 42).catch(() => []),
+        storage.getWhoopWorkouts(userId, 42).catch(() => []),
         storage.getStravaActivities(userId, 42).catch(() => []),
         storage.getExercisePerformance(userId, '', 42).catch(() => [])
       ]);
 
       // Create a map of daily strain scores
-      const dailyStrainMap = new Map<string, { strain: number, recovery?: number }>();
+      const dailyStrainMap = new Map<string, { strain: number, recovery?: number, workoutCount?: number }>();
 
-      // Add WHOOP cycle strain data
+      // Track dates with WHOOP workout data to avoid double-counting with cycles
+      const datesWithWhoopWorkouts = new Set<string>();
+
+      // Add WHOOP workout strain data (more granular than cycles)
+      whoopWorkouts.forEach((workout: any) => {
+        const dateStr = workout.start?.toISOString ? workout.start.toISOString().split('T')[0] : workout.start?.split('T')[0];
+        if (dateStr && workout.strain !== null) {
+          datesWithWhoopWorkouts.add(dateStr);
+          const existing = dailyStrainMap.get(dateStr) || { strain: 0, recovery: undefined, workoutCount: 0 };
+          dailyStrainMap.set(dateStr, { 
+            strain: existing.strain + (workout.strain || 0),
+            recovery: existing.recovery,
+            workoutCount: (existing.workoutCount || 0) + 1
+          });
+        }
+      });
+
+      // Add WHOOP cycle strain data (only for dates without workout data to avoid double-counting)
       whoopCycles.forEach((cycle: any) => {
-        // Get date from cycle start time
         const dateStr = cycle.start?.toISOString ? cycle.start.toISOString().split('T')[0] : cycle.start?.split('T')[0];
-        if (dateStr) {
-          // Get strain from cycle data
+        if (dateStr && !datesWithWhoopWorkouts.has(dateStr)) {
           const strain = cycle.strain || 0;
-          const existing = dailyStrainMap.get(dateStr) || { strain: 0, recovery: undefined };
+          const existing = dailyStrainMap.get(dateStr) || { strain: 0, recovery: undefined, workoutCount: 0 };
           dailyStrainMap.set(dateStr, { 
             strain: existing.strain + strain,
-            recovery: existing.recovery
+            recovery: existing.recovery,
+            workoutCount: existing.workoutCount || 0
           });
         }
       });
