@@ -12,6 +12,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { CheckCircle2, Clock, TrendingUp, User, Calendar, Heart, Activity, Target, MessageSquare } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
+import { PhotoComparison } from "@/components/PhotoComparison";
 
 export default function CoachCheckInReview() {
   const { toast } = useToast();
@@ -21,6 +22,12 @@ export default function CoachCheckInReview() {
 
   const { data: pendingCheckIns, isLoading } = useQuery<ClientCheckIn[]>({
     queryKey: ['/api/check-ins/pending'],
+  });
+
+  // Fetch all check-ins for the selected client to show progress journey
+  const { data: clientCheckIns } = useQuery<ClientCheckIn[]>({
+    queryKey: ['/api/check-ins/client', selectedCheckIn?.clientId],
+    enabled: !!selectedCheckIn,
   });
 
   const reviewMutation = useMutation({
@@ -97,6 +104,15 @@ export default function CoachCheckInReview() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Client Data - Left Column */}
             <div className="lg:col-span-2 space-y-6">
+              {/* Progress Photos */}
+              {clientCheckIns && clientCheckIns.length > 0 && (
+                <PhotoComparison 
+                  checkIns={clientCheckIns} 
+                  title="Client Progress Journey"
+                  description="View transformation over time"
+                />
+              )}
+
               {/* Body Metrics */}
               <Card>
                 <CardHeader>

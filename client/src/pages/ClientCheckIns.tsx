@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Calendar, CheckCircle2, Clock, Upload, TrendingUp, Heart, Activity } from "lucide-react";
 import { z } from "zod";
+import { PhotoComparison } from "@/components/PhotoComparison";
 
 const submitCheckInSchema = insertClientCheckInSchema.partial().extend({
   weight: z.number().optional(),
@@ -485,6 +486,15 @@ export default function ClientCheckIns() {
           <h1 className="text-3xl font-bold">My Check-Ins</h1>
           <p className="text-muted-foreground">Track your weekly progress with your coach</p>
         </div>
+
+        {/* Progress Photo Comparison */}
+        {checkIns && checkIns.length > 0 && (
+          <PhotoComparison 
+            checkIns={checkIns} 
+            title="Your Progress Journey"
+            description="Compare your transformation across different weeks"
+          />
+        )}
 
         {checkIns && checkIns.length === 0 ? (
           <Card>
