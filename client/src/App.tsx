@@ -92,6 +92,8 @@ import Hydrotherapy from "@/pages/Hydrotherapy";
 import SocialFeed from "@/pages/SocialFeed";
 import CoachesDashboard from "@/pages/CoachesDashboard";
 import Coaches from "@/pages/Coaches";
+import ClientCheckIns from "@/pages/ClientCheckIns";
+import CoachCheckInReview from "@/pages/CoachCheckInReview";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType}) {
@@ -270,8 +272,14 @@ function Router() {
       <Route path="/coach/dashboard">
         <ProtectedRouteWrapper component={CoachesDashboard} />
       </Route>
+      <Route path="/coach/check-ins">
+        <ProtectedRouteWrapper component={CoachCheckInReview} />
+      </Route>
       <Route path="/coaches">
         <ProtectedRouteWrapper component={Coaches} />
+      </Route>
+      <Route path="/check-ins">
+        <ProtectedRouteWrapper component={ClientCheckIns} />
       </Route>
       <Route path="/experiments">
         <ProtectedRouteWrapper component={PersonalExperiments} />
