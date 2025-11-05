@@ -5198,59 +5198,179 @@ Return the response as a JSON object with this structure:
   // Advanced Analytics routes
   app.get("/api/analytics", requireAuth, async (req: AuthRequest, res) => {
     try {
-      // Return comprehensive analytics data
-      // TODO: Implement real data aggregation from WHOOP, biomarkers, workouts, etc.
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const userId = req.user.id;
+      const days = 30;
+      const startDate = new Date();
+      startDate.setDate(startDate.getDate() - days);
+      const startDateStr = startDate.toISOString().split('T')[0];
+
+      // Fetch real data from multiple sources
+      const [
+        whoopRecovery,
+        whoopSleep,
+        biomarkers,
+        sleepData,
+        trainingLoadData,
+        moodData
+      ] = await Promise.all([
+        storage.getWhoopRecovery(userId, 30).catch(() => []),
+        storage.getWhoopSleep(userId, 30).catch(() => []),
+        storage.getBiomarkers(userId, undefined, startDateStr),
+        storage.getTerraSleepByUser(userId, startDateStr),
+        storage.getTrainingLoad(userId, startDateStr),
+        storage.getMoodLogs(userId, startDateStr)
+      ]);
+
+      // Calculate recovery impact from WHOOP data
+      let recoveryImpact = 0;
+      if (whoopRecovery && whoopRecovery.length > 0) {
+        const avgRecovery = whoopRecovery.reduce((sum: number, r: any) => 
+          sum + (r.score?.recovery_score || 0), 0) / whoopRecovery.length;
+        recoveryImpact = Math.round(avgRecovery);
+      }
+
+      // Calculate sleep quality
+      let sleepQuality = 0;
+      let avgHours = 0;
+      let efficiency = 0;
+      if (whoopSleep && whoopSleep.length > 0) {
+        const sleepScores = whoopSleep
+          .map((s: any) => s.score?.stage_summary?.total_in_bed_time_milli || 0)
+          .filter((score: number) => score > 0);
+        if (sleepScores.length > 0) {
+          avgHours = sleepScores.reduce((a: number, b: number) => a + b, 0) / sleepScores.length / (1000 * 60 * 60);
+          sleepQuality = Math.round((avgHours / 8) * 100);
+          efficiency = Math.min(100, Math.round((avgHours / 7.5) * 100));
+        }
+      } else if (sleepData.length > 0) {
+        const totalSleepHours = sleepData.reduce((sum: number, s: any) => sum + (s.sleepDuration || 0), 0) / sleepData.length / 60;
+        avgHours = totalSleepHours;
+        sleepQuality = Math.round((avgHours / 8) * 100);
+        efficiency = Math.min(100, Math.round((avgHours / 7.5) * 100));
+      }
+
+      // Get latest training load
+      let atl = 0, ctl = 0, tsb = 0;
+      let status = 'optimal';
+      if (trainingLoadData.length > 0) {
+        const latest = trainingLoadData[trainingLoadData.length - 1];
+        atl = latest.atl || 0;
+        ctl = latest.ctl || 0;
+        tsb = latest.tsb || 0;
+        if (tsb < -10) status = 'overreaching';
+        else if (tsb > 5) status = 'detraining';
+        else status = 'optimal';
+      }
+
+      // Calculate HRV trend from biomarkers
+      let hrvCurrent = 0;
+      let hrvPrevious = 0;
+      let changePercent = 0;
+      let progressPercent = 0;
+      const hrvBiomarkers = biomarkers.filter((b: any) => b.type === 'hrv').sort((a: any, b: any) => 
+        new Date(b.date).getTime() - new Date(a.date).getTime()
+      );
+      if (hrvBiomarkers.length > 0) {
+        hrvCurrent = Math.round(hrvBiomarkers[0].value);
+        if (hrvBiomarkers.length > 1) {
+          hrvPrevious = Math.round(hrvBiomarkers[Math.floor(hrvBiomarkers.length / 2)].value);
+          changePercent = hrvPrevious > 0 ? Math.round(((hrvCurrent - hrvPrevious) / hrvPrevious) * 100) : 0;
+          progressPercent = Math.min(100, Math.round((hrvCurrent / 80) * 100));
+        }
+      }
+
+      // Calculate injury risk
+      let injuryScore = 25;
+      let injuryLevel = 'low';
+      if (tsb < -15) {
+        injuryScore = 75;
+        injuryLevel = 'high';
+      } else if (tsb < -5) {
+        injuryScore = 50;
+        injuryLevel = 'medium';
+      }
+
+      // Determine performance forecast
+      let performanceLevel = 'medium';
+      let optimalDays = ['Mon', 'Wed', 'Fri'];
+      if (recoveryImpact > 70 && tsb > -5) {
+        performanceLevel = 'high';
+        optimalDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+      } else if (recoveryImpact < 50 || tsb < -10) {
+        performanceLevel = 'low';
+        optimalDays = ['Wed'];
+      }
+
+      // Generate insights based on real data
+      const insights = [];
+      if (recoveryImpact > 70) {
+        insights.push({
+          type: 'recovery-performance',
+          title: 'Excellent Recovery',
+          description: `Your recovery score is ${recoveryImpact}%, indicating optimal readiness for training`,
+          severity: 'positive'
+        });
+      }
+      if (avgHours >= 7) {
+        insights.push({
+          type: 'sleep-consistency',
+          title: 'Good Sleep Duration',
+          description: `You're averaging ${avgHours.toFixed(1)} hours of sleep per night`,
+          severity: 'positive'
+        });
+      } else if (avgHours > 0 && avgHours < 7) {
+        insights.push({
+          type: 'sleep-consistency',
+          title: 'Sleep Needs Attention',
+          description: `You're averaging only ${avgHours.toFixed(1)} hours of sleep. Aim for 7-9 hours`,
+          severity: 'warning'
+        });
+      }
+      if (hrvCurrent > 0 && changePercent > 5) {
+        insights.push({
+          type: 'hrv-readiness',
+          title: 'HRV Improving',
+          description: `Your HRV has increased by ${changePercent}% to ${hrvCurrent}ms, showing improved recovery capacity`,
+          severity: 'positive'
+        });
+      }
+
       const analyticsData = {
-        recoveryImpact: 85,
-        sleepQuality: 92,
+        recoveryImpact,
+        sleepQuality,
         sleepDetails: {
-          avgHours: 7.2,
-          efficiency: 88
+          avgHours: parseFloat(avgHours.toFixed(1)),
+          efficiency
         },
         trainingLoad: {
-          atl: 42,
-          ctl: 45,
-          tsb: 3,
-          status: 'optimal'
+          atl,
+          ctl,
+          tsb,
+          status
         },
         hrvTrend: {
-          current: 68,
-          previous: 61,
-          changePercent: 12,
-          progressPercent: 75
+          current: hrvCurrent,
+          previous: hrvPrevious,
+          changePercent,
+          progressPercent
         },
         injuryRisk: {
-          score: 25,
-          level: 'low'
+          score: injuryScore,
+          level: injuryLevel
         },
         performanceForecast: {
-          level: 'high',
-          optimalDays: ['Mon', 'Wed', 'Fri']
+          level: performanceLevel,
+          optimalDays
         },
         dataCollectionPeriod: {
-          days: 90,
-          description: 'Based on 90-day correlation analysis'
+          days,
+          description: `Based on ${days}-day analysis`
         },
-        insights: [
-          {
-            type: 'recovery-performance',
-            title: 'Strong Recovery-Performance Link',
-            description: 'When your WHOOP recovery is above 70%, your workout performance increases by 23% on average',
-            severity: 'positive'
-          },
-          {
-            type: 'sleep-consistency',
-            title: 'Sleep Consistency Matters',
-            description: 'Your best workouts happen after 7+ hours of sleep with minimal interruptions',
-            severity: 'info'
-          },
-          {
-            type: 'hrv-readiness',
-            title: 'HRV Predicts Readiness',
-            description: 'HRV above 65ms correlates with 90% higher workout completion rate',
-            severity: 'positive'
-          }
-        ]
+        insights
       };
       
       res.json(analyticsData);
