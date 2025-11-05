@@ -8352,6 +8352,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         return res.status(400).json({ error: "WHOOP not connected. Please connect your WHOOP account first." });
       }
       
+      console.log("WHOOP sync: Token found, refreshing if needed...");
       const accessToken = await refreshWhoopToken(req.userId!);
       console.log("WHOOP access token obtained");
       const baseUrl = 'https://api.prod.whoop.com/developer';
