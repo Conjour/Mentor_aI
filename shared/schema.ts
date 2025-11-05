@@ -2182,6 +2182,65 @@ export const coachClientRelationships = pgTable("coach_client_relationships", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const clientCheckIns = pgTable("client_check_ins", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clientId: varchar("client_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  coachId: varchar("coach_id").notNull().references(() => coaches.id, { onDelete: "cascade" }),
+  relationshipId: varchar("relationship_id").references(() => coachClientRelationships.id, { onDelete: "cascade" }),
+  
+  // Check-in metadata
+  weekNumber: integer("week_number").notNull(),
+  dueDate: date("due_date").notNull(),
+  submittedAt: timestamp("submitted_at"),
+  status: text("status").default('pending'), // pending, submitted, reviewed
+  
+  // Progress metrics
+  weight: real("weight"), // current weight in lbs or kg
+  bodyFatPercentage: real("body_fat_percentage"),
+  
+  // Body measurements (inches or cm)
+  chest: real("chest"),
+  waist: real("waist"),
+  hips: real("hips"),
+  leftBicep: real("left_bicep"),
+  rightBicep: real("right_bicep"),
+  leftThigh: real("left_thigh"),
+  rightThigh: real("right_thigh"),
+  
+  // Progress photos
+  progressPhotos: jsonb("progress_photos"), // {front: url, side: url, back: url}
+  
+  // Wellness metrics (1-10 scale)
+  feelingScore: integer("feeling_score"), // how are you feeling overall
+  energyLevel: integer("energy_level"),
+  sleepQuality: integer("sleep_quality"),
+  stressLevel: integer("stress_level"),
+  
+  // Adherence (percentage 0-100)
+  trainingAdherence: integer("training_adherence"), // % of workouts completed
+  nutritionAdherence: integer("nutrition_adherence"), // % followed meal plan
+  
+  // Auto-populated from WHOOP if connected
+  avgRecoveryScore: real("avg_recovery_score"),
+  avgHRV: real("avg_hrv"),
+  avgRestingHeartRate: real("avg_resting_heart_rate"),
+  avgSleepHours: real("avg_sleep_hours"),
+  
+  // Subjective feedback
+  wins: text("wins"), // what went well this week
+  challenges: text("challenges"), // what was difficult
+  questionsForCoach: text("questions_for_coach"),
+  notes: text("notes"), // any additional notes
+  
+  // Coach response
+  coachFeedback: text("coach_feedback"),
+  coachNotesPrivate: text("coach_notes_private"), // private notes only coach sees
+  reviewedAt: timestamp("reviewed_at"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const clientProfiles = pgTable("client_profiles", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
@@ -2377,6 +2436,12 @@ export const insertCoachClientRelationshipSchema = createInsertSchema(coachClien
   createdAt: true,
 });
 
+export const insertClientCheckInSchema = createInsertSchema(clientCheckIns).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertClientProfileSchema = createInsertSchema(clientProfiles).omit({
   id: true,
   createdAt: true,
@@ -2411,6 +2476,9 @@ export type Coach = typeof coaches.$inferSelect;
 
 export type InsertCoachClientRelationship = z.infer<typeof insertCoachClientRelationshipSchema>;
 export type CoachClientRelationship = typeof coachClientRelationships.$inferSelect;
+
+export type InsertClientCheckIn = z.infer<typeof insertClientCheckInSchema>;
+export type ClientCheckIn = typeof clientCheckIns.$inferSelect;
 
 export type InsertClientProfile = z.infer<typeof insertClientProfileSchema>;
 export type ClientProfile = typeof clientProfiles.$inferSelect;
