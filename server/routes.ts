@@ -5981,6 +5981,25 @@ IMPORTANT:
     }
   });
 
+  // Get saved AI workout plans
+  app.get("/api/ai/saved-workout-plans", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+
+      const plans = await db.select().from(workoutPlans)
+        .where(eq(workoutPlans.userId, userId))
+        .orderBy(desc(workoutPlans.createdAt));
+
+      res.json({
+        success: true,
+        plans
+      });
+    } catch (error) {
+      console.error('Fetch saved workout plans error:', error);
+      res.status(500).json({ error: "Failed to fetch saved workout plans" });
+    }
+  });
+
   // Helper function to add minutes to HH:MM time string
   function addMinutes(time: string, minutes: number): string {
     const [hours, mins] = time.split(':').map(Number);
