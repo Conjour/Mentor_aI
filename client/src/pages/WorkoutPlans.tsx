@@ -897,7 +897,7 @@ export default function WorkoutPlans() {
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div className="flex-1">
           <h1 className="text-2xl sm:text-3xl font-serif font-bold" data-testid="heading-workout-plans">Workout Plans</h1>
-          <p className="text-muted-foreground mt-1 text-sm sm:text-base" data-testid="text-subtitle">AI-powered personalized training</p>
+          <p className="text-muted-foreground mt-1 text-sm sm:text-base" data-testid="text-subtitle">Pre-built programs and custom workouts</p>
           <p className="mt-3 text-xs sm:text-sm text-orange-600 dark:text-orange-400 font-medium flex items-start gap-2" data-testid="text-safety-reminder">
             <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" />
             <span>Always stretch the muscle groups you intend to train to reduce chance of injury and get proper range of motion</span>
@@ -984,14 +984,6 @@ export default function WorkoutPlans() {
           >
             <Activity className="h-4 w-4 mr-2" />
             {loadPostpartumRecoveryMutation.isPending ? "Loading..." : "Load Core Restoration"}
-          </Button>
-          <Button 
-            onClick={() => generatePlanMutation.mutate()}
-            disabled={generatePlanMutation.isPending}
-            data-testid="button-generate-workout"
-          >
-            <Sparkles className="h-4 w-4 mr-2" />
-            {generatePlanMutation.isPending ? "Generating..." : "Generate AI Plan"}
           </Button>
           <Dialog open={customWorkoutOpen} onOpenChange={(open) => {
             setCustomWorkoutOpen(open);
@@ -2029,7 +2021,7 @@ export default function WorkoutPlans() {
             </div>
             <h3 className="text-xl font-semibold mb-2" data-testid="heading-no-plans">No Workout Plans Yet</h3>
             <p className="text-muted-foreground mb-6" data-testid="text-empty-state">
-              Click "Generate New Plan" to create your first AI-powered personalized workout routine tailored to your fitness goals.
+              Load a pre-built program or build a custom workout to get started with your training.
             </p>
             {!healthMetrics && (
               <p className="text-sm text-amber-600 dark:text-amber-400" data-testid="text-profile-reminder">
