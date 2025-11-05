@@ -47,6 +47,139 @@ type AnalyticsData = {
   }>;
 };
 
+type CorrelationData = {
+  matrix: Record<string, Record<string, { correlation: number | null; sampleSize: number }>>;
+  metricLabels: Record<string, string>;
+  strongCorrelations: Array<{
+    metric1: string;
+    metric2: string;
+    correlation: number;
+    strength: string;
+    direction: string;
+    sampleSize: number;
+  }>;
+  dataPoints: number;
+  periodDays: number;
+};
+
+function CorrelationsTab() {
+  const { data: correlations, isLoading } = useQuery<CorrelationData>({
+    queryKey: ['/api/analytics/correlation-matrix'],
+  });
+
+  if (isLoading) {
+    return (
+      <Card className="p-6">
+        <Skeleton className="h-64 w-full" />
+      </Card>
+    );
+  }
+
+  if (!correlations || correlations.strongCorrelations.length === 0) {
+    return (
+      <Card className="p-6">
+        <div className="text-center py-12">
+          <LineChart className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+          <h3 className="font-semibold mb-2">Insufficient Data</h3>
+          <p className="text-sm text-muted-foreground">
+            Keep tracking your metrics to discover meaningful correlations. You need at least {correlations?.dataPoints || 0} days of data.
+          </p>
+        </div>
+      </Card>
+    );
+  }
+
+  const getCorrelationColor = (corr: number) => {
+    const abs = Math.abs(corr);
+    if (abs >= 0.7) return corr > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
+    if (abs >= 0.5) return corr > 0 ? 'text-teal-600 dark:text-teal-400' : 'text-orange-600 dark:text-orange-400';
+    return 'text-muted-foreground';
+  };
+
+  const getCorrelationBg = (corr: number) => {
+    const abs = Math.abs(corr);
+    if (abs >= 0.7) return corr > 0 ? 'bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800' : 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800';
+    if (abs >= 0.5) return corr > 0 ? 'bg-teal-50 dark:bg-teal-950/20 border-teal-200 dark:border-teal-800' : 'bg-orange-50 dark:bg-orange-950/20 border-orange-200 dark:border-orange-800';
+    return 'bg-muted/20 border-muted';
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card className="p-6">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="font-semibold">Correlation Matrix</h3>
+            <p className="text-sm text-muted-foreground mt-1">
+              Discovering relationships in {correlations.dataPoints} days of health data
+            </p>
+          </div>
+          <Badge variant="outline">{correlations.periodDays} days</Badge>
+        </div>
+
+        <div className="space-y-3">
+          {correlations.strongCorrelations.map((corr, index) => (
+            <div 
+              key={index} 
+              className={`p-4 rounded-lg border ${getCorrelationBg(corr.correlation)}`}
+              data-testid={`correlation-item-${index}`}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-medium">{corr.metric1}</span>
+                    <span className="text-muted-foreground">↔</span>
+                    <span className="font-medium">{corr.metric2}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {corr.direction === 'positive' 
+                      ? `Higher ${corr.metric1} correlates with higher ${corr.metric2}`
+                      : `Higher ${corr.metric1} correlates with lower ${corr.metric2}`
+                    }
+                  </p>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                    <span>{corr.sampleSize} data points</span>
+                    <span>•</span>
+                    <span className="capitalize">{corr.strength} correlation</span>
+                  </div>
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  <div className={`text-2xl font-bold ${getCorrelationColor(corr.correlation)}`}>
+                    {corr.correlation > 0 ? '+' : ''}{corr.correlation.toFixed(2)}
+                  </div>
+                  <Badge variant={corr.strength === 'strong' ? 'default' : 'outline'} className="text-xs">
+                    {(Math.abs(corr.correlation) * 100).toFixed(0)}%
+                  </Badge>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {correlations.strongCorrelations.length === 0 && (
+          <div className="text-center py-8">
+            <p className="text-sm text-muted-foreground">
+              No strong correlations found yet. Keep tracking to discover patterns!
+            </p>
+          </div>
+        )}
+      </Card>
+
+      <Card className="p-6">
+        <div className="flex items-center gap-2 mb-3">
+          <Brain className="h-5 w-5 text-teal-500" />
+          <h3 className="font-semibold">Understanding Correlations</h3>
+        </div>
+        <div className="space-y-2 text-sm text-muted-foreground">
+          <p>• <span className="font-medium text-foreground">Strong (0.7+):</span> Very reliable relationship between metrics</p>
+          <p>• <span className="font-medium text-foreground">Moderate (0.5-0.7):</span> Noticeable relationship worth tracking</p>
+          <p>• <span className="font-medium text-foreground">Positive:</span> Metrics move in the same direction</p>
+          <p>• <span className="font-medium text-foreground">Negative:</span> Metrics move in opposite directions</p>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 export default function AdvancedAnalytics() {
   const { user } = useAuth();
 
@@ -273,18 +406,7 @@ export default function AdvancedAnalytics() {
         </TabsContent>
 
         <TabsContent value="correlations" className="space-y-4">
-          <Card className="p-6">
-            <h3 className="font-semibold mb-4">Correlation Matrix</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Showing relationships between your key health metrics
-            </p>
-            <div className="text-center py-12">
-              <LineChart className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-              <p className="text-sm text-muted-foreground">
-                Correlation heatmap visualization coming soon
-              </p>
-            </div>
-          </Card>
+          <CorrelationsTab />
         </TabsContent>
 
         <TabsContent value="predictions" className="space-y-4">
