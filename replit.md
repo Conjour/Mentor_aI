@@ -44,6 +44,7 @@ Preferred communication style: Simple, everyday language.
 -   **Health Education Libraries**: Comprehensive educational resources including Physiotherapy Library (with Shoulder Rehabilitation Programs) and Hydrotherapy Library, featuring search, filtering, TTS, and video demonstrations.
 -   **Social & Community Features**: Social Feed, Crews & Accountability Partners, Recipe Marketplace, and robust Authorization & Security with 11 supporting database tables and 40+ API endpoints.
 -   **Coach Dashboard System**: Professional coaching platform with client management, relationship tracking, detailed client profiles (health conditions, injuries, medications, diet preferences, lifestyle data), body metrics history with comparison analytics, experience logs with coach feedback, and comprehensive authorization framework. Supports 5 database tables, 20+ storage methods, and 25+ API endpoints with Zod validation.
+-   **Client Check-In System**: Weekly check-in system with progress tracking including weight, body fat %, measurements, progress photos (front/side/back), energy levels, nutrition/training adherence, and notes. Features interactive before/after photo comparison slider with drag-based interaction, fullscreen viewer, tabbed photo views, week selector, and body metrics delta visualization. Available on both client self-check-in and coach review pages.
 
 ### Voice Control & Accessibility
 -   **Voice Activation**: "Mentor" wake word, two-phase recognition, auto-listen/manual activation.
