@@ -60,11 +60,7 @@ export default function ClientCheckIns() {
   const submitMutation = useMutation({
     mutationFn: async (data: z.infer<typeof submitCheckInSchema>) => {
       if (!selectedCheckIn) throw new Error("No check-in selected");
-      return apiRequest(`/api/check-ins/${selectedCheckIn.id}/submit`, {
-        method: 'PUT',
-        body: JSON.stringify(data),
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return apiRequest('PUT', `/api/check-ins/${selectedCheckIn.id}/submit`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/check-ins'] });

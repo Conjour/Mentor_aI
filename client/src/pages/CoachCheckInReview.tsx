@@ -32,10 +32,9 @@ export default function CoachCheckInReview() {
 
   const reviewMutation = useMutation({
     mutationFn: async ({ checkInId, feedback, notes }: { checkInId: string; feedback: string; notes: string }) => {
-      return apiRequest(`/api/check-ins/${checkInId}/review`, {
-        method: 'PUT',
-        body: JSON.stringify({ coachFeedback: feedback, coachNotesPrivate: notes }),
-        headers: { 'Content-Type': 'application/json' },
+      return apiRequest('PUT', `/api/check-ins/${checkInId}/review`, { 
+        coachFeedback: feedback, 
+        coachNotesPrivate: notes 
       });
     },
     onSuccess: () => {
