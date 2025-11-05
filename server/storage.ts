@@ -14,7 +14,7 @@ import {
   stravaTokens, stravaActivities, moodLogs, trainingLoad, terraUsers, terraData, terraHeartRate, terraSleep, terraGlucose, terraActivity, notificationPreferences,
   userFollows, activityPosts, postReactions, postComments, crewMessages, crewInvitations,
   crewEvents, crewEventAttendees, recipeReviews, recipeFavorites, recipeCollections, recipeCollectionItems,
-  coaches, coachClientRelationships, clientCheckIns, clientProfiles, bodyMetricsHistory, clientExperienceLogs,
+  coaches, coachClientRelationships, clientCheckIns, clientProfiles, bodyMetricsHistory, clientExperienceLogs, bodyCompositionScans,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type TrainingLoad, type InsertTrainingLoad,
   type HealthMetrics, type InsertHealthMetrics,
@@ -91,7 +91,8 @@ import {
   type ClientCheckIn, type InsertClientCheckIn,
   type ClientProfile, type InsertClientProfile,
   type BodyMetricsHistory, type InsertBodyMetricsHistory,
-  type ClientExperienceLog, type InsertClientExperienceLog
+  type ClientExperienceLog, type InsertClientExperienceLog,
+  type BodyCompositionScan, type InsertBodyCompositionScan
 } from "@shared/schema";
 import { eq, and, desc, sql, gte, lte, or, ilike } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -516,6 +517,16 @@ export interface IStorage {
   upsertBiomarker(biomarker: any): Promise<any>;
   updateBiomarker(id: string, userId: string, data: any): Promise<any>;
   deleteBiomarker(id: string, userId: string): Promise<void>;
+
+  // Body Composition Scanning
+  getBodyCompositionScans(userId: string, limit?: number): Promise<BodyCompositionScan[]>;
+  getBodyCompositionScan(id: string, userId: string): Promise<BodyCompositionScan | undefined>;
+  getLatestBodyCompositionScan(userId: string): Promise<BodyCompositionScan | undefined>;
+  getBodyCompositionScansByMode(userId: string, scanMode: string, limit?: number): Promise<BodyCompositionScan[]>;
+  createBodyCompositionScan(scan: InsertBodyCompositionScan): Promise<BodyCompositionScan>;
+  updateBodyCompositionScan(id: string, userId: string, data: Partial<InsertBodyCompositionScan>): Promise<BodyCompositionScan>;
+  deleteBodyCompositionScan(id: string, userId: string): Promise<void>;
+  getBodyCompositionProgress(userId: string, startDate?: string, endDate?: string): Promise<BodyCompositionScan[]>;
 
   // Crypto / Token System
   getTokenConfig(): Promise<TokenConfig | undefined>;
@@ -3703,6 +3714,86 @@ export class DatabaseStorage implements IStorage {
         eq(biomarkers.id, id),
         eq(biomarkers.userId, userId)
       ));
+  }
+
+  // Body Composition Scanning
+  async getBodyCompositionScans(userId: string, limit: number = 50): Promise<BodyCompositionScan[]> {
+    return await db.select().from(bodyCompositionScans)
+      .where(eq(bodyCompositionScans.userId, userId))
+      .orderBy(desc(bodyCompositionScans.scanDate))
+      .limit(limit);
+  }
+
+  async getBodyCompositionScan(id: string, userId: string): Promise<BodyCompositionScan | undefined> {
+    const [scan] = await db.select().from(bodyCompositionScans)
+      .where(and(
+        eq(bodyCompositionScans.id, id),
+        eq(bodyCompositionScans.userId, userId)
+      ))
+      .limit(1);
+    return scan;
+  }
+
+  async getLatestBodyCompositionScan(userId: string): Promise<BodyCompositionScan | undefined> {
+    const [scan] = await db.select().from(bodyCompositionScans)
+      .where(eq(bodyCompositionScans.userId, userId))
+      .orderBy(desc(bodyCompositionScans.scanDate))
+      .limit(1);
+    return scan;
+  }
+
+  async getBodyCompositionScansByMode(userId: string, scanMode: string, limit: number = 50): Promise<BodyCompositionScan[]> {
+    return await db.select().from(bodyCompositionScans)
+      .where(and(
+        eq(bodyCompositionScans.userId, userId),
+        eq(bodyCompositionScans.scanMode, scanMode)
+      ))
+      .orderBy(desc(bodyCompositionScans.scanDate))
+      .limit(limit);
+  }
+
+  async createBodyCompositionScan(scan: InsertBodyCompositionScan): Promise<BodyCompositionScan> {
+    const [created] = await db.insert(bodyCompositionScans).values(scan).returning();
+    return created;
+  }
+
+  async updateBodyCompositionScan(id: string, userId: string, data: Partial<InsertBodyCompositionScan>): Promise<BodyCompositionScan> {
+    const [updated] = await db.update(bodyCompositionScans)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(
+        eq(bodyCompositionScans.id, id),
+        eq(bodyCompositionScans.userId, userId)
+      ))
+      .returning();
+    return updated;
+  }
+
+  async deleteBodyCompositionScan(id: string, userId: string): Promise<void> {
+    await db.delete(bodyCompositionScans)
+      .where(and(
+        eq(bodyCompositionScans.id, id),
+        eq(bodyCompositionScans.userId, userId)
+      ));
+  }
+
+  async getBodyCompositionProgress(userId: string, startDate?: string, endDate?: string): Promise<BodyCompositionScan[]> {
+    let query = db.select().from(bodyCompositionScans)
+      .where(eq(bodyCompositionScans.userId, userId));
+
+    if (startDate && endDate) {
+      query = query.where(and(
+        eq(bodyCompositionScans.userId, userId),
+        gte(bodyCompositionScans.scanDate, new Date(startDate)),
+        lte(bodyCompositionScans.scanDate, new Date(endDate))
+      )) as any;
+    } else if (startDate) {
+      query = query.where(and(
+        eq(bodyCompositionScans.userId, userId),
+        gte(bodyCompositionScans.scanDate, new Date(startDate))
+      )) as any;
+    }
+
+    return await query.orderBy(desc(bodyCompositionScans.scanDate));
   }
 
   // Crypto / Token System
