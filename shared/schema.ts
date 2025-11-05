@@ -2424,6 +2424,115 @@ export const clientMatchingPreferences = pgTable("client_matching_preferences", 
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Body Composition Scanning System
+export const bodyCompositionScans = pgTable("body_composition_scans", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  
+  // Scan Metadata
+  scanDate: timestamp("scan_date").notNull().defaultNow(),
+  scanMode: text("scan_mode").notNull(), // weight, height, body_composition, smart_scale, professional_upload
+  deviceType: text("device_type"), // gpt4o_vision, inbody, tanita, dexa, withings, renpho, manual
+  
+  // Photos (multi-angle for body composition scans)
+  photos: jsonb("photos"), // {front: url, side: url, back: url}
+  photoMetadata: jsonb("photo_metadata"), // {lighting: 'good'|'fair'|'poor', clothing: 'tight'|'loose', background: 'clean'|'cluttered'}
+  
+  // Basic Metrics
+  weight: real("weight"),
+  weightUnit: text("weight_unit"), // kg, lbs
+  height: real("height"),
+  heightUnit: text("height_unit"), // cm, inches, feet
+  bmi: real("bmi"),
+  
+  // Body Composition (from AI analysis or smart scale)
+  bodyFatPercentage: real("body_fat_percentage"),
+  bodyFatMass: real("body_fat_mass"), // kg or lbs
+  leanBodyMass: real("lean_body_mass"), // kg or lbs
+  skeletalMuscleMass: real("skeletal_muscle_mass"), // kg or lbs
+  muscleMassPercentage: real("muscle_mass_percentage"),
+  
+  // Advanced Composition (professional scanners)
+  visceralFatLevel: real("visceral_fat_level"), // 1-59 scale or area in cm²
+  subcutaneousFat: real("subcutaneous_fat"),
+  boneMineralDensity: real("bone_mineral_density"),
+  boneMass: real("bone_mass"),
+  proteinMass: real("protein_mass"),
+  
+  // Water Analysis
+  totalBodyWater: real("total_body_water"), // liters or kg
+  intracellularWater: real("intracellular_water"),
+  extracellularWater: real("extracellular_water"),
+  hydrationLevel: text("hydration_level"), // dehydrated, normal, over_hydrated
+  waterIntakeLast24h: integer("water_intake_last_24h"), // ml from water logs
+  
+  // Metabolic Metrics
+  basalMetabolicRate: integer("basal_metabolic_rate"), // kcal/day
+  metabolicAge: integer("metabolic_age"), // years
+  dailyCalorieNeed: integer("daily_calorie_need"),
+  
+  // Body Measurements (80+ measurements for comprehensive tracking)
+  measurements: jsonb("measurements"), // {waist: {value: 32, unit: 'inches', confidence: 0.95}, hips: {...}, ...}
+  
+  // Common measurements expanded for quick access
+  waist: real("waist"),
+  hips: real("hips"),
+  chest: real("chest"),
+  neck: real("neck"),
+  shoulders: real("shoulders"),
+  leftBicep: real("left_bicep"),
+  rightBicep: real("right_bicep"),
+  leftForearm: real("left_forearm"),
+  rightForearm: real("right_forearm"),
+  leftThigh: real("left_thigh"),
+  rightThigh: real("right_thigh"),
+  leftCalf: real("left_calf"),
+  rightCalf: real("right_calf"),
+  measurementUnit: text("measurement_unit"), // inches, cm
+  
+  // Segmental Analysis (left vs right, upper vs lower)
+  segmentalAnalysis: jsonb("segmental_analysis"), // {leftArm: {muscle: 3.2kg, fat: 0.8kg}, rightArm: {...}}
+  muscleImbalance: real("muscle_imbalance_percentage"), // percentage difference left vs right
+  
+  // Fat Distribution (android/gynoid ratio)
+  androidFat: real("android_fat"), // abdominal fat
+  gynoidFat: real("gynoid_fat"), // hip/thigh fat
+  androidGynoidRatio: real("android_gynoid_ratio"), // health risk indicator
+  
+  // AI Confidence Scores
+  overallConfidence: real("overall_confidence"), // 0-1 scale
+  bodyFatConfidence: real("body_fat_confidence"),
+  measurementConfidence: real("measurement_confidence"),
+  
+  // 3D Visualization Data
+  pose3DModel: jsonb("pose_3d_model"), // MediaPipe pose landmarks
+  bodyModel3D: text("body_model_3d"), // base64 GLB model or URL
+  heatmapOverlay: text("heatmap_overlay"), // base64 image or URL showing fat distribution
+  
+  // Professional Scan Upload
+  professionalScanType: text("professional_scan_type"), // dexa, inbody, tanita
+  professionalScanFile: text("professional_scan_file"), // PDF or image URL
+  professionalScanData: jsonb("professional_scan_data"), // parsed data from uploaded scan
+  
+  // Quality & Validation
+  scanQuality: text("scan_quality"), // excellent, good, fair, poor
+  validationNotes: text("validation_notes"),
+  flaggedForReview: boolean("flagged_for_review").default(false),
+  reviewNotes: text("review_notes"),
+  
+  // Integration Links
+  linkedCheckInId: varchar("linked_check_in_id").references(() => clientCheckIns.id, { onDelete: "set null" }),
+  linkedBiomarkers: jsonb("linked_biomarkers"), // array of biomarker IDs measured same day
+  
+  // Context & Notes
+  scanContext: text("scan_context"), // fasted, post_meal, morning, evening, post_workout
+  userNotes: text("user_notes"),
+  goals: text("goals"), // weight_loss, muscle_gain, maintenance, competition_prep
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Insert Schemas
 export const insertCoachSchema = createInsertSchema(coaches).omit({
   id: true,
@@ -2467,6 +2576,12 @@ export const insertNOfOneExperimentSchema = createInsertSchema(nOfOneExperiments
 
 export const insertClientMatchingPreferencesSchema = createInsertSchema(clientMatchingPreferences).omit({
   id: true,
+  updatedAt: true,
+});
+
+export const insertBodyCompositionScanSchema = createInsertSchema(bodyCompositionScans).omit({
+  id: true,
+  createdAt: true,
   updatedAt: true,
 });
 
@@ -2519,3 +2634,6 @@ export type ExternalWallet = typeof externalWallets.$inferSelect;
 
 export type InsertProcessedDeposit = z.infer<typeof insertProcessedDepositSchema>;
 export type ProcessedDeposit = typeof processedDeposits.$inferSelect;
+
+export type InsertBodyCompositionScan = z.infer<typeof insertBodyCompositionScanSchema>;
+export type BodyCompositionScan = typeof bodyCompositionScans.$inferSelect;
