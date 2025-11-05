@@ -3,7 +3,7 @@ import { FoodLogEntry } from "@/components/FoodLogEntry";
 import { SupplementTracker } from "@/components/SupplementTracker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Plus, Camera, Footprints, Barcode, ScanLine } from "lucide-react";
+import { Plus, Camera, Footprints, Barcode, ScanLine, Sparkles, Dumbbell, Calendar, Target, Flame } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -17,8 +17,10 @@ import { VoiceInput } from "@/components/VoiceInput";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { NutritionLabelScanner } from "@/components/NutritionLabelScanner";
 import { lookupBarcode, parseNutritionLabel } from "@/lib/foodDatabase";
-import type { FoodLog, SupplementLog, HealthMetrics, WaterLog, StepsLog } from "@shared/schema";
+import type { FoodLog, SupplementLog, HealthMetrics, WaterLog, StepsLog, WorkoutPlan } from "@shared/schema";
 import { format } from "date-fns";
+import { Badge } from "@/components/ui/badge";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 export default function Track() {
   const { user } = useAuth();
@@ -30,6 +32,12 @@ export default function Track() {
   const [scannerMode, setScannerMode] = useState<'none' | 'barcode' | 'ocr'>('none');
   const [waterAmount, setWaterAmount] = useState(250);
   const [stepsAmount, setStepsAmount] = useState(1000);
+  const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDays, setSelectedDays] = useState<number[]>([1, 3, 5]);
+  const [startTime, setStartTime] = useState("09:00");
+  const [isScheduling, setIsScheduling] = useState(false);
   const [newFoodLog, setNewFoodLog] = useState({
     name: "",
     calories: 0,
@@ -69,6 +77,11 @@ export default function Track() {
 
   const { data: stepsLog } = useQuery<StepsLog | null>({
     queryKey: ['/api/users', user?.id, 'steps-logs'],
+    enabled: !!user?.id,
+  });
+
+  const { data: savedPlans, isLoading: isLoadingPlans } = useQuery<{ success: boolean; plans: WorkoutPlan[] }>({
+    queryKey: ['/api/ai/saved-workout-plans'],
     enabled: !!user?.id,
   });
 
@@ -314,6 +327,54 @@ export default function Track() {
     }
   };
 
+  const handleSchedulePlan = async (planId: string) => {
+    setSelectedPlanId(planId);
+    setScheduleDialogOpen(true);
+  };
+
+  const handleScheduleSubmit = async () => {
+    if (!selectedPlanId) return;
+
+    setIsScheduling(true);
+    try {
+      const response = await apiRequest("POST", "/api/ai/schedule-workout-plan", {
+        planId: selectedPlanId,
+        startDate,
+        scheduleDays: selectedDays,
+        timeSlot: {
+          startTime
+        }
+      });
+
+      const data = await response.json();
+      
+      if (data.success) {
+        toast({
+          title: "Scheduled Successfully!",
+          description: `${data.eventsCreated} workout sessions added to your calendar`,
+        });
+        setScheduleDialogOpen(false);
+      }
+    } catch (error) {
+      console.error("Error scheduling plan:", error);
+      toast({
+        title: "Schedule Failed",
+        description: "Unable to schedule workout plan. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsScheduling(false);
+    }
+  };
+
+  const toggleDay = (day: number) => {
+    setSelectedDays(prev =>
+      prev.includes(day)
+        ? prev.filter(d => d !== day)
+        : [...prev, day].sort()
+    );
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -322,11 +383,15 @@ export default function Track() {
       </div>
 
       <Tabs defaultValue="food" className="space-y-4">
-        <TabsList className="grid w-full max-w-2xl grid-cols-4">
+        <TabsList className="grid w-full max-w-3xl grid-cols-5">
           <TabsTrigger value="food" data-testid="tab-food">Food</TabsTrigger>
           <TabsTrigger value="supplements" data-testid="tab-supplements">Supplements</TabsTrigger>
           <TabsTrigger value="water" data-testid="tab-water">Water</TabsTrigger>
           <TabsTrigger value="steps" data-testid="tab-steps">Steps</TabsTrigger>
+          <TabsTrigger value="ai-plans" data-testid="tab-ai-plans">
+            <Sparkles className="h-4 w-4 mr-1" />
+            AI Plans
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="food" className="space-y-4">
@@ -476,7 +541,162 @@ export default function Track() {
             ))}
           </div>
         </TabsContent>
+
+        <TabsContent value="ai-plans" className="space-y-4">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="font-semibold text-lg">Saved AI Workout Plans</h3>
+              <p className="text-sm text-muted-foreground">Your personalized workout programs library</p>
+            </div>
+          </div>
+
+          {isLoadingPlans ? (
+            <Card className="p-6">
+              <p className="text-center text-muted-foreground">Loading your saved plans...</p>
+            </Card>
+          ) : !savedPlans?.plans || savedPlans.plans.length === 0 ? (
+            <Card className="p-8 text-center">
+              <Sparkles className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+              <h4 className="font-semibold mb-2">No Saved Plans Yet</h4>
+              <p className="text-sm text-muted-foreground mb-4">
+                Visit the AI Workout Generator to create your first personalized workout plan
+              </p>
+              <Button variant="outline" onClick={() => window.location.href = '/ai-workout'}>
+                <Sparkles className="mr-2 h-4 w-4" />
+                Generate AI Workout
+              </Button>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {savedPlans.plans.map((plan) => {
+                const weeklyPlan = plan.exercises as any[];
+                return (
+                  <Card key={plan.id} className="p-6">
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-lg">{plan.title}</h4>
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          <Badge variant="default">{plan.difficulty}</Badge>
+                          <Badge variant="outline">{plan.focus}</Badge>
+                          <Badge variant="outline">
+                            <Dumbbell className="h-3 w-3 mr-1" />
+                            {weeklyPlan?.length || 0} days/week
+                          </Badge>
+                          <Badge variant="outline">
+                            {plan.totalDuration} min
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+
+                    {weeklyPlan && weeklyPlan.length > 0 && (
+                      <Accordion type="single" collapsible className="w-full mb-4">
+                        {weeklyPlan.slice(0, 3).map((day: any, idx: number) => (
+                          <AccordionItem key={idx} value={`day-${idx}`}>
+                            <AccordionTrigger className="hover:no-underline">
+                              <div className="flex items-center gap-3 flex-1">
+                                <div className="bg-teal-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-sm font-medium">
+                                  {day.day || idx + 1}
+                                </div>
+                                <div className="flex-1 text-left">
+                                  <div className="font-medium text-sm">{day.dayName || `Day ${day.day}`}</div>
+                                  <div className="text-xs text-muted-foreground">
+                                    {day.exercises?.length || 0} exercises • {day.duration} min
+                                  </div>
+                                </div>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="space-y-3 pt-3">
+                              {day.exercises?.slice(0, 3).map((ex: any, i: number) => (
+                                <div key={i} className="text-sm p-2 bg-muted/30 rounded">
+                                  <div className="font-medium">{ex.name}</div>
+                                  <div className="text-xs text-muted-foreground">
+                                    {ex.sets} sets × {ex.reps} reps
+                                  </div>
+                                </div>
+                              ))}
+                              {day.exercises && day.exercises.length > 3 && (
+                                <p className="text-xs text-muted-foreground text-center">
+                                  +{day.exercises.length - 3} more exercises
+                                </p>
+                              )}
+                            </AccordionContent>
+                          </AccordionItem>
+                        ))}
+                      </Accordion>
+                    )}
+
+                    <div className="flex gap-2">
+                      <Button 
+                        onClick={() => handleSchedulePlan(plan.id)}
+                        className="flex-1"
+                        data-testid={`button-schedule-${plan.id}`}
+                      >
+                        <Calendar className="mr-2 h-4 w-4" />
+                        Schedule to Calendar
+                      </Button>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </TabsContent>
       </Tabs>
+
+      {/* Schedule Dialog */}
+      <Dialog open={scheduleDialogOpen} onOpenChange={setScheduleDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Schedule Workout Plan</DialogTitle>
+            <DialogDescription>
+              Choose when to schedule your workouts
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <Label htmlFor="start-date">Start Date</Label>
+              <Input
+                id="start-date"
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label>Select Training Days</Label>
+              <div className="grid grid-cols-7 gap-2 mt-1.5">
+                {[{v: 0, l: 'S'}, {v: 1, l: 'M'}, {v: 2, l: 'T'}, {v: 3, l: 'W'}, {v: 4, l: 'T'}, {v: 5, l: 'F'}, {v: 6, l: 'S'}].map(({ v, l }) => (
+                  <Button
+                    key={v}
+                    type="button"
+                    variant={selectedDays.includes(v) ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => toggleDay(v)}
+                    className="h-10"
+                  >
+                    {l}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="start-time">Preferred Time</Label>
+              <Input
+                id="start-time"
+                type="time"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                className="mt-1.5"
+              />
+            </div>
+            <Button onClick={handleScheduleSubmit} disabled={isScheduling} className="w-full">
+              {isScheduling ? 'Scheduling...' : 'Add to Calendar'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={isFoodDialogOpen} onOpenChange={setIsFoodDialogOpen}>
         <DialogContent className="max-w-2xl">
