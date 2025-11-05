@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { db } from "./db";
 import { users, workoutSessions, whoopRecovery } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema, insertMoodLogSchema, insertCoachSchema, insertCoachClientRelationshipSchema, insertClientProfileSchema, insertBodyMetricsHistorySchema, insertClientExperienceLogSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema, insertMoodLogSchema, insertCoachSchema, insertCoachClientRelationshipSchema, insertClientCheckInSchema, insertClientProfileSchema, insertBodyMetricsHistorySchema, insertClientExperienceLogSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import Stripe from "stripe";
@@ -12034,6 +12034,156 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
     } catch (error) {
       console.error("Get unreviewed logs error:", error);
       res.status(500).json({ error: "Failed to get unreviewed logs" });
+    }
+  });
+
+  // ===== CLIENT CHECK-IN ROUTES =====
+
+  // Create a new check-in (coach creates for client)
+  app.post('/api/check-ins', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const coach = await storage.getCoachByUserId(req.user.id);
+      if (!coach) {
+        return res.status(403).json({ error: "Only coaches can create check-ins" });
+      }
+
+      const validatedData = insertClientCheckInSchema.parse(req.body);
+      
+      // Verify this is the coach's client
+      const clients = await storage.getCoachClients(coach.id);
+      const isMyClient = clients.some(c => c.user?.id === validatedData.clientId);
+      if (!isMyClient) {
+        return res.status(403).json({ error: "Not authorized for this client" });
+      }
+
+      const checkIn = await storage.createCheckIn(validatedData);
+      res.json(checkIn);
+    } catch (error) {
+      console.error("Create check-in error:", error);
+      res.status(500).json({ error: "Failed to create check-in" });
+    }
+  });
+
+  // Get check-ins for current user (client)
+  app.get('/api/check-ins', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const checkIns = await storage.getClientCheckIns(req.user.id);
+      res.json(checkIns);
+    } catch (error) {
+      console.error("Get check-ins error:", error);
+      res.status(500).json({ error: "Failed to get check-ins" });
+    }
+  });
+
+  // Get pending check-ins for coach to review
+  app.get('/api/check-ins/pending', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const coach = await storage.getCoachByUserId(req.user.id);
+      if (!coach) {
+        return res.status(403).json({ error: "Not a coach" });
+      }
+
+      const checkIns = await storage.getCoachPendingCheckIns(coach.id);
+      res.json(checkIns);
+    } catch (error) {
+      console.error("Get pending check-ins error:", error);
+      res.status(500).json({ error: "Failed to get pending check-ins" });
+    }
+  });
+
+  // Get a specific check-in
+  app.get('/api/check-ins/:id', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const checkIn = await storage.getCheckIn(req.params.id);
+      if (!checkIn) {
+        return res.status(404).json({ error: "Check-in not found" });
+      }
+
+      // Verify access (must be client or coach)
+      if (checkIn.clientId !== req.user.id) {
+        const coach = await storage.getCoachByUserId(req.user.id);
+        if (!coach || checkIn.coachId !== coach.id) {
+          return res.status(403).json({ error: "Not authorized" });
+        }
+      }
+
+      res.json(checkIn);
+    } catch (error) {
+      console.error("Get check-in error:", error);
+      res.status(500).json({ error: "Failed to get check-in" });
+    }
+  });
+
+  // Submit a check-in (client completes the form)
+  app.put('/api/check-ins/:id/submit', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const checkIn = await storage.getCheckIn(req.params.id);
+      if (!checkIn) {
+        return res.status(404).json({ error: "Check-in not found" });
+      }
+
+      if (checkIn.clientId !== req.user.id) {
+        return res.status(403).json({ error: "Not authorized" });
+      }
+
+      const validatedData = insertClientCheckInSchema.partial().parse(req.body);
+      const updated = await storage.submitCheckIn(req.params.id, req.user.id, validatedData);
+      
+      res.json(updated);
+    } catch (error) {
+      console.error("Submit check-in error:", error);
+      res.status(500).json({ error: "Failed to submit check-in" });
+    }
+  });
+
+  // Review a check-in (coach adds feedback)
+  app.put('/api/check-ins/:id/review', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const coach = await storage.getCoachByUserId(req.user.id);
+      if (!coach) {
+        return res.status(403).json({ error: "Not a coach" });
+      }
+
+      const checkIn = await storage.getCheckIn(req.params.id);
+      if (!checkIn) {
+        return res.status(404).json({ error: "Check-in not found" });
+      }
+
+      if (checkIn.coachId !== coach.id) {
+        return res.status(403).json({ error: "Not authorized" });
+      }
+
+      const { coachFeedback, coachNotesPrivate } = req.body;
+      const updated = await storage.reviewCheckIn(req.params.id, coach.id, coachFeedback, coachNotesPrivate);
+      
+      res.json(updated);
+    } catch (error) {
+      console.error("Review check-in error:", error);
+      res.status(500).json({ error: "Failed to review check-in" });
     }
   });
 

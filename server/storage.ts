@@ -14,7 +14,7 @@ import {
   stravaTokens, stravaActivities, moodLogs, trainingLoad, terraUsers, terraData, terraHeartRate, terraSleep, terraGlucose, terraActivity, notificationPreferences,
   userFollows, activityPosts, postReactions, postComments, crewMessages, crewInvitations,
   crewEvents, crewEventAttendees, recipeReviews, recipeFavorites, recipeCollections, recipeCollectionItems,
-  coaches, coachClientRelationships, clientProfiles, bodyMetricsHistory, clientExperienceLogs,
+  coaches, coachClientRelationships, clientCheckIns, clientProfiles, bodyMetricsHistory, clientExperienceLogs,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type TrainingLoad, type InsertTrainingLoad,
   type HealthMetrics, type InsertHealthMetrics,
@@ -88,6 +88,7 @@ import {
   type RecipeCollectionItem, type InsertRecipeCollectionItem,
   type Coach, type InsertCoach,
   type CoachClientRelationship, type InsertCoachClientRelationship,
+  type ClientCheckIn, type InsertClientCheckIn,
   type ClientProfile, type InsertClientProfile,
   type BodyMetricsHistory, type InsertBodyMetricsHistory,
   type ClientExperienceLog, type InsertClientExperienceLog
@@ -538,6 +539,15 @@ export interface IStorage {
   createExternalWallet(wallet: any): Promise<any>;
   updateExternalWallet(userId: string, data: any): Promise<any>;
   deleteExternalWallet(userId: string): Promise<void>;
+  
+  // Coach-Client Check-Ins
+  createCheckIn(checkIn: InsertClientCheckIn): Promise<ClientCheckIn>;
+  getClientCheckIns(clientId: string, limit?: number): Promise<ClientCheckIn[]>;
+  getCoachPendingCheckIns(coachId: string): Promise<ClientCheckIn[]>;
+  getCheckIn(id: string): Promise<ClientCheckIn | undefined>;
+  updateCheckIn(id: string, data: Partial<InsertClientCheckIn>): Promise<ClientCheckIn>;
+  submitCheckIn(id: string, clientId: string, data: Partial<InsertClientCheckIn>): Promise<ClientCheckIn>;
+  reviewCheckIn(id: string, coachId: string, feedback: string, privateNotes?: string): Promise<ClientCheckIn>;
   
   // Processed Deposits
   getProcessedDeposit(transactionSignature: string): Promise<any | undefined>;
@@ -4099,6 +4109,74 @@ export class DatabaseStorage implements IStorage {
       .limit(limit);
 
     return logs;
+  }
+
+  // Client Check-Ins
+  async createCheckIn(checkIn: InsertClientCheckIn): Promise<ClientCheckIn> {
+    const [created] = await db.insert(clientCheckIns).values(checkIn).returning();
+    return created;
+  }
+
+  async getClientCheckIns(clientId: string, limit: number = 50): Promise<ClientCheckIn[]> {
+    return db.select().from(clientCheckIns)
+      .where(eq(clientCheckIns.clientId, clientId))
+      .orderBy(desc(clientCheckIns.dueDate))
+      .limit(limit);
+  }
+
+  async getCoachPendingCheckIns(coachId: string): Promise<ClientCheckIn[]> {
+    return db.select().from(clientCheckIns)
+      .where(and(
+        eq(clientCheckIns.coachId, coachId),
+        eq(clientCheckIns.status, 'submitted')
+      ))
+      .orderBy(desc(clientCheckIns.submittedAt));
+  }
+
+  async getCheckIn(id: string): Promise<ClientCheckIn | undefined> {
+    const [checkIn] = await db.select().from(clientCheckIns).where(eq(clientCheckIns.id, id));
+    return checkIn;
+  }
+
+  async updateCheckIn(id: string, data: Partial<InsertClientCheckIn>): Promise<ClientCheckIn> {
+    const [updated] = await db.update(clientCheckIns)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(clientCheckIns.id, id))
+      .returning();
+    return updated;
+  }
+
+  async submitCheckIn(id: string, clientId: string, data: Partial<InsertClientCheckIn>): Promise<ClientCheckIn> {
+    const [updated] = await db.update(clientCheckIns)
+      .set({
+        ...data,
+        status: 'submitted',
+        submittedAt: new Date(),
+        updatedAt: new Date()
+      })
+      .where(and(
+        eq(clientCheckIns.id, id),
+        eq(clientCheckIns.clientId, clientId)
+      ))
+      .returning();
+    return updated;
+  }
+
+  async reviewCheckIn(id: string, coachId: string, feedback: string, privateNotes?: string): Promise<ClientCheckIn> {
+    const [updated] = await db.update(clientCheckIns)
+      .set({
+        coachFeedback: feedback,
+        coachNotesPrivate: privateNotes,
+        status: 'reviewed',
+        reviewedAt: new Date(),
+        updatedAt: new Date()
+      })
+      .where(and(
+        eq(clientCheckIns.id, id),
+        eq(clientCheckIns.coachId, coachId)
+      ))
+      .returning();
+    return updated;
   }
 }
 
