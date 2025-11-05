@@ -971,7 +971,7 @@ Return ONLY a valid JSON array with no additional text. Example format:
     }
   });
 
-  // BMI Scanner Route
+  // BMI Scanner Route (Legacy - supports single measurement)
   app.post("/api/users/:userId/scan-bmi", requireAuth, validateUserAccess, upload.single('image'), async (req: AuthRequest, res) => {
     try {
       if (!req.file) {
@@ -1032,6 +1032,268 @@ Return ONLY the JSON object, no additional text.`
     } catch (error) {
       console.error('BMI scan error:', error);
       res.status(500).json({ error: "Failed to process measurement image" });
+    }
+  });
+
+  // Enhanced Body Composition Scanner - Multi-photo AI analysis
+  app.post("/api/users/:userId/body-composition-scan", requireAuth, validateUserAccess, upload.fields([
+    { name: 'front', maxCount: 1 },
+    { name: 'side', maxCount: 1 },
+    { name: 'back', maxCount: 1 }
+  ]), async (req: AuthRequest, res) => {
+    try {
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+      
+      if (!files || (!files.front && !files.side && !files.back)) {
+        return res.status(400).json({ error: "At least one photo is required" });
+      }
+
+      const scanMode = req.body.scanMode || 'body_composition';
+      const gender = req.body.gender || 'unknown';
+      const age = req.body.age ? parseInt(req.body.age) : null;
+      const height = req.body.height ? parseFloat(req.body.height) : null;
+      const weight = req.body.weight ? parseFloat(req.body.weight) : null;
+
+      // Convert images to base64
+      const images: any = {};
+      if (files.front) {
+        images.front = `data:${files.front[0].mimetype};base64,${files.front[0].buffer.toString('base64')}`;
+      }
+      if (files.side) {
+        images.side = `data:${files.side[0].mimetype};base64,${files.side[0].buffer.toString('base64')}`;
+      }
+      if (files.back) {
+        images.back = `data:${files.back[0].mimetype};base64,${files.back[0].buffer.toString('base64')}`;
+      }
+
+      // Build comprehensive body composition analysis prompt
+      const analysisPrompt = `You are a professional body composition analyzer. Analyze the provided body photos and estimate comprehensive body composition metrics.
+
+CONTEXT:
+- Gender: ${gender}
+- Age: ${age || 'unknown'}
+- Height: ${height ? height + ' cm' : 'unknown'}
+- Weight: ${weight ? weight + ' kg' : 'unknown'}
+- Photos provided: ${Object.keys(images).join(', ')}
+
+TASK: Provide detailed body composition estimates based on visual analysis.
+
+Return ONLY a JSON object with this exact structure:
+{
+  "bodyFatPercentage": <number between 5-50>,
+  "leanMassKg": <number>,
+  "fatMassKg": <number>,
+  "muscleMassKg": <number>,
+  "visceralFatLevel": <number 1-20>,
+  "bmi": <number>,
+  "measurements": {
+    "chest": <number in cm>,
+    "waist": <number in cm>,
+    "hips": <number in cm>,
+    "leftArm": <number in cm>,
+    "rightArm": <number in cm>,
+    "leftThigh": <number in cm>,
+    "rightThigh": <number in cm>,
+    "leftCalf": <number in cm>,
+    "rightCalf": <number in cm>,
+    "shoulders": <number in cm>,
+    "neck": <number in cm>
+  },
+  "confidence": "high|medium|low",
+  "notes": "Brief analysis notes about body composition, posture, muscle definition, visible fat distribution",
+  "recommendations": ["recommendation 1", "recommendation 2", "recommendation 3"]
+}
+
+Use professional knowledge of body composition, muscle definition visibility, and fat distribution patterns to make accurate estimates. Be conservative with estimates when confidence is lower.`;
+
+      // Prepare messages with all available images
+      const content: any[] = [{ type: "text", text: analysisPrompt }];
+      
+      if (images.front) {
+        content.push({ type: "image_url", image_url: { url: images.front } });
+      }
+      if (images.side) {
+        content.push({ type: "image_url", image_url: { url: images.side } });
+      }
+      if (images.back) {
+        content.push({ type: "image_url", image_url: { url: images.back } });
+      }
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "user",
+            content: content
+          }
+        ],
+        max_tokens: 2000,
+      });
+
+      const responseText = completion.choices[0].message.content?.trim() || '{}';
+      
+      let analysis: any = {};
+      try {
+        analysis = JSON.parse(responseText);
+      } catch {
+        const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          analysis = JSON.parse(jsonMatch[0]);
+        }
+      }
+
+      // Store photos as base64 in database
+      const photoUrls: any = {};
+      if (files.front) {
+        photoUrls.front = images.front;
+      }
+      if (files.side) {
+        photoUrls.side = images.side;
+      }
+      if (files.back) {
+        photoUrls.back = images.back;
+      }
+
+      // Create body composition scan record
+      const scanData = {
+        userId: req.params.userId,
+        scanMode: scanMode,
+        scanDate: new Date(),
+        photos: photoUrls,
+        weight: weight,
+        height: height,
+        bodyFatPercentage: analysis.bodyFatPercentage || null,
+        leanMassKg: analysis.leanMassKg || null,
+        fatMassKg: analysis.fatMassKg || null,
+        muscleMassKg: analysis.muscleMassKg || null,
+        visceralFatLevel: analysis.visceralFatLevel || null,
+        bmi: analysis.bmi || (weight && height ? weight / ((height / 100) ** 2) : null),
+        measurements: analysis.measurements || {},
+        confidence: analysis.confidence || 'medium',
+        analysisNotes: analysis.notes || '',
+        metadata: {
+          gender: gender,
+          age: age,
+          recommendations: analysis.recommendations || []
+        }
+      };
+
+      const scan = await storage.createBodyCompositionScan(scanData);
+
+      res.json({
+        scan: scan,
+        analysis: analysis
+      });
+    } catch (error) {
+      console.error('Body composition scan error:', error);
+      res.status(500).json({ error: "Failed to process body composition scan" });
+    }
+  });
+
+  // Get body composition scans for a user
+  app.get("/api/users/:userId/body-composition-scans", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+      const scanMode = req.query.scanMode as string | undefined;
+
+      let scans;
+      if (scanMode) {
+        scans = await storage.getBodyCompositionScansByMode(req.params.userId, scanMode, limit);
+      } else {
+        scans = await storage.getBodyCompositionScans(req.params.userId, limit);
+      }
+
+      res.json(scans);
+    } catch (error) {
+      console.error('Get body composition scans error:', error);
+      res.status(500).json({ error: "Failed to retrieve scans" });
+    }
+  });
+
+  // Get a single body composition scan
+  app.get("/api/users/:userId/body-composition-scans/:scanId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const scan = await storage.getBodyCompositionScan(req.params.scanId, req.params.userId);
+      
+      if (!scan) {
+        return res.status(404).json({ error: "Scan not found" });
+      }
+
+      res.json(scan);
+    } catch (error) {
+      console.error('Get body composition scan error:', error);
+      res.status(500).json({ error: "Failed to retrieve scan" });
+    }
+  });
+
+  // Get latest body composition scan
+  app.get("/api/users/:userId/body-composition-scans/latest", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const scan = await storage.getLatestBodyCompositionScan(req.params.userId);
+      
+      if (!scan) {
+        return res.status(404).json({ error: "No scans found" });
+      }
+
+      res.json(scan);
+    } catch (error) {
+      console.error('Get latest scan error:', error);
+      res.status(500).json({ error: "Failed to retrieve latest scan" });
+    }
+  });
+
+  // Get body composition progress
+  app.get("/api/users/:userId/body-composition-progress", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const startDate = req.query.startDate as string | undefined;
+      const endDate = req.query.endDate as string | undefined;
+
+      const scans = await storage.getBodyCompositionProgress(req.params.userId, startDate, endDate);
+
+      res.json(scans);
+    } catch (error) {
+      console.error('Get body composition progress error:', error);
+      res.status(500).json({ error: "Failed to retrieve progress" });
+    }
+  });
+
+  // Update body composition scan
+  app.patch("/api/users/:userId/body-composition-scans/:scanId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const allowedFields = [
+        'weight', 'height', 'bodyFatPercentage', 'leanMassKg', 'fatMassKg', 
+        'muscleMassKg', 'visceralFatLevel', 'bmi', 'measurements', 
+        'confidence', 'analysisNotes', 'metadata'
+      ];
+
+      const updateData: any = {};
+      for (const field of allowedFields) {
+        if (req.body[field] !== undefined) {
+          updateData[field] = req.body[field];
+        }
+      }
+
+      const updated = await storage.updateBodyCompositionScan(
+        req.params.scanId, 
+        req.params.userId, 
+        updateData
+      );
+
+      res.json(updated);
+    } catch (error) {
+      console.error('Update body composition scan error:', error);
+      res.status(500).json({ error: "Failed to update scan" });
+    }
+  });
+
+  // Delete body composition scan
+  app.delete("/api/users/:userId/body-composition-scans/:scanId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      await storage.deleteBodyCompositionScan(req.params.scanId, req.params.userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Delete body composition scan error:', error);
+      res.status(500).json({ error: "Failed to delete scan" });
     }
   });
 
