@@ -17,7 +17,7 @@ interface BMIScannerProps {
   onComplete: () => void;
 }
 
-type ScanMode = 'quick' | 'comprehensive';
+type ScanMode = 'weight' | 'height' | 'body_composition' | 'smart_scale' | 'professional_upload';
 type PhotoType = 'front' | 'side' | 'back';
 
 interface PhotoState {
@@ -34,7 +34,7 @@ interface PhotoPreviewState {
 
 export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [scanMode, setScanMode] = useState<ScanMode>('quick');
+  const [scanMode, setScanMode] = useState<ScanMode>('weight');
   const [scanType, setScanType] = useState<'weight' | 'height'>('weight');
   
   // Quick mode state
@@ -73,7 +73,7 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
         return;
       }
       
-      if (scanMode === 'comprehensive' && photoType) {
+      if (scanMode === 'body_composition' && photoType) {
         setPhotos(prev => ({ ...prev, [photoType]: file }));
         setPhotoPreviews(prev => ({ ...prev, [photoType]: URL.createObjectURL(file) }));
       } else {
@@ -107,7 +107,7 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
         if (blob) {
           const file = new File([blob], `${photoType || 'camera'}-capture.jpg`, { type: 'image/jpeg' });
           
-          if (scanMode === 'comprehensive' && photoType) {
+          if (scanMode === 'body_composition' && photoType) {
             setPhotos(prev => ({ ...prev, [photoType]: file }));
             setPhotoPreviews(prev => ({ ...prev, [photoType]: URL.createObjectURL(file) }));
           } else {
@@ -335,39 +335,39 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
             </DialogTitle>
           </DialogHeader>
 
-          <Tabs value={scanMode} onValueChange={(v) => setScanMode(v as ScanMode)}>
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="quick" data-testid="tab-quick-scan">
-                <Scale className="h-4 w-4 mr-2" />
-                Quick BMI
+          <Tabs value={scanMode} onValueChange={(v) => {
+            const newMode = v as ScanMode;
+            setScanMode(newMode);
+            if (newMode === 'weight') setScanType('weight');
+            if (newMode === 'height') setScanType('height');
+          }}>
+            <TabsList className="grid w-full grid-cols-5 gap-1">
+              <TabsTrigger value="weight" data-testid="tab-weight-scan" className="text-xs">
+                <Scale className="h-3 w-3 mr-1" />
+                Weight
               </TabsTrigger>
-              <TabsTrigger value="comprehensive" data-testid="tab-comprehensive-scan">
-                <User className="h-4 w-4 mr-2" />
-                Full Body Analysis
+              <TabsTrigger value="height" data-testid="tab-height-scan" className="text-xs">
+                <Ruler className="h-3 w-3 mr-1" />
+                Height
+              </TabsTrigger>
+              <TabsTrigger value="body_composition" data-testid="tab-body-composition-scan" className="text-xs">
+                <User className="h-3 w-3 mr-1" />
+                Body Comp
+              </TabsTrigger>
+              <TabsTrigger value="smart_scale" data-testid="tab-smart-scale-scan" className="text-xs">
+                <Activity className="h-3 w-3 mr-1" />
+                Smart Scale
+              </TabsTrigger>
+              <TabsTrigger value="professional_upload" data-testid="tab-professional-upload-scan" className="text-xs">
+                <Upload className="h-3 w-3 mr-1" />
+                Pro Upload
               </TabsTrigger>
             </TabsList>
 
             <ScrollArea className="h-[60vh] pr-4">
-              <TabsContent value="quick" className="space-y-4 mt-4">
-                <div className="flex gap-2">
-                  <Button
-                    variant={scanType === 'weight' ? 'default' : 'outline'}
-                    onClick={() => setScanType('weight')}
-                    className="flex-1"
-                    data-testid="button-scan-weight"
-                  >
-                    <Scale className="h-4 w-4 mr-2" />
-                    Scan Weight
-                  </Button>
-                  <Button
-                    variant={scanType === 'height' ? 'default' : 'outline'}
-                    onClick={() => setScanType('height')}
-                    className="flex-1"
-                    data-testid="button-scan-height"
-                  >
-                    <Ruler className="h-4 w-4 mr-2" />
-                    Scan Height
-                  </Button>
+              <TabsContent value="weight" className="space-y-4 mt-4">
+                <div className="text-sm text-muted-foreground mb-2">
+                  Scan a photo of your scale showing your weight
                 </div>
 
                 {imagePreview && (
@@ -377,16 +377,16 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                 )}
 
                 <div className="flex gap-2">
-                  <Button onClick={() => handleCameraCapture()} variant="outline" className="flex-1" data-testid="button-camera-bmi">
+                  <Button onClick={() => handleCameraCapture()} variant="outline" className="flex-1" data-testid="button-camera-weight">
                     <Camera className="h-4 w-4 mr-2" />
                     Camera
                   </Button>
-                  <Button onClick={() => document.getElementById('bmi-file-input')?.click()} variant="outline" className="flex-1" data-testid="button-upload-bmi">
+                  <Button onClick={() => document.getElementById('weight-file-input')?.click()} variant="outline" className="flex-1" data-testid="button-upload-weight">
                     <Upload className="h-4 w-4 mr-2" />
                     Upload
                   </Button>
                   <input
-                    id="bmi-file-input"
+                    id="weight-file-input"
                     type="file"
                     accept="image/*"
                     onChange={(e) => handleFileSelect(e)}
@@ -397,59 +397,121 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                 {image && (
                   <div className="space-y-3">
                     <div>
-                      <Label>Unit</Label>
+                      <Label>Weight Unit</Label>
                       <Select 
-                        value={scanType === 'weight' ? weightUnit : heightUnit} 
-                        onValueChange={(val) => scanType === 'weight' ? setWeightUnit(val as any) : setHeightUnit(val as any)}
+                        value={weightUnit} 
+                        onValueChange={(val) => setWeightUnit(val as 'kg' | 'lbs')}
                       >
-                        <SelectTrigger data-testid="select-unit">
+                        <SelectTrigger data-testid="select-weight-unit">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {scanType === 'weight' ? (
-                            <>
-                              <SelectItem value="lbs">lbs</SelectItem>
-                              <SelectItem value="kg">kg</SelectItem>
-                            </>
-                          ) : (
-                            <>
-                              <SelectItem value="inches">inches</SelectItem>
-                              <SelectItem value="cm">cm</SelectItem>
-                            </>
-                          )}
+                          <SelectItem value="lbs">lbs</SelectItem>
+                          <SelectItem value="kg">kg</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
-                    <Button onClick={handleQuickScan} disabled={isScanning} className="w-full" data-testid="button-scan-measurement">
-                      {isScanning ? "Scanning..." : `Scan ${scanType === 'weight' ? 'Weight' : 'Height'}`}
+                    <Button onClick={handleQuickScan} disabled={isScanning} className="w-full" data-testid="button-scan-weight">
+                      {isScanning ? "Scanning..." : "Scan Weight"}
                     </Button>
                   </div>
                 )}
 
-                {scannedWeight && scannedHeight && (
+                {scannedWeight && (
                   <div className="p-4 bg-accent rounded-md space-y-2">
-                    <div className="flex justify-between">
-                      <span>Weight:</span>
-                      <span className="font-semibold" data-testid="text-scanned-weight">{scannedWeight} {weightUnit}</span>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">Detected Weight:</span>
+                      <span className="text-2xl font-bold" data-testid="text-scanned-weight">{scannedWeight} {weightUnit}</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Height:</span>
-                      <span className="font-semibold" data-testid="text-scanned-height">{scannedHeight} {heightUnit}</span>
-                    </div>
-                    <Button onClick={handleCalculateBMI} className="w-full" data-testid="button-calculate-bmi">
-                      Calculate & Save BMI
-                    </Button>
+                    {scannedHeight && (
+                      <>
+                        <div className="flex justify-between items-center">
+                          <span className="text-sm text-muted-foreground">Height:</span>
+                          <span className="font-semibold" data-testid="text-scanned-height">{scannedHeight} {heightUnit}</span>
+                        </div>
+                        <Button onClick={handleCalculateBMI} className="w-full" data-testid="button-calculate-bmi">
+                          Calculate & Save BMI
+                        </Button>
+                      </>
+                    )}
                   </div>
-                )}
-
-                {(scannedWeight || scannedHeight) && !(scannedWeight && scannedHeight) && (
-                  <p className="text-sm text-muted-foreground text-center">
-                    {scannedWeight ? "Now scan your height" : "Now scan your weight"}
-                  </p>
                 )}
               </TabsContent>
 
-              <TabsContent value="comprehensive" className="space-y-4 mt-4">
+              <TabsContent value="height" className="space-y-4 mt-4">
+                <div className="text-sm text-muted-foreground mb-2">
+                  Scan a photo of your height measurement (measuring tape, stadiometer, etc.)
+                </div>
+
+                {imagePreview && (
+                  <div className="relative border rounded-md overflow-hidden">
+                    <img src={imagePreview} alt="Preview" className="w-full max-h-64 object-contain" />
+                  </div>
+                )}
+
+                <div className="flex gap-2">
+                  <Button onClick={() => handleCameraCapture()} variant="outline" className="flex-1" data-testid="button-camera-height">
+                    <Camera className="h-4 w-4 mr-2" />
+                    Camera
+                  </Button>
+                  <Button onClick={() => document.getElementById('height-file-input')?.click()} variant="outline" className="flex-1" data-testid="button-upload-height">
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload
+                  </Button>
+                  <input
+                    id="height-file-input"
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleFileSelect(e)}
+                    className="hidden"
+                  />
+                </div>
+
+                {image && (
+                  <div className="space-y-3">
+                    <div>
+                      <Label>Height Unit</Label>
+                      <Select 
+                        value={heightUnit} 
+                        onValueChange={(val) => setHeightUnit(val as 'cm' | 'inches')}
+                      >
+                        <SelectTrigger data-testid="select-height-unit">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="inches">inches</SelectItem>
+                          <SelectItem value="cm">cm</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <Button onClick={handleQuickScan} disabled={isScanning} className="w-full" data-testid="button-scan-height">
+                      {isScanning ? "Scanning..." : "Scan Height"}
+                    </Button>
+                  </div>
+                )}
+
+                {scannedHeight && (
+                  <div className="p-4 bg-accent rounded-md space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">Detected Height:</span>
+                      <span className="text-2xl font-bold" data-testid="text-scanned-height-display">{scannedHeight} {heightUnit}</span>
+                    </div>
+                    {scannedWeight && (
+                      <>
+                        <div className="flex justify-between items-center">
+                          <span className="text-sm text-muted-foreground">Weight:</span>
+                          <span className="font-semibold" data-testid="text-scanned-weight-display">{scannedWeight} {weightUnit}</span>
+                        </div>
+                        <Button onClick={handleCalculateBMI} className="w-full" data-testid="button-calculate-bmi-height">
+                          Calculate & Save BMI
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </TabsContent>
+
+              <TabsContent value="body_composition" className="space-y-4 mt-4">
                 {!bodyComposition ? (
                   <>
                     <div className="grid grid-cols-2 gap-4">
@@ -662,6 +724,112 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                     </div>
                   </div>
                 )}
+              </TabsContent>
+
+              <TabsContent value="smart_scale" className="space-y-4 mt-4">
+                <div className="text-center py-8 space-y-4">
+                  <div className="flex justify-center">
+                    <div className="p-4 bg-accent rounded-full">
+                      <Activity className="h-12 w-12 text-primary" />
+                    </div>
+                  </div>
+                  <h3 className="text-xl font-semibold">Smart Scale Integration</h3>
+                  <p className="text-muted-foreground max-w-md mx-auto">
+                    Connect your smart scale to automatically sync weight, body fat, muscle mass, and other metrics.
+                  </p>
+                  <div className="space-y-2 max-w-md mx-auto">
+                    <Badge variant="secondary" className="mr-2">Withings</Badge>
+                    <Badge variant="secondary" className="mr-2">Fitbit Aria</Badge>
+                    <Badge variant="secondary" className="mr-2">Garmin Index</Badge>
+                    <Badge variant="secondary" className="mr-2">InBody</Badge>
+                  </div>
+                  <div className="pt-4">
+                    <Button variant="outline" disabled data-testid="button-pair-smart-scale">
+                      <Activity className="h-4 w-4 mr-2" />
+                      Coming Soon - Pair Device
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground pt-2">
+                    We're working on integrations with major smart scale brands to provide seamless automatic tracking.
+                  </p>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="professional_upload" className="space-y-4 mt-4">
+                <div className="space-y-4">
+                  <div className="text-sm text-muted-foreground">
+                    Upload professional body composition scan results from DEXA, InBody, Bod Pod, or other professional analysis services.
+                  </div>
+
+                  <div className="border-2 border-dashed border-muted-foreground rounded-md p-8">
+                    <div className="text-center space-y-4">
+                      <div className="flex justify-center">
+                        <Upload className="h-12 w-12 text-muted-foreground" />
+                      </div>
+                      <div>
+                        <h4 className="font-semibold mb-2">Upload Scan Results</h4>
+                        <p className="text-sm text-muted-foreground mb-4">
+                          Supported formats: PDF, JPG, PNG
+                        </p>
+                      </div>
+                      <div className="flex gap-2 justify-center">
+                        <Button onClick={() => document.getElementById('professional-file-input')?.click()} data-testid="button-upload-professional-scan">
+                          <Upload className="h-4 w-4 mr-2" />
+                          Choose File
+                        </Button>
+                        <input
+                          id="professional-file-input"
+                          type="file"
+                          accept="image/*,.pdf"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              toast({ 
+                                title: "File uploaded", 
+                                description: `${file.name} - Analysis coming soon` 
+                              });
+                            }
+                          }}
+                          className="hidden"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h4 className="font-semibold text-sm">Supported Professional Tests:</h4>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="p-3 bg-muted rounded-md">
+                        <div className="font-semibold text-sm">DEXA Scan</div>
+                        <div className="text-xs text-muted-foreground">Dual-Energy X-ray Absorptiometry</div>
+                      </div>
+                      <div className="p-3 bg-muted rounded-md">
+                        <div className="font-semibold text-sm">InBody</div>
+                        <div className="text-xs text-muted-foreground">Bioelectrical Impedance</div>
+                      </div>
+                      <div className="p-3 bg-muted rounded-md">
+                        <div className="font-semibold text-sm">Bod Pod</div>
+                        <div className="text-xs text-muted-foreground">Air Displacement Plethysmography</div>
+                      </div>
+                      <div className="p-3 bg-muted rounded-md">
+                        <div className="font-semibold text-sm">Hydrostatic</div>
+                        <div className="text-xs text-muted-foreground">Underwater Weighing</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-4 bg-accent rounded-md">
+                    <div className="flex gap-2 items-start">
+                      <AlertCircle className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
+                      <div className="text-sm">
+                        <p className="font-semibold mb-1">AI-Powered Data Extraction</p>
+                        <p className="text-muted-foreground">
+                          Our AI will automatically extract key metrics from your professional scan results and add them to your tracking history.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </TabsContent>
             </ScrollArea>
           </Tabs>
