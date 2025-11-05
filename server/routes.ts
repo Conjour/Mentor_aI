@@ -7825,15 +7825,25 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
   // Refresh token helper function
   async function refreshWhoopToken(userId: string): Promise<string> {
     const token = await storage.getWhoopToken(userId);
-    if (!token) throw new Error("No WHOOP token found");
+    if (!token) {
+      console.error("refreshWhoopToken: No token found for user", userId);
+      throw new Error("No WHOOP token found");
+    }
 
     const now = new Date();
     if (token.expiresAt > now) {
+      console.log("refreshWhoopToken: Using existing valid token");
       return token.accessToken;
     }
 
+    console.log("refreshWhoopToken: Token expired, refreshing...");
     const clientId = process.env.WHOOP_CLIENT_ID;
     const clientSecret = process.env.WHOOP_CLIENT_SECRET;
+    
+    if (!clientId || !clientSecret) {
+      console.error("refreshWhoopToken: Missing WHOOP credentials");
+      throw new Error("WHOOP credentials not configured");
+    }
     
     const response = await fetch('https://api.prod.whoop.com/oauth/oauth2/token', {
       method: 'POST',
@@ -7841,13 +7851,25 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       body: new URLSearchParams({
         grant_type: 'refresh_token',
         refresh_token: token.refreshToken,
-        client_id: clientId!,
-        client_secret: clientSecret!,
+        client_id: clientId,
+        client_secret: clientSecret,
         scope: 'offline',
       }),
     });
 
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("refreshWhoopToken: Token refresh failed", response.status, errorText);
+      throw new Error("WHOOP token refresh failed - please reconnect your account");
+    }
+
     const data = await response.json();
+    
+    if (!data.access_token) {
+      console.error("refreshWhoopToken: No access token in response", data);
+      throw new Error("WHOOP token refresh returned invalid data");
+    }
+    
     const expiresAt = new Date(Date.now() + (data.expires_in * 1000));
 
     await storage.upsertWhoopToken({
@@ -7858,6 +7880,7 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       scope: data.scope,
     });
 
+    console.log("refreshWhoopToken: Token refreshed successfully");
     return data.access_token;
   }
 
@@ -7865,6 +7888,14 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
   app.post("/api/whoop/sync", requireAuth, async (req: AuthRequest, res) => {
     try {
       console.log("WHOOP sync started for user:", req.userId);
+      
+      // Check if user has WHOOP token
+      const existingToken = await storage.getWhoopToken(req.userId!);
+      if (!existingToken) {
+        console.error("WHOOP sync failed: No token found for user", req.userId);
+        return res.status(400).json({ error: "WHOOP not connected. Please connect your WHOOP account first." });
+      }
+      
       const accessToken = await refreshWhoopToken(req.userId!);
       console.log("WHOOP access token obtained");
       const baseUrl = 'https://api.prod.whoop.com/developer';
@@ -7892,14 +7923,30 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
         fetch(`${baseUrl}/v2/cycle?start=${startStr}&end=${endStr}`, { headers }),
       ]);
       
-      console.log("WHOOP API responses:", {
+      const responseStatuses = {
         profile: profileRes.status,
         body: bodyRes.status,
         recovery: recoveryRes.status,
         sleep: sleepRes.status,
         workout: workoutRes.status,
         cycle: cycleRes.status,
-      });
+      };
+      
+      console.log("WHOOP API responses:", responseStatuses);
+      
+      // Check for authentication errors
+      const authError = Object.entries(responseStatuses).find(([_, status]) => status === 401);
+      if (authError) {
+        console.error("WHOOP API authentication error - token may be invalid");
+        throw new Error("WHOOP authentication expired. Please reconnect your account.");
+      }
+      
+      // Check for rate limiting
+      const rateLimitError = Object.entries(responseStatuses).find(([_, status]) => status === 429);
+      if (rateLimitError) {
+        console.error("WHOOP API rate limit exceeded");
+        throw new Error("WHOOP API rate limit exceeded. Please wait a few minutes and try again.");
+      }
 
       const results = {
         profile: profileRes.ok ? await profileRes.json() : null,
@@ -8123,7 +8170,21 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
       });
     } catch (error) {
       console.error("WHOOP sync error:", error);
-      res.status(500).json({ error: "Failed to sync WHOOP data" });
+      
+      // Provide more specific error messages
+      let errorMessage = "Failed to sync WHOOP data";
+      if (error instanceof Error) {
+        if (error.message.includes("No WHOOP token found")) {
+          errorMessage = "WHOOP not connected. Please reconnect your account.";
+        } else if (error.message.includes("token refresh")) {
+          errorMessage = "WHOOP authentication expired. Please reconnect your account.";
+        } else if (error.message.includes("fetch")) {
+          errorMessage = "Unable to reach WHOOP servers. Please try again later.";
+        }
+        console.error("Error details:", error.message);
+      }
+      
+      res.status(500).json({ error: errorMessage });
     }
   });
 

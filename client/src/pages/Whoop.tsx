@@ -229,19 +229,25 @@ function WhoopContent() {
   const syncMutation = useMutation({
     mutationFn: async () => {
       const res = await apiRequest('POST', '/api/whoop/sync');
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || 'Failed to sync WHOOP data');
+      }
       return await res.json();
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/whoop/data'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/analytics/advanced'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/analytics/whoop-workouts'] });
       toast({
         title: "Sync Complete",
         description: `Synced ${data.synced.recovery} recoveries, ${data.synced.sleep} sleeps, ${data.synced.workouts} workouts`,
       });
     },
-    onError: () => {
+    onError: (error: Error) => {
       toast({
         title: "Sync Failed",
-        description: "Failed to sync WHOOP data. Please try again.",
+        description: error.message || "Failed to sync WHOOP data. Please try again.",
         variant: "destructive",
       });
     },
