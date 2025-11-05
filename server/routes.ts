@@ -5758,29 +5758,72 @@ Goals: ${goals}
         messages: [
           {
             role: "system",
-            content: `You are an expert personal trainer and exercise physiologist. Create personalized workout programs based on user data, recovery metrics, and goals. Return ONLY valid JSON in this exact format:
+            content: `You are an expert personal trainer and exercise physiologist. Create comprehensive personalized workout programs based on user data, recovery metrics, and goals. 
+
+Create a detailed ${daysPerWeek}-day per week training program with specific daily workouts. Each day should be a complete workout session with proper warm-up, main exercises, and cool-down.
+
+Return ONLY valid JSON in this exact format:
 {
-  "title": "Program Name",
+  "title": "Descriptive Program Name (e.g., 4-Week Strength Building Program)",
+  "description": "Brief overview of the program and what the user will achieve",
   "difficulty": "beginner|intermediate|advanced",
   "focus": "strength|hypertrophy|endurance|mixed",
-  "totalDuration": minutes,
-  "exercises": [
+  "durationWeeks": 4,
+  "daysPerWeek": ${daysPerWeek},
+  "weeklyPlan": [
     {
-      "name": "Exercise Name",
-      "sets": number,
-      "reps": "number or range like 8-12",
-      "rest": "seconds",
-      "notes": "form tips and modifications"
+      "day": 1,
+      "dayName": "Day 1: Full Body Strength",
+      "duration": 60,
+      "focus": "Full Body|Upper|Lower|Push|Pull|Legs",
+      "warmup": [
+        {
+          "exercise": "Light Cardio",
+          "duration": "5-10 min",
+          "notes": "Treadmill, bike, or rowing"
+        },
+        {
+          "exercise": "Dynamic Stretches",
+          "duration": "5 min",
+          "notes": "Arm circles, leg swings, torso twists"
+        }
+      ],
+      "exercises": [
+        {
+          "name": "Exercise Name",
+          "sets": number,
+          "reps": "8-12 or time/distance",
+          "rest": "60-90 seconds",
+          "tempo": "2-0-2-0 (optional)",
+          "equipment": "Barbell|Dumbbell|Bodyweight|etc",
+          "targetMuscles": ["Primary muscle", "Secondary muscle"],
+          "notes": "Detailed form cues, modifications, and progressions"
+        }
+      ],
+      "cooldown": [
+        {
+          "exercise": "Static Stretching",
+          "duration": "5-10 min",
+          "notes": "Focus on worked muscle groups"
+        }
+      ]
     }
   ],
-  "weeklySchedule": {
-    "monday": ["exercise1", "exercise2"],
-    "tuesday": "rest or active recovery",
-    ...
-  },
-  "progressionPlan": "How to progress over 4-8 weeks",
-  "recoveryGuidance": "Based on WHOOP metrics"
-}`
+  "progressionPlan": "Detailed week-by-week progression strategy for 4+ weeks",
+  "recoveryGuidance": "Specific recovery recommendations based on WHOOP metrics, including sleep, nutrition, and active recovery suggestions",
+  "nutritionGuidance": "Basic nutrition recommendations to support the training program",
+  "notes": "Additional tips, warnings, or modifications for injuries/restrictions"
+}
+
+IMPORTANT:
+- Create ${daysPerWeek} different workout days that can be repeated weekly
+- Each day should be 45-75 minutes total
+- Include 4-6 main exercises per session
+- Provide specific equipment needed
+- Include warm-up and cool-down routines
+- Add detailed form cues and safety notes
+- Account for user's experience level and restrictions
+- Use WHOOP recovery data to adjust intensity recommendations`
           },
           {
             role: "user",
@@ -5788,7 +5831,7 @@ Goals: ${goals}
           }
         ],
         temperature: 0.8,
-        max_tokens: 2000
+        max_tokens: 4000
       });
 
       const responseText = completion.choices[0]?.message?.content;
@@ -5814,6 +5857,138 @@ Goals: ${goals}
       res.status(500).json({ error: "Failed to generate workout program" });
     }
   });
+
+  // Save generated workout plan
+  app.post("/api/ai/save-workout-plan", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { program } = z.object({
+        program: z.object({
+          title: z.string(),
+          description: z.string().optional(),
+          difficulty: z.string(),
+          focus: z.string(),
+          daysPerWeek: z.number(),
+          durationWeeks: z.number().optional(),
+          weeklyPlan: z.array(z.any()),
+          progressionPlan: z.string().optional(),
+          recoveryGuidance: z.string().optional(),
+          nutritionGuidance: z.string().optional(),
+          notes: z.string().optional(),
+        })
+      }).parse(req.body);
+
+      const userId = req.user!.id;
+
+      // Calculate total duration (average of all workout days)
+      const totalDuration = program.weeklyPlan.length > 0
+        ? Math.round(program.weeklyPlan.reduce((sum: number, day: any) => sum + (day.duration || 60), 0) / program.weeklyPlan.length)
+        : 60;
+
+      // Save the workout plan to database
+      const [savedPlan] = await db.insert(workoutPlans).values({
+        userId,
+        title: program.title,
+        exercises: program.weeklyPlan, // Store the entire weekly plan as JSON
+        totalDuration,
+        difficulty: program.difficulty,
+        focus: program.focus,
+      }).returning();
+
+      res.json({
+        success: true,
+        planId: savedPlan.id,
+        plan: savedPlan
+      });
+    } catch (error) {
+      console.error('Save workout plan error:', error);
+      res.status(500).json({ error: "Failed to save workout plan" });
+    }
+  });
+
+  // Schedule workout plan to calendar
+  app.post("/api/ai/schedule-workout-plan", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { planId, startDate, scheduleDays, timeSlot } = z.object({
+        planId: z.string(),
+        startDate: z.string(), // ISO date string
+        scheduleDays: z.array(z.number()).min(1).max(7), // Array of day numbers (0=Sunday, 1=Monday, etc.)
+        timeSlot: z.object({
+          startTime: z.string(), // HH:MM format
+          endTime: z.string().optional(), // HH:MM format
+        }).optional()
+      }).parse(req.body);
+
+      const userId = req.user!.id;
+
+      // Fetch the workout plan
+      const [plan] = await db.select().from(workoutPlans)
+        .where(and(
+          eq(workoutPlans.id, planId),
+          eq(workoutPlans.userId, userId)
+        ));
+
+      if (!plan) {
+        return res.status(404).json({ error: "Workout plan not found" });
+      }
+
+      const weeklyPlan = plan.exercises as any[];
+      const start = new Date(startDate);
+      const eventsCreated = [];
+      
+      // Create calendar events for the next 4 weeks
+      const weeksToSchedule = 4;
+      
+      for (let week = 0; week < weeksToSchedule; week++) {
+        for (const dayOfWeek of scheduleDays) {
+          // Calculate the date for this workout
+          const workoutDate = new Date(start);
+          workoutDate.setDate(start.getDate() + (week * 7) + dayOfWeek);
+          
+          // Get the corresponding workout from the weekly plan (cycle through if needed)
+          const workoutIndex = scheduleDays.indexOf(dayOfWeek) % weeklyPlan.length;
+          const workout = weeklyPlan[workoutIndex];
+          
+          if (!workout) continue;
+
+          const dateStr = workoutDate.toISOString().split('T')[0];
+          
+          // Create calendar event
+          const [event] = await db.insert(calendarEvents).values({
+            userId,
+            title: workout.dayName || `Workout Day ${workout.day}`,
+            description: `${plan.title} - ${workout.focus || 'Training Session'}\n\nExercises: ${workout.exercises?.length || 0} exercises\nDuration: ${workout.duration || plan.totalDuration} min`,
+            eventType: 'workout',
+            date: dateStr,
+            startTime: timeSlot?.startTime || '09:00',
+            endTime: timeSlot?.endTime || (timeSlot?.startTime ? addMinutes(timeSlot.startTime, workout.duration || 60) : '10:00'),
+            color: '#14b8a6', // Teal color for workouts
+            workoutPlanId: planId,
+            completed: false,
+          }).returning();
+
+          eventsCreated.push(event);
+        }
+      }
+
+      res.json({
+        success: true,
+        eventsCreated: eventsCreated.length,
+        events: eventsCreated
+      });
+    } catch (error) {
+      console.error('Schedule workout plan error:', error);
+      res.status(500).json({ error: "Failed to schedule workout plan" });
+    }
+  });
+
+  // Helper function to add minutes to HH:MM time string
+  function addMinutes(time: string, minutes: number): string {
+    const [hours, mins] = time.split(':').map(Number);
+    const totalMinutes = hours * 60 + mins + minutes;
+    const newHours = Math.floor(totalMinutes / 60) % 24;
+    const newMins = totalMinutes % 60;
+    return `${String(newHours).padStart(2, '0')}:${String(newMins).padStart(2, '0')}`;
+  }
 
   // AI Meal Planner route
   app.post("/api/ai/generate-meal-plan", requireAuth, async (req: AuthRequest, res) => {

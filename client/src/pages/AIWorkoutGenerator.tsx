@@ -7,11 +7,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Sparkles, Dumbbell, TrendingUp, Clock, Zap, Heart, Brain } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Sparkles, Dumbbell, TrendingUp, Clock, Zap, Heart, Brain, Save, Calendar, Target, Flame } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 const equipmentOptions = [
   "Dumbbells", "Barbell", "Resistance Bands", "Pull-up Bar", 
@@ -37,6 +39,13 @@ export default function AIWorkoutGenerator() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedProgram, setGeneratedProgram] = useState<any>(null);
   const [metadata, setMetadata] = useState<any>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isScheduling, setIsScheduling] = useState(false);
+  const [savedPlanId, setSavedPlanId] = useState<string | null>(null);
+  const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
+  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDays, setSelectedDays] = useState<number[]>([1, 3, 5]); // Mon, Wed, Fri
+  const [startTime, setStartTime] = useState("09:00");
 
   const toggleEquipment = (equipment: string) => {
     setAvailableEquipment(prev =>
@@ -75,6 +84,7 @@ export default function AIWorkoutGenerator() {
 
     setIsGenerating(true);
     setGeneratedProgram(null);
+    setSavedPlanId(null);
 
     try {
       const response = await apiRequest("POST", "/api/ai/generate-workout", {
@@ -108,6 +118,86 @@ export default function AIWorkoutGenerator() {
     } finally {
       setIsGenerating(false);
     }
+  };
+
+  const handleSave = async () => {
+    if (!generatedProgram) return;
+
+    setIsSaving(true);
+    try {
+      const response = await apiRequest("POST", "/api/ai/save-workout-plan", {
+        program: generatedProgram
+      });
+
+      const data = await response.json();
+      
+      if (data.success) {
+        setSavedPlanId(data.planId);
+        toast({
+          title: "Plan Saved!",
+          description: "Your workout plan has been saved",
+        });
+      }
+    } catch (error) {
+      console.error("Error saving plan:", error);
+      toast({
+        title: "Save Failed",
+        description: "Unable to save workout plan. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleSchedule = async () => {
+    if (!savedPlanId) {
+      toast({
+        title: "Save Required",
+        description: "Please save the plan first before scheduling",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsScheduling(true);
+    try {
+      const response = await apiRequest("POST", "/api/ai/schedule-workout-plan", {
+        planId: savedPlanId,
+        startDate,
+        scheduleDays: selectedDays,
+        timeSlot: {
+          startTime
+        }
+      });
+
+      const data = await response.json();
+      
+      if (data.success) {
+        toast({
+          title: "Scheduled Successfully!",
+          description: `${data.eventsCreated} workout sessions added to your calendar`,
+        });
+        setScheduleDialogOpen(false);
+      }
+    } catch (error) {
+      console.error("Error scheduling plan:", error);
+      toast({
+        title: "Schedule Failed",
+        description: "Unable to schedule workout plan. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsScheduling(false);
+    }
+  };
+
+  const toggleDay = (day: number) => {
+    setSelectedDays(prev =>
+      prev.includes(day)
+        ? prev.filter(d => d !== day)
+        : [...prev, day].sort()
+    );
   };
 
   return (
@@ -274,83 +364,260 @@ export default function AIWorkoutGenerator() {
               {/* Program Overview */}
               <Card className="p-6">
                 <div className="flex items-start justify-between mb-4">
-                  <div>
+                  <div className="flex-1">
                     <h3 className="font-semibold text-lg">{generatedProgram.title}</h3>
-                    <div className="flex gap-2 mt-2">
+                    {generatedProgram.description && (
+                      <p className="text-sm text-muted-foreground mt-1">{generatedProgram.description}</p>
+                    )}
+                    <div className="flex flex-wrap gap-2 mt-2">
                       <Badge variant="default">{generatedProgram.difficulty}</Badge>
                       <Badge variant="outline">{generatedProgram.focus}</Badge>
+                      <Badge variant="outline">{generatedProgram.daysPerWeek} days/week</Badge>
+                      {generatedProgram.durationWeeks && (
+                        <Badge variant="outline">{generatedProgram.durationWeeks} weeks</Badge>
+                      )}
                     </div>
                   </div>
-                  <Clock className="h-5 w-5 text-muted-foreground" />
                 </div>
 
-                <div className="grid grid-cols-3 gap-4 p-4 bg-muted/50 rounded-lg">
-                  <div className="text-center">
-                    <Dumbbell className="h-5 w-5 mx-auto mb-1 text-teal-500" />
-                    <div className="text-sm font-medium">{generatedProgram.exercises?.length || 0}</div>
-                    <div className="text-xs text-muted-foreground">Exercises</div>
+                <div className="grid grid-cols-2 gap-3 p-4 bg-muted/50 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <Dumbbell className="h-4 w-4 text-teal-500" />
+                    <div>
+                      <div className="text-sm font-medium">{generatedProgram.weeklyPlan?.length || 0} Workout Days</div>
+                      <div className="text-xs text-muted-foreground">Per week</div>
+                    </div>
                   </div>
-                  <div className="text-center">
-                    <Clock className="h-5 w-5 mx-auto mb-1 text-blue-500" />
-                    <div className="text-sm font-medium">{generatedProgram.totalDuration} min</div>
-                    <div className="text-xs text-muted-foreground">Duration</div>
+                  <div className="flex items-center gap-2">
+                    <Heart className="h-4 w-4 text-red-500" />
+                    <div>
+                      <div className="text-sm font-medium">{metadata.avgRecovery ? `${metadata.avgRecovery.toFixed(0)}%` : 'N/A'}</div>
+                      <div className="text-xs text-muted-foreground">Avg Recovery</div>
+                    </div>
                   </div>
-                  <div className="text-center">
-                    <Heart className="h-5 w-5 mx-auto mb-1 text-red-500" />
-                    <div className="text-sm font-medium">{metadata.avgRecovery ? `${metadata.avgRecovery.toFixed(0)}%` : 'N/A'}</div>
-                    <div className="text-xs text-muted-foreground">Avg Recovery</div>
-                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-2 mt-4">
+                  <Button 
+                    onClick={handleSave} 
+                    disabled={isSaving || savedPlanId !== null}
+                    className="flex-1"
+                    data-testid="button-save-plan"
+                  >
+                    {isSaving ? (
+                      <>
+                        <Save className="mr-2 h-4 w-4 animate-spin" />
+                        Saving...
+                      </>
+                    ) : savedPlanId ? (
+                      <>
+                        <Save className="mr-2 h-4 w-4" />
+                        Saved ✓
+                      </>
+                    ) : (
+                      <>
+                        <Save className="mr-2 h-4 w-4" />
+                        Save Plan
+                      </>
+                    )}
+                  </Button>
+                  <Dialog open={scheduleDialogOpen} onOpenChange={setScheduleDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button 
+                        variant="outline" 
+                        className="flex-1"
+                        disabled={!savedPlanId}
+                        data-testid="button-schedule-plan"
+                      >
+                        <Calendar className="mr-2 h-4 w-4" />
+                        Schedule
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Schedule Workout Plan</DialogTitle>
+                        <DialogDescription>
+                          Choose when to schedule your workouts
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4 py-4">
+                        <div>
+                          <Label htmlFor="start-date">Start Date</Label>
+                          <Input
+                            id="start-date"
+                            type="date"
+                            value={startDate}
+                            onChange={(e) => setStartDate(e.target.value)}
+                            className="mt-1.5"
+                          />
+                        </div>
+                        <div>
+                          <Label>Select Training Days</Label>
+                          <div className="grid grid-cols-7 gap-2 mt-1.5">
+                            {[{v: 0, l: 'S'}, {v: 1, l: 'M'}, {v: 2, l: 'T'}, {v: 3, l: 'W'}, {v: 4, l: 'T'}, {v: 5, l: 'F'}, {v: 6, l: 'S'}].map(({ v, l }) => (
+                              <Button
+                                key={v}
+                                type="button"
+                                variant={selectedDays.includes(v) ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => toggleDay(v)}
+                                className="h-10"
+                              >
+                                {l}
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <Label htmlFor="start-time">Preferred Time</Label>
+                          <Input
+                            id="start-time"
+                            type="time"
+                            value={startTime}
+                            onChange={(e) => setStartTime(e.target.value)}
+                            className="mt-1.5"
+                          />
+                        </div>
+                        <Button onClick={handleSchedule} disabled={isScheduling} className="w-full">
+                          {isScheduling ? 'Scheduling...' : 'Add to Calendar'}
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
                 </div>
               </Card>
 
-              {/* Exercises List */}
-              {generatedProgram.exercises && generatedProgram.exercises.length > 0 && (
+              {/* Weekly Plan Accordion */}
+              {generatedProgram.weeklyPlan && generatedProgram.weeklyPlan.length > 0 && (
                 <Card className="p-6">
-                  <h4 className="font-semibold mb-4">Exercises</h4>
-                  <div className="space-y-3">
-                    {generatedProgram.exercises.map((exercise: any, index: number) => (
-                      <div key={index} className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg">
-                        <div className="bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center text-xs font-medium flex-shrink-0">
-                          {index + 1}
-                        </div>
-                        <div className="flex-1">
-                          <div className="font-medium">{exercise.name}</div>
-                          <div className="text-sm text-muted-foreground mt-1">
-                            {exercise.sets} sets × {exercise.reps} reps | Rest: {exercise.rest}s
+                  <h4 className="font-semibold mb-4 flex items-center gap-2">
+                    <Target className="h-5 w-5 text-teal-500" />
+                    Weekly Training Plan
+                  </h4>
+                  <Accordion type="single" collapsible className="w-full">
+                    {generatedProgram.weeklyPlan.map((day: any, dayIndex: number) => (
+                      <AccordionItem key={dayIndex} value={`day-${dayIndex}`}>
+                        <AccordionTrigger className="hover:no-underline">
+                          <div className="flex items-center gap-3 flex-1">
+                            <div className="bg-teal-500 text-white rounded-full w-8 h-8 flex items-center justify-center text-sm font-medium">
+                              {day.day || dayIndex + 1}
+                            </div>
+                            <div className="flex-1 text-left">
+                              <div className="font-medium">{day.dayName || `Day ${day.day}`}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {day.duration} min • {day.exercises?.length || 0} exercises
+                              </div>
+                            </div>
+                            <Badge variant="outline">{day.focus}</Badge>
                           </div>
-                          {exercise.notes && (
-                            <div className="text-xs text-muted-foreground mt-1 italic">
-                              {exercise.notes}
+                        </AccordionTrigger>
+                        <AccordionContent className="space-y-4 pt-4">
+                          {/* Warm-up */}
+                          {day.warmup && day.warmup.length > 0 && (
+                            <div>
+                              <h5 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                                <Flame className="h-4 w-4 text-orange-500" />
+                                Warm-up
+                              </h5>
+                              <div className="space-y-2">
+                                {day.warmup.map((wu: any, i: number) => (
+                                  <div key={i} className="text-sm p-2 bg-muted/30 rounded">
+                                    <div className="font-medium">{wu.exercise}</div>
+                                    <div className="text-xs text-muted-foreground">{wu.duration} - {wu.notes}</div>
+                                  </div>
+                                ))}
+                              </div>
                             </div>
                           )}
-                        </div>
-                      </div>
+
+                          {/* Main Exercises */}
+                          <div>
+                            <h5 className="text-sm font-semibold mb-2">Main Exercises</h5>
+                            <div className="space-y-3">
+                              {day.exercises?.map((ex: any, i: number) => (
+                                <div key={i} className="p-3 bg-muted/30 rounded-lg">
+                                  <div className="flex items-start gap-2">
+                                    <div className="bg-teal-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-medium flex-shrink-0">
+                                      {i + 1}
+                                    </div>
+                                    <div className="flex-1">
+                                      <div className="font-medium">{ex.name}</div>
+                                      <div className="text-sm text-muted-foreground mt-1">
+                                        {ex.sets} sets × {ex.reps} reps{ex.rest && ` • Rest: ${ex.rest}`}
+                                      </div>
+                                      {ex.equipment && (
+                                        <div className="text-xs text-muted-foreground mt-1">
+                                          Equipment: {ex.equipment}
+                                        </div>
+                                      )}
+                                      {ex.notes && (
+                                        <div className="text-xs text-muted-foreground mt-1 italic">
+                                          💡 {ex.notes}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Cool-down */}
+                          {day.cooldown && day.cooldown.length > 0 && (
+                            <div>
+                              <h5 className="text-sm font-semibold mb-2">Cool-down</h5>
+                              <div className="space-y-2">
+                                {day.cooldown.map((cd: any, i: number) => (
+                                  <div key={i} className="text-sm p-2 bg-muted/30 rounded">
+                                    <div className="font-medium">{cd.exercise}</div>
+                                    <div className="text-xs text-muted-foreground">{cd.duration} - {cd.notes}</div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </AccordionContent>
+                      </AccordionItem>
                     ))}
-                  </div>
+                  </Accordion>
                 </Card>
               )}
 
-              {/* Recovery Guidance */}
-              {generatedProgram.recoveryGuidance && (
-                <Card className="p-6">
-                  <h4 className="font-semibold mb-2 flex items-center gap-2">
-                    <Zap className="h-4 w-4 text-teal-500" />
-                    Recovery Guidance
-                  </h4>
-                  <p className="text-sm text-muted-foreground">
-                    {generatedProgram.recoveryGuidance}
-                  </p>
-                </Card>
-              )}
+              {/* Additional Guidance */}
+              <div className="grid gap-4 md:grid-cols-2">
+                {generatedProgram.recoveryGuidance && (
+                  <Card className="p-4">
+                    <h4 className="font-semibold mb-2 flex items-center gap-2 text-sm">
+                      <Zap className="h-4 w-4 text-teal-500" />
+                      Recovery Guidance
+                    </h4>
+                    <p className="text-xs text-muted-foreground">
+                      {generatedProgram.recoveryGuidance}
+                    </p>
+                  </Card>
+                )}
 
-              {/* Progression Plan */}
+                {generatedProgram.nutritionGuidance && (
+                  <Card className="p-4">
+                    <h4 className="font-semibold mb-2 flex items-center gap-2 text-sm">
+                      <Heart className="h-4 w-4 text-red-500" />
+                      Nutrition Tips
+                    </h4>
+                    <p className="text-xs text-muted-foreground">
+                      {generatedProgram.nutritionGuidance}
+                    </p>
+                  </Card>
+                )}
+              </div>
+
               {generatedProgram.progressionPlan && (
-                <Card className="p-6">
-                  <h4 className="font-semibold mb-2 flex items-center gap-2">
+                <Card className="p-4">
+                  <h4 className="font-semibold mb-2 flex items-center gap-2 text-sm">
                     <TrendingUp className="h-4 w-4 text-teal-500" />
                     Progression Plan
                   </h4>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {generatedProgram.progressionPlan}
                   </p>
                 </Card>
