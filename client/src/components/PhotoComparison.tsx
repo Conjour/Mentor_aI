@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +28,7 @@ export function PhotoComparison({ checkIns, title = "Progress Photos", descripti
   const [sliderPosition, setSliderPosition] = useState(50);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenPhoto, setFullscreenPhoto] = useState<{ url: string; label: string } | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Filter check-ins that have photos
@@ -70,7 +71,7 @@ export function PhotoComparison({ checkIns, title = "Progress Photos", descripti
   const afterPhoto = getPhotoUrl(afterCheckIn, photoType);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!containerRef.current) return;
+    if (!isDragging || !containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const percentage = (x / rect.width) * 100;
@@ -78,12 +79,30 @@ export function PhotoComparison({ checkIns, title = "Progress Photos", descripti
   };
 
   const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!containerRef.current) return;
+    if (!isDragging || !containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     const x = e.touches[0].clientX - rect.left;
     const percentage = (x / rect.width) * 100;
     setSliderPosition(Math.max(0, Math.min(100, percentage)));
   };
+
+  const handleMouseDown = () => setIsDragging(true);
+  const handleTouchStart = () => setIsDragging(true);
+
+  // Global event listeners for mouse/touch up (in case user releases outside container)
+  useEffect(() => {
+    const handleGlobalMouseUp = () => setIsDragging(false);
+    const handleGlobalTouchEnd = () => setIsDragging(false);
+
+    if (isDragging) {
+      window.addEventListener('mouseup', handleGlobalMouseUp);
+      window.addEventListener('touchend', handleGlobalTouchEnd);
+      return () => {
+        window.removeEventListener('mouseup', handleGlobalMouseUp);
+        window.removeEventListener('touchend', handleGlobalTouchEnd);
+      };
+    }
+  }, [isDragging]);
 
   const openFullscreen = (url: string, label: string) => {
     setFullscreenPhoto({ url, label });
@@ -169,7 +188,9 @@ export function PhotoComparison({ checkIns, title = "Progress Photos", descripti
             <div 
               ref={containerRef}
               className="relative w-full aspect-[3/4] md:aspect-[4/3] bg-muted rounded-lg overflow-hidden cursor-ew-resize select-none"
+              onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}
+              onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               data-testid="photo-comparison-slider"
             >

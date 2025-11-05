@@ -403,6 +403,7 @@ export default function ClientCheckIns() {
                             className="resize-none"
                             rows={3}
                             {...field}
+                            value={field.value || ""}
                             data-testid="textarea-wins"
                           />
                         </FormControl>
@@ -422,6 +423,7 @@ export default function ClientCheckIns() {
                             className="resize-none"
                             rows={3}
                             {...field}
+                            value={field.value || ""}
                             data-testid="textarea-challenges"
                           />
                         </FormControl>
@@ -441,6 +443,7 @@ export default function ClientCheckIns() {
                             className="resize-none"
                             rows={3}
                             {...field}
+                            value={field.value || ""}
                             data-testid="textarea-questions"
                           />
                         </FormControl>
@@ -514,7 +517,7 @@ export default function ClientCheckIns() {
                         Due: {new Date(checkIn.dueDate).toLocaleDateString()}
                       </CardDescription>
                     </div>
-                    {getStatusBadge(checkIn.status)}
+                    {getStatusBadge(checkIn.status || 'pending')}
                   </div>
                 </CardHeader>
                 <CardContent>
