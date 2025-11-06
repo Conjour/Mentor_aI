@@ -1,8 +1,8 @@
 import { ChallengeCard } from "@/components/ChallengeCard";
-import { Snowflake, Apple, Dumbbell, Users, BookOpen, Mountain, Plus } from "lucide-react";
+import { Snowflake, Apple, Dumbbell, Users, BookOpen, Mountain, Plus, Trophy, Target, Check } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader, CardContent, CardTitle, CardDescription } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
 import type { Challenge } from "@shared/schema";
 
 const categoryIcons = {
@@ -67,6 +68,7 @@ export default function Challenges() {
       return apiRequest('POST', `/api/users/${user?.id}/challenges`, {
         ...data,
         date: today,
+        challengeType: 'custom',
       });
     },
     onSuccess: () => {
@@ -92,7 +94,8 @@ export default function Challenges() {
     },
   });
 
-  const activeChallenges = challenges.filter(c => !c.completed);
+  const predefinedChallenges = challenges.filter(c => c.challengeType === 'daily');
+  const customChallenges = challenges.filter(c => c.challengeType === 'custom' && !c.completed);
   const completedChallenges = challenges.filter(c => c.completed);
 
   const getCategoryIcon = (category: string) => {
@@ -111,12 +114,65 @@ export default function Challenges() {
     createMutation.mutate(newChallenge);
   };
 
+  const getProgressPercentage = (challenge: Challenge) => {
+    if (!challenge.targetValue || challenge.targetValue === 0) return 0;
+    return Math.min(100, Math.round(((challenge.currentProgress || 0) / challenge.targetValue) * 100));
+  };
+
+  const renderPredefinedChallenge = (challenge: Challenge) => {
+    const progress = getProgressPercentage(challenge);
+    const isCompleted = challenge.completed || progress >= 100;
+
+    return (
+      <Card key={challenge.id} className={isCompleted ? "border-primary/50" : ""} data-testid={`challenge-card-${challenge.id}`}>
+        <CardContent className="p-6">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1 space-y-3">
+              <div className="flex items-center gap-3">
+                <div className={`p-2 rounded-lg ${isCompleted ? 'bg-primary/10' : 'bg-secondary'}`}>
+                  <Target className={`h-5 w-5 ${isCompleted ? 'text-primary' : 'text-muted-foreground'}`} />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-semibold text-lg flex items-center gap-2">
+                    {challenge.title}
+                    {isCompleted && <Check className="h-5 w-5 text-primary" data-testid={`icon-completed-${challenge.id}`} />}
+                  </h3>
+                  <p className="text-sm text-muted-foreground mt-0.5">{challenge.description}</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Progress</span>
+                  <span className="font-medium" data-testid={`progress-text-${challenge.id}`}>
+                    {challenge.currentProgress || 0} / {challenge.targetValue}
+                  </span>
+                </div>
+                <Progress value={progress} className="h-2" data-testid={`progress-bar-${challenge.id}`} />
+                <p className="text-xs text-muted-foreground text-right">
+                  {progress}% complete
+                </p>
+              </div>
+
+              {isCompleted && (
+                <div className="flex items-center gap-2 text-sm text-primary">
+                  <Trophy className="h-4 w-4" />
+                  <span className="font-medium">Challenge completed!</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-3xl font-serif font-bold">Daily Challenges</h1>
-          <p className="text-muted-foreground mt-1">Push your comfort zone and grow</p>
+          <p className="text-muted-foreground mt-1">Track your progress and earn rewards</p>
         </div>
         <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-challenge">
           <Plus className="h-4 w-4 mr-2" />
@@ -126,9 +182,9 @@ export default function Challenges() {
 
       <Tabs defaultValue="today" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="today" data-testid="tab-today">Today</TabsTrigger>
+          <TabsTrigger value="today" data-testid="tab-today">Today's Challenges</TabsTrigger>
+          <TabsTrigger value="custom" data-testid="tab-custom">My Challenges</TabsTrigger>
           <TabsTrigger value="completed" data-testid="tab-completed">Completed</TabsTrigger>
-          <TabsTrigger value="all" data-testid="tab-all">All Challenges</TabsTrigger>
         </TabsList>
 
         <TabsContent value="today" className="space-y-4">
@@ -136,15 +192,42 @@ export default function Challenges() {
             <Card className="p-6">
               <p className="text-muted-foreground text-center">Loading challenges...</p>
             </Card>
-          ) : activeChallenges.length === 0 ? (
+          ) : predefinedChallenges.length === 0 ? (
             <Card className="p-6">
               <p className="text-muted-foreground text-center">
-                No active challenges today. Create one to get started!
+                No daily challenges available. Check back tomorrow!
               </p>
             </Card>
           ) : (
             <div className="space-y-4">
-              {activeChallenges.map((challenge) => (
+              <Card className="bg-primary/5 border-primary/20">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Trophy className="h-5 w-5 text-primary" />
+                    Auto-Tracking Enabled
+                  </CardTitle>
+                  <CardDescription>
+                    These challenges track your progress automatically as you log activities.
+                    Complete them to earn N+ICE tokens!
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+              
+              {predefinedChallenges.map(renderPredefinedChallenge)}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="custom" className="space-y-4">
+          {customChallenges.length === 0 ? (
+            <Card className="p-6">
+              <p className="text-muted-foreground text-center">
+                No custom challenges yet. Create one to get started!
+              </p>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {customChallenges.map((challenge) => (
                 <ChallengeCard
                   key={challenge.id}
                   title={challenge.title}
@@ -169,42 +252,22 @@ export default function Challenges() {
             </Card>
           ) : (
             <div className="space-y-4">
-              {completedChallenges.map((challenge) => (
-                <ChallengeCard
-                  key={challenge.id}
-                  title={challenge.title}
-                  description={challenge.description}
-                  category={challenge.category}
-                  icon={getCategoryIcon(challenge.category)}
-                  difficulty={challenge.difficulty as 'easy' | 'medium' | 'hard'}
-                  completed={true}
-                />
-              ))}
-            </div>
-          )}
-        </TabsContent>
-
-        <TabsContent value="all" className="space-y-4">
-          {challenges.length === 0 ? (
-            <Card className="p-6">
-              <p className="text-muted-foreground text-center">
-                No challenges yet. Create your first challenge!
-              </p>
-            </Card>
-          ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
-              {challenges.map((challenge) => (
-                <ChallengeCard
-                  key={challenge.id}
-                  title={challenge.title}
-                  description={challenge.description}
-                  category={challenge.category}
-                  icon={getCategoryIcon(challenge.category)}
-                  difficulty={challenge.difficulty as 'easy' | 'medium' | 'hard'}
-                  completed={challenge.completed ?? false}
-                  onComplete={() => completeMutation.mutate(challenge.id)}
-                />
-              ))}
+              {completedChallenges.map((challenge) => {
+                if (challenge.challengeType === 'daily') {
+                  return renderPredefinedChallenge(challenge);
+                }
+                return (
+                  <ChallengeCard
+                    key={challenge.id}
+                    title={challenge.title}
+                    description={challenge.description}
+                    category={challenge.category}
+                    icon={getCategoryIcon(challenge.category)}
+                    difficulty={challenge.difficulty as 'easy' | 'medium' | 'hard'}
+                    completed={true}
+                  />
+                );
+              })}
             </div>
           )}
         </TabsContent>
@@ -215,7 +278,7 @@ export default function Challenges() {
           <DialogHeader>
             <DialogTitle>Create New Challenge</DialogTitle>
             <DialogDescription>
-              Add a new challenge to push yourself today
+              Add a new custom challenge to push yourself
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
