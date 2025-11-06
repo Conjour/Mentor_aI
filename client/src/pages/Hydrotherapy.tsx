@@ -1099,15 +1099,18 @@ export default function Hydrotherapy() {
             {selectedTherapy && (
               <div className="space-y-6">
                 {selectedTherapy.videoUrl && (
-                  <div className="aspect-video rounded-md overflow-hidden">
+                  <div className="aspect-video rounded-md overflow-hidden bg-muted">
                     <iframe
                       width="100%"
                       height="100%"
                       src={selectedTherapy.videoUrl}
                       title={selectedTherapy.name}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      frameBorder="0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                       allowFullScreen
-                    />
+                      loading="lazy"
+                      className="w-full h-full"
+                    ></iframe>
                   </div>
                 )}
 
