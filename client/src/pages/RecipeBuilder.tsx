@@ -46,8 +46,8 @@ export default function RecipeBuilder() {
   
   // Nutrition search query
   const { data: nutritionSearchResults, isLoading: isSearchingNutrition } = useQuery<any[]>({
-    queryKey: ['/api/nutrition/search', nutritionSearchQuery],
-    enabled: nutritionSearchQuery.length > 2
+    queryKey: [`/api/nutrition/search?query=${encodeURIComponent(nutritionSearchQuery)}`],
+    enabled: nutritionSearchQuery.length > 0
   });
   
   // Real-time macro validation
@@ -892,7 +892,13 @@ export default function RecipeBuilder() {
       </Dialog>
 
       {/* Nutrition Search Dialog */}
-      <Dialog open={isNutritionSearchOpen} onOpenChange={setIsNutritionSearchOpen}>
+      <Dialog open={isNutritionSearchOpen} onOpenChange={(open) => {
+        setIsNutritionSearchOpen(open);
+        if (!open) {
+          setNutritionSearchQuery("");
+          setSearchingIngredientIndex(null);
+        }
+      }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Search Nutrition Database</DialogTitle>
@@ -947,13 +953,13 @@ export default function RecipeBuilder() {
                   ))}
                 </div>
               </ScrollArea>
-            ) : nutritionSearchQuery.length > 2 ? (
+            ) : nutritionSearchQuery.length > 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 No foods found. Try a different search term.
               </div>
             ) : (
               <div className="text-center py-8 text-muted-foreground">
-                Type at least 3 characters to search
+                Type an ingredient name to search
               </div>
             )}
           </div>
