@@ -2438,6 +2438,25 @@ export class DatabaseStorage implements IStorage {
     const followingIds = following.map(f => f.followingId);
     followingIds.push(userId);
 
+    // Get blocked users to filter them out
+    const blocked = await db
+      .select({ blockedId: blockedUsers.blockedId })
+      .from(blockedUsers)
+      .where(eq(blockedUsers.blockerId, userId));
+    
+    const blockedIds = blocked.map(b => b.blockedId);
+
+    // Build where conditions
+    const conditions = [
+      eq(activityPosts.isPublic, true),
+      sql`${activityPosts.userId} = ANY(${followingIds})`
+    ];
+    
+    // Add blocked user filter if there are any
+    if (blockedIds.length > 0) {
+      conditions.push(sql`${activityPosts.userId} != ALL(${blockedIds})`);
+    }
+
     const posts = await db
       .select({
         post: activityPosts,
@@ -2449,12 +2468,7 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(users, eq(users.id, activityPosts.userId))
       .leftJoin(postReactions, eq(postReactions.postId, activityPosts.id))
       .leftJoin(postComments, eq(postComments.postId, activityPosts.id))
-      .where(
-        and(
-          eq(activityPosts.isPublic, true),
-          sql`${activityPosts.userId} = ANY(${followingIds})`
-        )
-      )
+      .where(and(...conditions))
       .groupBy(activityPosts.id, users.id, users.username)
       .orderBy(desc(activityPosts.createdAt))
       .limit(limit)
