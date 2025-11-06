@@ -2447,14 +2447,14 @@ export class DatabaseStorage implements IStorage {
     const blockedIds = blocked.map(b => b.blockedId);
 
     // Build where conditions
-    const conditions = [
+    const conditions: any[] = [
       eq(activityPosts.isPublic, true),
-      sql`${activityPosts.userId} = ANY(${followingIds})`
+      sql`${activityPosts.userId} = ANY(ARRAY[${sql.join(followingIds.map(id => sql`${id}`), sql`, `)}])`
     ];
     
     // Add blocked user filter if there are any
     if (blockedIds.length > 0) {
-      conditions.push(sql`${activityPosts.userId} != ALL(${blockedIds})`);
+      conditions.push(sql`${activityPosts.userId} NOT IN (${sql.join(blockedIds.map(id => sql`${id}`), sql`, `)})`);
     }
 
     const posts = await db
