@@ -4,13 +4,16 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Heart, MessageCircle, Share2, Trophy, Dumbbell, Target, TrendingUp, Send } from "lucide-react";
+import { Heart, MessageCircle, Share2, Trophy, Dumbbell, Target, TrendingUp, Send, MoreVertical, Ban, Flag } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 export default function SocialFeed() {
@@ -18,6 +21,11 @@ export default function SocialFeed() {
   const [newPostContent, setNewPostContent] = useState("");
   const [selectedPost, setSelectedPost] = useState<any>(null);
   const [commentText, setCommentText] = useState("");
+  const [blockUserId, setBlockUserId] = useState<string | null>(null);
+  const [blockReason, setBlockReason] = useState("");
+  const [reportPostId, setReportPostId] = useState<string | null>(null);
+  const [reportReason, setReportReason] = useState("");
+  const [reportDescription, setReportDescription] = useState("");
 
   const { data: feed, isLoading } = useQuery({
     queryKey: ['/api/activity-feed'],
@@ -56,6 +64,28 @@ export default function SocialFeed() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/posts', selectedPost.post.id, 'comments'] });
       setCommentText("");
+    }
+  });
+
+  const blockUserMutation = useMutation({
+    mutationFn: async ({ userId, reason }: { userId: string; reason?: string }) => 
+      apiRequest(`/api/users/${userId}/block`, 'POST', { reason }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/activity-feed'] });
+      setBlockUserId(null);
+      setBlockReason("");
+      toast({ description: "User blocked successfully. You will no longer see their posts." });
+    }
+  });
+
+  const reportContentMutation = useMutation({
+    mutationFn: async (data: any) => 
+      apiRequest('/api/reports', 'POST', data),
+    onSuccess: () => {
+      setReportPostId(null);
+      setReportReason("");
+      setReportDescription("");
+      toast({ description: "Content reported. Our team will review it shortly." });
     }
   });
 
@@ -185,6 +215,29 @@ export default function SocialFeed() {
                       {item.post.contentType.replace('_', ' ')}
                     </Badge>
                   )}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" data-testid={`button-post-menu-${item.post.id}`}>
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem 
+                        onClick={() => setBlockUserId(item.user.id)}
+                        data-testid={`button-block-user-${item.post.id}`}
+                      >
+                        <Ban className="mr-2 h-4 w-4" />
+                        Block User
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => setReportPostId(item.post.id)}
+                        data-testid={`button-report-post-${item.post.id}`}
+                      >
+                        <Flag className="mr-2 h-4 w-4" />
+                        Report Post
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </CardHeader>
                 <CardContent>
                   <p className="whitespace-pre-wrap" data-testid={`text-content-${item.post.id}`}>
@@ -284,6 +337,109 @@ export default function SocialFeed() {
               <Send className="h-4 w-4" />
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!blockUserId} onOpenChange={(open) => !open && setBlockUserId(null)}>
+        <DialogContent data-testid="dialog-block-user">
+          <DialogHeader>
+            <DialogTitle>Block User</DialogTitle>
+            <DialogDescription>
+              This user will no longer be able to see your posts and you will not see their content in your feed.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="block-reason">Reason (Optional)</Label>
+              <Textarea
+                id="block-reason"
+                placeholder="Why are you blocking this user?"
+                value={blockReason}
+                onChange={(e) => setBlockReason(e.target.value)}
+                rows={3}
+                data-testid="input-block-reason"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setBlockUserId(null)}
+              data-testid="button-cancel-block"
+            >
+              Cancel
+            </Button>
+            <Button 
+              variant="destructive"
+              onClick={() => blockUserId && blockUserMutation.mutate({ userId: blockUserId, reason: blockReason })}
+              disabled={blockUserMutation.isPending}
+              data-testid="button-confirm-block"
+            >
+              {blockUserMutation.isPending ? "Blocking..." : "Block User"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!reportPostId} onOpenChange={(open) => !open && setReportPostId(null)}>
+        <DialogContent data-testid="dialog-report-post">
+          <DialogHeader>
+            <DialogTitle>Report Content</DialogTitle>
+            <DialogDescription>
+              Help us maintain a safe community by reporting inappropriate content.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="report-reason">Reason</Label>
+              <Select value={reportReason} onValueChange={setReportReason}>
+                <SelectTrigger id="report-reason" data-testid="select-report-reason">
+                  <SelectValue placeholder="Select a reason" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="spam">Spam</SelectItem>
+                  <SelectItem value="harassment">Harassment</SelectItem>
+                  <SelectItem value="hate_speech">Hate Speech</SelectItem>
+                  <SelectItem value="violence">Violence</SelectItem>
+                  <SelectItem value="misinformation">Misinformation</SelectItem>
+                  <SelectItem value="inappropriate">Inappropriate Content</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="report-description">Additional Details (Optional)</Label>
+              <Textarea
+                id="report-description"
+                placeholder="Provide more information about this report..."
+                value={reportDescription}
+                onChange={(e) => setReportDescription(e.target.value)}
+                rows={3}
+                data-testid="input-report-description"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setReportPostId(null)}
+              data-testid="button-cancel-report"
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => reportPostId && reportContentMutation.mutate({
+                contentType: 'post',
+                contentId: reportPostId,
+                reason: reportReason,
+                description: reportDescription
+              })}
+              disabled={reportContentMutation.isPending || !reportReason}
+              data-testid="button-confirm-report"
+            >
+              {reportContentMutation.isPending ? "Submitting..." : "Submit Report"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
