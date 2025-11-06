@@ -14,7 +14,7 @@ import {
   stravaTokens, stravaActivities, moodLogs, trainingLoad, terraUsers, terraData, terraHeartRate, terraSleep, terraGlucose, terraActivity, notificationPreferences,
   userFollows, activityPosts, postReactions, postComments, crewMessages, crewInvitations,
   crewEvents, crewEventAttendees, recipeReviews, recipeFavorites, recipeCollections, recipeCollectionItems,
-  blockedUsers, contentReports,
+  blockedUsers, contentReports, bugReports,
   coaches, coachClientRelationships, clientCheckIns, clientProfiles, bodyMetricsHistory, clientExperienceLogs, bodyCompositionScans,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type TrainingLoad, type InsertTrainingLoad,
@@ -87,6 +87,7 @@ import {
   type RecipeCollectionItem, type InsertRecipeCollectionItem,
   type BlockedUser, type InsertBlockedUser,
   type ContentReport, type InsertContentReport,
+  type BugReport, type InsertBugReport,
   type Coach, type InsertCoach,
   type CoachClientRelationship, type InsertCoachClientRelationship,
   type ClientCheckIn, type InsertClientCheckIn,
@@ -548,6 +549,12 @@ export interface IStorage {
   reportContent(report: InsertContentReport): Promise<ContentReport>;
   getReports(status?: string, limit?: number): Promise<ContentReport[]>;
   updateReportStatus(reportId: string, status: string, reviewedBy: string, reviewNotes?: string): Promise<ContentReport>;
+  
+  // Bug Reports
+  createBugReport(report: InsertBugReport): Promise<BugReport>;
+  getBugReports(userId?: string, status?: string, limit?: number): Promise<BugReport[]>;
+  getBugReport(id: string): Promise<BugReport | undefined>;
+  updateBugReportStatus(id: string, status: string, adminNotes?: string): Promise<BugReport>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -4264,6 +4271,48 @@ export class DatabaseStorage implements IStorage {
         reviewedAt: new Date()
       })
       .where(eq(contentReports.id, reportId))
+      .returning();
+    return updated;
+  }
+
+  // Bug Reports
+  async createBugReport(report: InsertBugReport): Promise<BugReport> {
+    const [bugReport] = await db.insert(bugReports).values(report).returning();
+    return bugReport;
+  }
+
+  async getBugReports(userId?: string, status?: string, limit: number = 50): Promise<BugReport[]> {
+    let query = db.select().from(bugReports);
+    
+    const conditions = [];
+    if (userId) {
+      conditions.push(eq(bugReports.userId, userId));
+    }
+    if (status) {
+      conditions.push(eq(bugReports.status, status));
+    }
+    
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions)) as any;
+    }
+    
+    const results = await query.orderBy(desc(bugReports.createdAt)).limit(limit);
+    return results;
+  }
+
+  async getBugReport(id: string): Promise<BugReport | undefined> {
+    const [report] = await db.select().from(bugReports).where(eq(bugReports.id, id));
+    return report;
+  }
+
+  async updateBugReportStatus(id: string, status: string, adminNotes?: string): Promise<BugReport> {
+    const [updated] = await db.update(bugReports)
+      .set({ 
+        status,
+        adminNotes,
+        updatedAt: new Date()
+      })
+      .where(eq(bugReports.id, id))
       .returning();
     return updated;
   }

@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { db } from "./db";
 import { users, workoutSessions, whoopRecovery } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertMoodLogSchema, insertCoachSchema, insertCoachClientRelationshipSchema, insertClientCheckInSchema, insertClientProfileSchema, insertBodyMetricsHistorySchema, insertClientExperienceLogSchema, insertContentReportSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertMoodLogSchema, insertCoachSchema, insertCoachClientRelationshipSchema, insertClientCheckInSchema, insertClientProfileSchema, insertBodyMetricsHistorySchema, insertClientExperienceLogSchema, insertContentReportSchema, insertBugReportSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import Stripe from "stripe";
@@ -11939,6 +11939,45 @@ Respond in this format:
     } catch (error) {
       console.error("Get reports error:", error);
       res.status(500).json({ error: "Failed to get reports" });
+    }
+  });
+
+  // Bug Reports
+  app.post('/api/bug-reports', async (req: AuthRequest, res) => {
+    try {
+      const validationResult = insertBugReportSchema.safeParse({
+        userId: req.user?.id || null,
+        ...req.body
+      });
+      
+      if (!validationResult.success) {
+        return res.status(400).json({ error: "Invalid bug report data", details: validationResult.error });
+      }
+      
+      const bugReport = await storage.createBugReport(validationResult.data);
+      
+      // TODO: Send email notification to newyice@gmail.com and support@replit.com
+      // This will be implemented in task 7
+      
+      res.status(201).json(bugReport);
+    } catch (error) {
+      console.error("Create bug report error:", error);
+      res.status(500).json({ error: "Failed to create bug report" });
+    }
+  });
+
+  app.get('/api/bug-reports', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const { status } = req.query;
+      const bugReports = await storage.getBugReports(undefined, status as string | undefined);
+      res.json(bugReports);
+    } catch (error) {
+      console.error("Get bug reports error:", error);
+      res.status(500).json({ error: "Failed to get bug reports" });
     }
   });
 

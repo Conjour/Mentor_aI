@@ -46,6 +46,29 @@ Preferred communication style: Simple, everyday language.
 -   **User Safety & Moderation (Google Play Store Compliant)**: Comprehensive blocking and reporting system for user safety implemented across all social features. Features include: Block/unblock users with optional reason, report inappropriate content (spam, harassment, hate speech, violence, misinformation), Blocked Users management page with unblock functionality, bidirectional blocking filters (users can't see or interact with anyone they block OR who blocks them), content reports with status tracking (pending, reviewing, resolved, dismissed), proper error handling with toast notifications, and full CRUD API endpoints with Zod validation. Backend: blockedUsers and contentReports database tables with bidirectional filtering in getCrewMembers() and getAllUsers() methods. Fully implemented across: Social Feed, Crews (member lists), Accountability Partners (browse users, partner management), and Recipe Marketplace with consistent UI patterns (dropdown menus, confirmation dialogs).
 -   **Coach Dashboard System**: Professional coaching platform with client management, relationship tracking, detailed client profiles (health conditions, injuries, medications, diet preferences, lifestyle data), body metrics history with comparison analytics, experience logs with coach feedback, and comprehensive authorization framework. Supports 5 database tables, 20+ storage methods, and 25+ API endpoints with Zod validation.
 -   **Client Check-In System**: Weekly check-in system with progress tracking including weight, body fat %, measurements, progress photos (front/side/back), energy levels, nutrition/training adherence, and notes. Features interactive before/after photo comparison slider with drag-based interaction, fullscreen viewer, tabbed photo views, week selector, and body metrics delta visualization. Available on both client self-check-in and coach review pages.
+-   **Bug Reporting System (Nov 2025)**: Comprehensive in-app bug reporting with auto-captured environment data (browser info, device info, OS, screen resolution, current URL), severity levels (critical, high, medium, low), category classification (bug, feature request, general feedback), and optional email follow-up. Stores reports in database with status tracking (pending, reviewing, resolved, dismissed). Email notifications sent to newyice@gmail.com and support@replit.com when configured. Accessible via sidebar "Report Bug" link.
+
+### Email Notifications (Optional Configuration)
+The bug reporting system can send email notifications to newyice@gmail.com and support@replit.com. To enable email notifications:
+
+**Option 1: Using an Email API Service (Recommended)**
+1. Sign up for an email service like SendGrid, Mailgun, or Resend
+2. Add environment variable: `EMAIL_API_KEY` with your API key
+3. Add environment variable: `EMAIL_SERVICE` with value `sendgrid`, `mailgun`, or `resend`
+4. Add environment variable: `BUG_REPORT_EMAIL` with value `newyice@gmail.com`
+5. Update server/routes.ts bug report endpoint to use the email service
+
+**Option 2: Using SMTP**
+1. Add environment variables:
+   - `SMTP_HOST` (e.g., smtp.gmail.com)
+   - `SMTP_PORT` (e.g., 587)
+   - `SMTP_USER` (your email address)
+   - `SMTP_PASS` (app password or SMTP password)
+   - `BUG_REPORT_EMAIL` (newyice@gmail.com)
+2. Install nodemailer: `npm install nodemailer @types/nodemailer`
+3. Update server/routes.ts bug report endpoint to use nodemailer
+
+**Current Status**: Email notifications are disabled by default. Bug reports are stored in the database and can be viewed via the API endpoint GET /api/bug-reports.
 
 ### Voice Control & Accessibility
 -   **Voice Activation**: "Mentor" wake word, two-phase recognition, auto-listen/manual activation.

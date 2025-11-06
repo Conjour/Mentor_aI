@@ -2639,6 +2639,42 @@ export const insertBodyCompositionScanSchema = createInsertSchema(bodyCompositio
   updatedAt: true,
 });
 
+// Bug Reports
+export const bugReports = pgTable("bug_reports", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id, { onDelete: "set null" }),
+  email: text("email"),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  stepsToReproduce: text("steps_to_reproduce"),
+  expectedBehavior: text("expected_behavior"),
+  actualBehavior: text("actual_behavior"),
+  severity: text("severity").notNull(), // critical, high, medium, low
+  category: text("category"), // bug, feature_request, general_feedback
+  
+  // Auto-captured environment details
+  browserInfo: text("browser_info"),
+  deviceInfo: text("device_info"),
+  osInfo: text("os_info"),
+  screenResolution: text("screen_resolution"),
+  url: text("url"), // page where bug occurred
+  
+  // Status tracking
+  status: text("status").default('pending'), // pending, reviewing, resolved, dismissed
+  
+  // Admin notes
+  adminNotes: text("admin_notes"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertBugReportSchema = createInsertSchema(bugReports).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type InsertCoach = z.infer<typeof insertCoachSchema>;
 export type Coach = typeof coaches.$inferSelect;
@@ -2691,3 +2727,6 @@ export type ProcessedDeposit = typeof processedDeposits.$inferSelect;
 
 export type InsertBodyCompositionScan = z.infer<typeof insertBodyCompositionScanSchema>;
 export type BodyCompositionScan = typeof bodyCompositionScans.$inferSelect;
+
+export type InsertBugReport = z.infer<typeof insertBugReportSchema>;
+export type BugReport = typeof bugReports.$inferSelect;

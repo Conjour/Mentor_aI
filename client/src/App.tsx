@@ -92,6 +92,7 @@ import Coaches from "@/pages/Coaches";
 import ClientCheckIns from "@/pages/ClientCheckIns";
 import CoachCheckInReview from "@/pages/CoachCheckInReview";
 import BodyComposition from "@/pages/BodyComposition";
+import BugReport from "@/pages/BugReport";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType}) {
@@ -356,6 +357,9 @@ function Router() {
       </Route>
       <Route path="/injury-prevention-alerts">
         <ProtectedRouteWrapper component={InjuryPreventionAlerts} />
+      </Route>
+      <Route path="/bug-report">
+        <ProtectedRouteWrapper component={BugReport} />
       </Route>
     </Switch>
   );
