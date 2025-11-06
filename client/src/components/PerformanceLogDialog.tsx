@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/lib/auth-context";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { Trash2, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { type UserPreferences } from "@shared/schema";
 
 interface PerformanceSet {
   setNumber: number;
@@ -40,11 +43,20 @@ export function PerformanceLogDialog({
   targetReps = 10,
   onLog
 }: PerformanceLogDialogProps) {
+  const { user } = useAuth();
   const [sets, setSets] = useState<PerformanceSet[]>([
     { setNumber: 1, reps: targetReps, weight: 0 }
   ]);
   const [difficultyRating, setDifficultyRating] = useState([5]);
   const [notes, setNotes] = useState("");
+
+  // Fetch user preferences for weight unit
+  const { data: preferences } = useQuery<UserPreferences | null>({
+    queryKey: ['/api/users', user?.id, 'preferences'],
+    enabled: !!user?.id,
+  });
+
+  const weightUnit = preferences?.weightUnit || 'lbs';
 
   const addSet = () => {
     const lastSet = sets[sets.length - 1];
@@ -124,7 +136,7 @@ export function PerformanceLogDialog({
                     />
                   </div>
                   <div>
-                    <Label className="text-xs text-muted-foreground">Weight (lbs)</Label>
+                    <Label className="text-xs text-muted-foreground">Weight ({weightUnit})</Label>
                     <Input
                       type="number"
                       value={set.weight}
