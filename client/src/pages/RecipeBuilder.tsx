@@ -21,7 +21,9 @@ export default function RecipeBuilder() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
   const [selectedRecipe, setSelectedRecipe] = useState<any>(null);
+  const [editingRecipeId, setEditingRecipeId] = useState<string | null>(null);
   
   const [newRecipe, setNewRecipe] = useState({
     title: "",
@@ -118,6 +120,25 @@ export default function RecipeBuilder() {
     },
   });
 
+  const updateRecipeMutation = useMutation({
+    mutationFn: async ({ recipeId, data }: any) =>
+      apiRequest("PUT", `/api/users/${user?.id}/recipes/${recipeId}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "recipes"] });
+      toast({ title: "Recipe updated successfully!" });
+      setIsCreateDialogOpen(false);
+      setEditingRecipeId(null);
+      resetForm();
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Failed to update recipe", 
+        description: error.message || "Please check your inputs",
+        variant: "destructive" 
+      });
+    },
+  });
+
   const deleteRecipeMutation = useMutation({
     mutationFn: async (id: string) =>
       apiRequest("DELETE", `/api/users/${user?.id}/recipes/${id}`),
@@ -160,6 +181,52 @@ export default function RecipeBuilder() {
     });
     setIngredients([{ name: "", amount: "", unit: "", calories: "", protein: "", carbs: "", fat: "" }]);
     setInstructions([{ stepNumber: 1, instruction: "" }]);
+    setEditingRecipeId(null);
+  };
+
+  const loadRecipeForEdit = async (recipe: any) => {
+    setEditingRecipeId(recipe.id);
+    setNewRecipe({
+      title: recipe.title || "",
+      description: recipe.description || "",
+      servings: recipe.servings || 1,
+      prepTime: recipe.prepTime || 0,
+      cookTime: recipe.cookTime || 0,
+      difficulty: recipe.difficulty || "easy",
+      cuisine: recipe.cuisine || "",
+      dietaryTags: recipe.dietaryTags || [],
+      isPublic: recipe.isPublic || false
+    });
+    
+    // Load ingredients
+    const ingredientsData = recipe.ingredients || [];
+    if (ingredientsData.length > 0) {
+      setIngredients(ingredientsData.map((ing: any) => ({
+        name: ing.name || "",
+        amount: ing.amount || "",
+        unit: ing.unit || "",
+        calories: String(ing.calories || ""),
+        protein: String(ing.protein || ""),
+        carbs: String(ing.carbs || ""),
+        fat: String(ing.fat || "")
+      })));
+    }
+    
+    // Load instructions
+    const instructionsData = recipe.instructions || [];
+    if (instructionsData.length > 0) {
+      setInstructions(instructionsData.map((inst: any, idx: number) => ({
+        stepNumber: idx + 1,
+        instruction: inst.instruction || ""
+      })));
+    }
+    
+    setIsCreateDialogOpen(true);
+  };
+
+  const handleViewRecipe = (recipe: any) => {
+    setSelectedRecipe(recipe);
+    setIsViewDialogOpen(true);
   };
 
   const handleCreateRecipe = () => {
@@ -183,7 +250,7 @@ export default function RecipeBuilder() {
 
     const filteredInstructions = instructions.filter(inst => inst.instruction);
 
-    createRecipeMutation.mutate({
+    const recipeData = {
       ...newRecipe,
       servings: Number(newRecipe.servings),
       prepTime: Number(newRecipe.prepTime),
@@ -193,8 +260,15 @@ export default function RecipeBuilder() {
       totalCarbs,
       totalFat,
       ingredients: filteredIngredients,
-      instructions: filteredInstructions
-    });
+      instructions: filteredInstructions,
+      verificationStatus: 'pending'
+    };
+
+    if (editingRecipeId) {
+      updateRecipeMutation.mutate({ recipeId: editingRecipeId, data: recipeData });
+    } else {
+      createRecipeMutation.mutate(recipeData);
+    }
   };
 
   const addIngredient = () => {
@@ -239,7 +313,7 @@ export default function RecipeBuilder() {
           </DialogTrigger>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Create New Recipe</DialogTitle>
+              <DialogTitle>{editingRecipeId ? "Edit Recipe" : "Create New Recipe"}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
@@ -428,11 +502,14 @@ export default function RecipeBuilder() {
 
               <Button 
                 onClick={handleCreateRecipe} 
-                disabled={createRecipeMutation.isPending || !macroValidation.isValid}
+                disabled={createRecipeMutation.isPending || updateRecipeMutation.isPending || !macroValidation.isValid}
                 className="w-full"
                 data-testid="button-submit-recipe"
               >
-                {createRecipeMutation.isPending ? "Creating..." : "Create Recipe"}
+                {editingRecipeId 
+                  ? (updateRecipeMutation.isPending ? "Updating..." : "Update Recipe")
+                  : (createRecipeMutation.isPending ? "Creating..." : "Create Recipe")
+                }
               </Button>
             </div>
           </DialogContent>
@@ -509,11 +586,21 @@ export default function RecipeBuilder() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => setSelectedRecipe(recipe)}
+                        onClick={() => handleViewRecipe(recipe)}
                         data-testid={`button-view-${recipe.id}`}
                       >
                         View
                       </Button>
+                      {recipe.verificationStatus === 'rejected' && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => loadRecipeForEdit(recipe)}
+                          data-testid={`button-edit-${recipe.id}`}
+                        >
+                          Edit
+                        </Button>
+                      )}
                       {recipe.verificationStatus === 'pending' && (
                         <Button
                           size="sm"
@@ -597,6 +684,105 @@ export default function RecipeBuilder() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* View Recipe Dialog */}
+      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-between">
+              <span>{selectedRecipe?.title}</span>
+              {selectedRecipe && getStatusBadge(selectedRecipe.verificationStatus || 'pending')}
+            </DialogTitle>
+          </DialogHeader>
+          {selectedRecipe && (
+            <div className="space-y-4">
+              <div>
+                <p className="text-muted-foreground">{selectedRecipe.description}</p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4 text-sm">
+                <div>
+                  <span className="text-muted-foreground">Servings:</span>
+                  <p className="font-semibold">{selectedRecipe.servings}</p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Prep Time:</span>
+                  <p className="font-semibold">{selectedRecipe.prepTime} min</p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Cook Time:</span>
+                  <p className="font-semibold">{selectedRecipe.cookTime} min</p>
+                </div>
+              </div>
+
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Nutrition Facts</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div className="flex justify-between">
+                      <span>Calories:</span>
+                      <span className="font-semibold">{selectedRecipe.totalCalories || 0}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Protein:</span>
+                      <span className="font-semibold">{selectedRecipe.totalProtein || 0}g</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Carbs:</span>
+                      <span className="font-semibold">{selectedRecipe.totalCarbs || 0}g</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Fat:</span>
+                      <span className="font-semibold">{selectedRecipe.totalFat || 0}g</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {selectedRecipe.ingredients && selectedRecipe.ingredients.length > 0 && (
+                <div>
+                  <h3 className="font-semibold mb-2">Ingredients</h3>
+                  <ul className="space-y-1 text-sm">
+                    {selectedRecipe.ingredients.map((ing: any, idx: number) => (
+                      <li key={idx} className="flex justify-between">
+                        <span>• {ing.amount} {ing.unit} {ing.name}</span>
+                        <span className="text-muted-foreground text-xs">
+                          {ing.calories}cal | P:{ing.protein}g C:{ing.carbs}g F:{ing.fat}g
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {selectedRecipe.instructions && selectedRecipe.instructions.length > 0 && (
+                <div>
+                  <h3 className="font-semibold mb-2">Instructions</h3>
+                  <ol className="space-y-2 text-sm">
+                    {selectedRecipe.instructions.map((inst: any, idx: number) => (
+                      <li key={idx} className="flex gap-2">
+                        <span className="font-semibold text-primary">{idx + 1}.</span>
+                        <span>{inst.instruction}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+
+              {selectedRecipe.verificationStatus === 'rejected' && selectedRecipe.verificationNotes && (
+                <Alert variant="destructive">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription>
+                    <strong>Rejection Reason:</strong> {selectedRecipe.verificationNotes}
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
