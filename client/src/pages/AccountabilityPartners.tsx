@@ -5,9 +5,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Users, UserPlus, TrendingUp, Footprints, CheckCircle, Activity } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Users, UserPlus, TrendingUp, Footprints, CheckCircle, Activity, MoreVertical, Ban } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -17,6 +20,8 @@ export default function AccountabilityPartners() {
   const { toast } = useToast();
   const [selectedPartner, setSelectedPartner] = useState<any>(null);
   const [progressDialogOpen, setProgressDialogOpen] = useState(false);
+  const [blockUserId, setBlockUserId] = useState<string | null>(null);
+  const [blockReason, setBlockReason] = useState("");
 
   const { data: pairs = [], isLoading: pairsLoading } = useQuery<any[]>({
     queryKey: ['/api/users', user?.id, 'accountability-pairs'],
@@ -52,11 +57,35 @@ export default function AccountabilityPartners() {
 
   const removePairMutation = useMutation({
     mutationFn: (pairId: string) =>
-      apiRequest('DELETE', `/api/users/${user?.id}/accountability-pairs/${pairId}`, {}),
+      apiRequest(`/api/users/${user?.id}/accountability-pairs/${pairId}`, 'DELETE', {}),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'accountability-pairs'] });
       toast({ title: "Partner removed", description: "Partnership has been ended." });
     },
+    onError: () => {
+      toast({
+        variant: "destructive",
+        description: "Failed to remove partner. Please try again."
+      });
+    }
+  });
+
+  const blockUserMutation = useMutation({
+    mutationFn: async ({ userId, reason }: { userId: string; reason?: string }) => 
+      apiRequest(`/api/users/${userId}/block`, 'POST', { reason }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'accountability-pairs'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/browse-users'] });
+      setBlockUserId(null);
+      setBlockReason("");
+      toast({ description: "User blocked successfully. You will no longer see them as a potential partner." });
+    },
+    onError: () => {
+      toast({
+        variant: "destructive",
+        description: "Failed to block user. Please try again."
+      });
+    }
   });
 
   const activePairs = pairs?.filter((p: any) => p.status === 'active') || [];
@@ -129,6 +158,22 @@ export default function AccountabilityPartners() {
                       >
                         Remove
                       </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" data-testid={`button-partner-menu-${pair.partner.id}`}>
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem 
+                            onClick={() => setBlockUserId(pair.partner.id)}
+                            data-testid={`button-block-partner-${pair.partner.id}`}
+                          >
+                            <Ban className="mr-2 h-4 w-4" />
+                            Block User
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   ))}
                 </div>
@@ -296,6 +341,47 @@ export default function AccountabilityPartners() {
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!blockUserId} onOpenChange={(open) => !open && setBlockUserId(null)}>
+        <DialogContent data-testid="dialog-block-user">
+          <DialogHeader>
+            <DialogTitle>Block User</DialogTitle>
+            <DialogDescription>
+              This user will no longer be able to see your content and you will not see them as a potential accountability partner.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="block-reason">Reason (Optional)</Label>
+              <Textarea
+                id="block-reason"
+                placeholder="Why are you blocking this user?"
+                value={blockReason}
+                onChange={(e) => setBlockReason(e.target.value)}
+                rows={3}
+                data-testid="input-block-reason"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setBlockUserId(null)}
+              data-testid="button-cancel-block"
+            >
+              Cancel
+            </Button>
+            <Button 
+              variant="destructive"
+              onClick={() => blockUserId && blockUserMutation.mutate({ userId: blockUserId, reason: blockReason })}
+              disabled={blockUserMutation.isPending}
+              data-testid="button-confirm-block"
+            >
+              {blockUserMutation.isPending ? "Blocking..." : "Block User"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
