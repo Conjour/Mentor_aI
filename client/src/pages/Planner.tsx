@@ -64,6 +64,18 @@ export default function Planner() {
     enabled: !!user?.id,
   });
 
+  // Fetch user preferences for temperature unit
+  const { data: preferences } = useQuery({
+    queryKey: ['/api/users', user?.id, 'preferences'],
+    enabled: !!user?.id,
+  });
+
+  const useMetric = preferences?.temperatureUnit === 'celsius';
+  const tempUnit = useMetric ? 'celsius' : 'fahrenheit';
+  const windUnit = useMetric ? 'kmh' : 'mph';
+  const tempSymbol = useMetric ? '°C' : '°F';
+  const windSymbol = useMetric ? 'km/h' : 'mph';
+
   // Fetch weather data with geolocation
   useEffect(() => {
     const fetchWeather = async () => {
@@ -75,9 +87,9 @@ export default function Planner() {
               const { latitude, longitude } = position.coords;
               
               try {
-                // Fetch weather from Open-Meteo with mph wind speed
+                // Fetch weather from Open-Meteo with user's preferred units
                 const weatherRes = await fetch(
-                  `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&temperature_unit=fahrenheit&windspeed_unit=mph`
+                  `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&temperature_unit=${tempUnit}&windspeed_unit=${windUnit}`
                 );
                 const weatherData = await weatherRes.json();
                 
@@ -122,7 +134,7 @@ export default function Planner() {
     };
 
     fetchWeather();
-  }, []);
+  }, [tempUnit, windUnit]);
 
   const { data: tasks = [], isLoading } = useQuery<Task[]>({
     queryKey: ['/api/users', user?.id, 'tasks'],
@@ -296,7 +308,7 @@ export default function Planner() {
                   <WeatherIcon className="h-8 w-8" />
                   <div>
                     <div className="flex items-center gap-2">
-                      <p className="text-2xl font-bold">{weather.temperature}°F</p>
+                      <p className="text-2xl font-bold">{weather.temperature}{tempSymbol}</p>
                       <Badge variant="outline" data-testid="badge-weather-condition">
                         {getWeatherDescription(weather.weatherCode)}
                       </Badge>
@@ -305,7 +317,7 @@ export default function Planner() {
                       <MapPin className="h-3 w-3" />
                       <span data-testid="text-location">{weather.location}</span>
                       <span className="mx-2">•</span>
-                      <span>Wind: {weather.windSpeed} mph</span>
+                      <span>Wind: {weather.windSpeed} {windSymbol}</span>
                     </div>
                   </div>
                 </div>
