@@ -11956,8 +11956,8 @@ Respond in this format:
       
       const bugReport = await storage.createBugReport(validationResult.data);
       
-      // TODO: Send email notification to newyice@gmail.com and support@replit.com
-      // This will be implemented in task 7
+      // TODO: Send email notification to newyice@gmail.com
+      // Email integration requires setting up SendGrid, Mailgun, or SMTP (see replit.md)
       
       res.status(201).json(bugReport);
     } catch (error) {
