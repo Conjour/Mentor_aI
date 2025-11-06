@@ -97,8 +97,8 @@ const trackingTools = [
 const activitiesTools: Array<{ title: string; url: string; icon: any }> = [];
 
 const socialTools = [
-  { title: "Coach Dashboard", url: "/coach/dashboard", icon: Users },
-  { title: "Coaches", url: "/coaches", icon: Crown },
+  // { title: "Coach Dashboard", url: "/coach/dashboard", icon: Users },
+  // { title: "Coaches", url: "/coaches", icon: Crown },
   { title: "Social Feed", url: "/social-feed", icon: Share2 },
   { title: "Blocked Users", url: "/blocked-users", icon: Ban },
   { title: "Leaderboards", url: "/leaderboards", icon: TrendingUp },
