@@ -7607,7 +7607,7 @@ Respond in JSON format as an array of objects with this structure:
 
   app.get("/api/crews/:crewId/members", requireAuth, async (req: AuthRequest, res) => {
     try {
-      const members = await storage.getCrewMembers(req.params.crewId);
+      const members = await storage.getCrewMembers(req.params.crewId, req.userId);
       res.json(members);
     } catch (error) {
       console.error("Get crew members error:", error);

@@ -358,7 +358,7 @@ export interface IStorage {
   createCrew(data: any): Promise<any>;
   joinCrew(crewId: string, userId: string): Promise<any>;
   leaveCrew(crewId: string, userId: string): Promise<void>;
-  getCrewMembers(crewId: string): Promise<any[]>;
+  getCrewMembers(crewId: string, requestingUserId?: string): Promise<any[]>;
   
   // Crew Challenges
   createCrewChallenge(data: any): Promise<any>;
@@ -2117,10 +2117,22 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllUsers(excludeUserId: string): Promise<User[]> {
-    return db
+    const allUsers = await db
       .select()
       .from(users)
       .where(sql`${users.id} != ${excludeUserId}`);
+
+    const blockedUsers = await this.getBlockedUsers(excludeUserId);
+    const blockedIds = blockedUsers.map(b => b.blockedId);
+    
+    const usersWhoBlockedMe = await db
+      .select({ blockerId: blockedUsers.blockerId })
+      .from(blockedUsers)
+      .where(eq(blockedUsers.blockedId, excludeUserId));
+    const blockerIds = usersWhoBlockedMe.map(b => b.blockerId);
+    
+    const allBlockedIds = [...blockedIds, ...blockerIds];
+    return allUsers.filter(user => !allBlockedIds.includes(user.id));
   }
 
   // Crews
@@ -2195,7 +2207,7 @@ export class DatabaseStorage implements IStorage {
       .where(and(eq(crewMembers.crewId, crewId), eq(crewMembers.userId, userId)));
   }
 
-  async getCrewMembers(crewId: string): Promise<any[]> {
+  async getCrewMembers(crewId: string, requestingUserId?: string): Promise<any[]> {
     const members = await db
       .select({
         id: crewMembers.id,
@@ -2209,7 +2221,21 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(users, eq(users.id, crewMembers.userId))
       .where(eq(crewMembers.crewId, crewId));
 
-    return members;
+    if (!requestingUserId) {
+      return members;
+    }
+
+    const blockedUsers = await this.getBlockedUsers(requestingUserId);
+    const blockedIds = blockedUsers.map(b => b.blockedId);
+    
+    const usersWhoBlockedMe = await db
+      .select({ blockerId: blockedUsers.blockerId })
+      .from(blockedUsers)
+      .where(eq(blockedUsers.blockedId, requestingUserId));
+    const blockerIds = usersWhoBlockedMe.map(b => b.blockerId);
+    
+    const allBlockedIds = [...blockedIds, ...blockerIds];
+    return members.filter(member => !allBlockedIds.includes(member.userId));
   }
 
   async createCrewChallenge(data: InsertCrewChallenge): Promise<CrewChallenge> {
