@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Sparkles, UtensilsCrossed, TrendingUp, ShoppingCart, Leaf, Apple, Plus, History, Trash2, Edit2, Clock } from "lucide-react";
+import { Sparkles, UtensilsCrossed, TrendingUp, ShoppingCart, Leaf, Apple, Plus, History, Trash2, Edit2, Clock, ChefHat, Users, Award, Timer } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -39,6 +39,8 @@ export default function AIMealPlanner() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedPlan, setGeneratedPlan] = useState<any>(null);
   const [metadata, setMetadata] = useState<any>(null);
+  const [selectedMeal, setSelectedMeal] = useState<any>(null);
+  const [mealDetailOpen, setMealDetailOpen] = useState(false);
 
   const toggleAllergy = (allergy: string) => {
     setAllergies(prev =>
@@ -210,6 +212,12 @@ export default function AIMealPlanner() {
   const cancelEdit = () => {
     setEditingPlanId(null);
     setEditingPlanName("");
+  };
+
+  // Open meal detail dialog
+  const handleMealClick = (meal: any, dayName: string) => {
+    setSelectedMeal({ ...meal, day: dayName });
+    setMealDetailOpen(true);
   };
 
   // Load a previous plan
@@ -625,7 +633,12 @@ export default function AIMealPlanner() {
                     {generatedPlan.days.map((dayPlan: any, dayIndex: number) => (
                       <TabsContent key={dayIndex} value={dayPlan.day || `day${dayIndex + 1}`} className="space-y-3">
                         {dayPlan.meals?.map((meal: any, mealIndex: number) => (
-                          <div key={mealIndex} className="p-4 bg-muted/30 rounded-lg space-y-2">
+                          <div 
+                            key={mealIndex} 
+                            className="p-4 bg-muted/30 rounded-lg space-y-2 hover-elevate cursor-pointer transition-all"
+                            onClick={() => handleMealClick(meal, dayPlan.day)}
+                            data-testid={`card-meal-${dayIndex}-${mealIndex}`}
+                          >
                             <div className="flex items-center justify-between">
                               <div className="flex-1">
                                 <Badge variant="outline" className="mb-1">{meal.type}</Badge>
@@ -638,7 +651,10 @@ export default function AIMealPlanner() {
                                 <Button
                                   size="sm"
                                   variant="default"
-                                  onClick={() => handleLogMeal(meal)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleLogMeal(meal);
+                                  }}
                                   disabled={logMealMutation.isPending}
                                   data-testid={`button-log-meal-${dayIndex}-${mealIndex}`}
                                 >
@@ -652,16 +668,10 @@ export default function AIMealPlanner() {
                               <div>C: {meal.carbs}g</div>
                               <div>F: {meal.fats}g</div>
                             </div>
-                            {meal.ingredients && meal.ingredients.length > 0 && (
-                              <div className="text-xs">
-                                <span className="font-medium">Ingredients:</span> {meal.ingredients.join(', ')}
-                              </div>
-                            )}
-                            {meal.instructions && (
-                              <div className="text-xs text-muted-foreground italic">
-                                {meal.instructions}
-                              </div>
-                            )}
+                            <div className="text-xs text-muted-foreground flex items-center gap-1">
+                              <ChefHat className="h-3 w-3" />
+                              Click to view detailed recipe & cooking instructions
+                            </div>
                           </div>
                         ))}
                       </TabsContent>
@@ -711,6 +721,184 @@ export default function AIMealPlanner() {
           )}
         </div>
       </div>
+
+      {/* Meal Detail Dialog */}
+      <Dialog open={mealDetailOpen} onOpenChange={setMealDetailOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="dialog-meal-detail">
+          {selectedMeal && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 text-xl">
+                  <ChefHat className="h-6 w-6 text-teal-500" />
+                  {selectedMeal.name}
+                </DialogTitle>
+                <div className="flex gap-2 mt-2">
+                  <Badge variant="default">{selectedMeal.type}</Badge>
+                  <Badge variant="outline">{selectedMeal.day}</Badge>
+                  {selectedMeal.difficulty && (
+                    <Badge 
+                      variant={selectedMeal.difficulty === 'easy' ? 'default' : selectedMeal.difficulty === 'medium' ? 'outline' : 'secondary'}
+                    >
+                      {selectedMeal.difficulty}
+                    </Badge>
+                  )}
+                </div>
+              </DialogHeader>
+
+              <div className="space-y-6 mt-4">
+                {/* Nutrition & Time Info */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <Card className="p-3">
+                    <div className="text-center">
+                      <Apple className="h-5 w-5 mx-auto mb-1 text-teal-500" />
+                      <div className="text-sm font-medium">{selectedMeal.calories}</div>
+                      <div className="text-xs text-muted-foreground">Calories</div>
+                    </div>
+                  </Card>
+                  {selectedMeal.prepTime && (
+                    <Card className="p-3">
+                      <div className="text-center">
+                        <Clock className="h-5 w-5 mx-auto mb-1 text-blue-500" />
+                        <div className="text-sm font-medium">{selectedMeal.prepTime} min</div>
+                        <div className="text-xs text-muted-foreground">Prep Time</div>
+                      </div>
+                    </Card>
+                  )}
+                  {selectedMeal.cookTime && (
+                    <Card className="p-3">
+                      <div className="text-center">
+                        <Timer className="h-5 w-5 mx-auto mb-1 text-orange-500" />
+                        <div className="text-sm font-medium">{selectedMeal.cookTime} min</div>
+                        <div className="text-xs text-muted-foreground">Cook Time</div>
+                      </div>
+                    </Card>
+                  )}
+                  {selectedMeal.servings && (
+                    <Card className="p-3">
+                      <div className="text-center">
+                        <Users className="h-5 w-5 mx-auto mb-1 text-purple-500" />
+                        <div className="text-sm font-medium">{selectedMeal.servings}</div>
+                        <div className="text-xs text-muted-foreground">Servings</div>
+                      </div>
+                    </Card>
+                  )}
+                </div>
+
+                {/* Macros */}
+                <Card className="p-4">
+                  <h4 className="font-semibold mb-3 flex items-center gap-2">
+                    <TrendingUp className="h-4 w-4 text-teal-500" />
+                    Macronutrients
+                  </h4>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-blue-500">{selectedMeal.protein}g</div>
+                      <div className="text-xs text-muted-foreground">Protein</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-green-500">{selectedMeal.carbs}g</div>
+                      <div className="text-xs text-muted-foreground">Carbs</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-amber-500">{selectedMeal.fats}g</div>
+                      <div className="text-xs text-muted-foreground">Fats</div>
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Ingredients */}
+                {selectedMeal.ingredients && selectedMeal.ingredients.length > 0 && (
+                  <Card className="p-4">
+                    <h4 className="font-semibold mb-3 flex items-center gap-2">
+                      <ShoppingCart className="h-4 w-4 text-teal-500" />
+                      Ingredients
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      {selectedMeal.ingredients.map((ingredient: any, index: number) => (
+                        <div key={index} className="flex items-start gap-2 text-sm">
+                          <div className="w-1.5 h-1.5 rounded-full bg-teal-500 mt-1.5 flex-shrink-0"></div>
+                          {typeof ingredient === 'string' ? (
+                            <span>{ingredient}</span>
+                          ) : (
+                            <span>
+                              <span className="font-medium">{ingredient.amount}</span> {ingredient.item}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                )}
+
+                {/* Detailed Instructions */}
+                {selectedMeal.detailedInstructions && selectedMeal.detailedInstructions.length > 0 && (
+                  <Card className="p-4">
+                    <h4 className="font-semibold mb-3 flex items-center gap-2">
+                      <ChefHat className="h-4 w-4 text-teal-500" />
+                      Cooking Instructions
+                    </h4>
+                    <ol className="space-y-3">
+                      {selectedMeal.detailedInstructions.map((step: string, index: number) => (
+                        <li key={index} className="flex gap-3">
+                          <div className="flex-shrink-0 w-6 h-6 rounded-full bg-teal-500/10 text-teal-500 flex items-center justify-center text-sm font-medium">
+                            {index + 1}
+                          </div>
+                          <p className="text-sm flex-1 pt-0.5">{step}</p>
+                        </li>
+                      ))}
+                    </ol>
+                  </Card>
+                )}
+
+                {/* Fallback to brief instructions if detailed not available */}
+                {(!selectedMeal.detailedInstructions || selectedMeal.detailedInstructions.length === 0) && selectedMeal.instructions && (
+                  <Card className="p-4">
+                    <h4 className="font-semibold mb-3 flex items-center gap-2">
+                      <ChefHat className="h-4 w-4 text-teal-500" />
+                      Cooking Instructions
+                    </h4>
+                    <p className="text-sm text-muted-foreground">{selectedMeal.instructions}</p>
+                  </Card>
+                )}
+
+                {/* Tips */}
+                {selectedMeal.tips && (
+                  <Card className="p-4 bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800">
+                    <h4 className="font-semibold mb-2 flex items-center gap-2">
+                      <Award className="h-4 w-4 text-amber-500" />
+                      Pro Tips
+                    </h4>
+                    <p className="text-sm text-muted-foreground">{selectedMeal.tips}</p>
+                  </Card>
+                )}
+
+                {/* Action Buttons */}
+                <div className="flex gap-2">
+                  <Button
+                    className="flex-1"
+                    onClick={() => {
+                      handleLogMeal(selectedMeal);
+                      setMealDetailOpen(false);
+                    }}
+                    disabled={logMealMutation.isPending}
+                    data-testid="button-log-meal-detail"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Log to Nutrition Tracker
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setMealDetailOpen(false)}
+                    data-testid="button-close-meal-detail"
+                  >
+                    Close
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
