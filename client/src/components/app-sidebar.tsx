@@ -256,7 +256,6 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* Nutrition section removed per user request
         <SidebarGroup>
           <SidebarGroupLabel>Nutrition</SidebarGroupLabel>
           <SidebarGroupContent>
@@ -278,7 +277,6 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        */}
 
         <SidebarGroup>
           <SidebarGroupLabel>Fitness</SidebarGroupLabel>
