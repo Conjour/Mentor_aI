@@ -94,8 +94,6 @@ const trackingTools = [
   { title: "N-of-1 Experiments", url: "/experiments", icon: Beaker },
 ];
 
-const activitiesTools: Array<{ title: string; url: string; icon: any }> = [];
-
 const socialTools = [
   // { title: "Coach Dashboard", url: "/coach/dashboard", icon: Users },
   // { title: "Coaches", url: "/coaches", icon: Crown },
@@ -326,28 +324,6 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {trackingTools.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild isActive={location === item.url}>
-                    <Link 
-                      href={item.url}
-                      onClick={() => handleToolClick(item.title, item.url, 'tools')}
-                      data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
-                    >
-                      <item.icon />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel>Activities</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {activitiesTools.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={location === item.url}>
                     <Link 
