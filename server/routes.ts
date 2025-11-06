@@ -6366,9 +6366,28 @@ User Nutrition Profile:
       // Parse the AI response
       const mealPlan = JSON.parse(responseText);
 
+      // Save the generated plan to database
+      const savedPlan = await storage.createAiMealPlan({
+        userId,
+        goals,
+        dietaryPreference,
+        allergies: allergies || [],
+        mealsPerDay,
+        daysToGenerate,
+        calorieTarget: targetCalories,
+        macroSplit: macroSplit || null,
+        mealPlanData: mealPlan,
+        metadata: {
+          targetCalories,
+          dietaryPreference,
+          generatedAt: new Date().toISOString()
+        }
+      });
+
       res.json({
         success: true,
         mealPlan,
+        planId: savedPlan.id,
         metadata: {
           targetCalories,
           dietaryPreference,
@@ -6378,6 +6397,70 @@ User Nutrition Profile:
     } catch (error) {
       console.error('AI Meal Planner error:', error);
       res.status(500).json({ error: "Failed to generate meal plan" });
+    }
+  });
+
+  // Get user's saved AI meal plans
+  app.get("/api/ai/meal-plans", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
+      
+      const plans = await storage.getAiMealPlans(userId, limit);
+      res.json(plans);
+    } catch (error) {
+      console.error('Get meal plans error:', error);
+      res.status(500).json({ error: "Failed to fetch meal plans" });
+    }
+  });
+
+  // Get a specific AI meal plan
+  app.get("/api/ai/meal-plans/:id", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const planId = req.params.id;
+      
+      const plan = await storage.getAiMealPlan(planId, userId);
+      
+      if (!plan) {
+        return res.status(404).json({ error: "Meal plan not found" });
+      }
+      
+      res.json(plan);
+    } catch (error) {
+      console.error('Get meal plan error:', error);
+      res.status(500).json({ error: "Failed to fetch meal plan" });
+    }
+  });
+
+  // Delete an AI meal plan
+  app.delete("/api/ai/meal-plans/:id", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const planId = req.params.id;
+      
+      await storage.deleteAiMealPlan(planId, userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Delete meal plan error:', error);
+      res.status(500).json({ error: "Failed to delete meal plan" });
+    }
+  });
+
+  // Update meal plan name
+  app.patch("/api/ai/meal-plans/:id/name", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const planId = req.params.id;
+      const { planName } = z.object({
+        planName: z.string().min(1).max(100)
+      }).parse(req.body);
+      
+      const updated = await storage.updateAiMealPlanName(planId, userId, planName);
+      res.json(updated);
+    } catch (error) {
+      console.error('Update meal plan name error:', error);
+      res.status(500).json({ error: "Failed to update meal plan name" });
     }
   });
 
