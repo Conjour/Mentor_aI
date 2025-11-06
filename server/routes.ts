@@ -11,6 +11,7 @@ import Stripe from "stripe";
 import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
 import rateLimit from "express-rate-limit";
 import multer from "multer";
+import { checkAndUpdateChallenges } from "./challenge-service";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -4808,6 +4809,9 @@ Return the response as a JSON object with this structure:
         // Don't fail the request if token reward fails
       }
       
+      // Check and update challenges
+      await checkAndUpdateChallenges(req.params.userId, session.date);
+      
       res.json(completedSession);
     } catch (error) {
       console.error("Complete workout session error:", error);
@@ -5104,6 +5108,7 @@ Return the response as a JSON object with this structure:
       const log = await storage.createFoodLog(data);
       
       await storage.updateStreak(req.params.userId, data.date);
+      await checkAndUpdateChallenges(req.params.userId, data.date);
       
       res.json(log);
     } catch (error) {
@@ -6712,6 +6717,8 @@ Important: Provide detailed step-by-step cooking instructions in the detailedIns
         });
       }
       
+      await checkAndUpdateChallenges(req.params.userId, date);
+      
       res.json(log);
     } catch (error) {
       res.status(400).json({ error: "Invalid input" });
@@ -6740,6 +6747,8 @@ Important: Provide detailed step-by-step cooking instructions in the detailedIns
           currency: (stats.currency ?? 0) + 25 
         });
       }
+      
+      await checkAndUpdateChallenges(req.params.userId, date);
       
       res.json(log);
     } catch (error) {
@@ -7099,6 +7108,8 @@ Respond in JSON format as an array of objects with this structure:
       if (data.completed) {
         await storage.updateHabitStreak(req.params.habitId, req.params.userId, data.date);
       }
+      
+      await checkAndUpdateChallenges(req.params.userId, data.date);
       
       res.json(log);
     } catch (error) {

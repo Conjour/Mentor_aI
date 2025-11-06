@@ -132,7 +132,7 @@ export async function checkAndUpdateChallenges(userId: string, date: string): Pr
       case 'water': {
         const waters = await db.select().from(waterLogs)
           .where(and(eq(waterLogs.userId, userId), eq(waterLogs.date, date)));
-        currentProgress = waters.reduce((sum, log) => sum + (log.glasses || 0), 0);
+        currentProgress = Math.floor(waters.reduce((sum, log) => sum + (log.milliliters || 0), 0) / 250);
         break;
       }
       case 'workout': {
@@ -140,7 +140,7 @@ export async function checkAndUpdateChallenges(userId: string, date: string): Pr
           .where(and(
             eq(workoutSessions.userId, userId),
             eq(workoutSessions.date, date),
-            eq(workoutSessions.completed, true)
+            eq(workoutSessions.status, 'completed')
           ));
         currentProgress = workouts.length;
         break;
