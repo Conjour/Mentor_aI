@@ -81,9 +81,7 @@ import AIWorkoutGenerator from "@/pages/AIWorkoutGenerator";
 import AIMealPlanner from "@/pages/AIMealPlanner";
 import InjuryPreventionAlerts from "@/pages/InjuryPreventionAlerts";
 import Subscription from "@/pages/Subscription";
-// N+ICE Token features disabled - marked as "coming soon"
-// import CryptoWallet from "@/pages/CryptoWallet";
-// import Marketplace from "@/pages/Marketplace";
+import ComingSoon from "@/pages/ComingSoon";
 import Physiotherapy from "@/pages/Physiotherapy";
 import Hydrotherapy from "@/pages/Hydrotherapy";
 import SocialFeed from "@/pages/SocialFeed";
@@ -163,13 +161,12 @@ function Router() {
       <Route path="/calendar">
         <ProtectedRouteWrapper component={Calendar} />
       </Route>
-      {/* N+ICE Token features disabled - marked as "coming soon" */}
-      {/* <Route path="/crypto-wallet">
-        <ProtectedRouteWrapper component={CryptoWallet} />
+      <Route path="/crypto-wallet">
+        <ProtectedRouteWrapper component={() => <ComingSoon title="N+ICE Wallet" description="The N+ICE Token wallet feature is coming soon! You'll be able to view your balance, earn rewards, and manage your tokens here." />} />
       </Route>
       <Route path="/marketplace">
-        <ProtectedRouteWrapper component={Marketplace} />
-      </Route> */}
+        <ProtectedRouteWrapper component={() => <ComingSoon title="Token Marketplace" description="The Token Marketplace is coming soon! Redeem your N+ICE tokens for premium features, wellness courses, and exclusive content." />} />
+      </Route>
       <Route path="/tips">
         <ProtectedRouteWrapper component={Tips} />
       </Route>
