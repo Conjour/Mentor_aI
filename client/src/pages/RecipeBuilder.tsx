@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,12 +8,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ChefHat, Plus, X, Share2, CheckCircle2, XCircle, Clock, Users } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ChefHat, Plus, X, Share2, CheckCircle2, XCircle, Clock, Users, AlertTriangle, Info } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import type { Recipe } from "@shared/schema";
 
 export default function RecipeBuilder() {
@@ -36,6 +37,55 @@ export default function RecipeBuilder() {
   
   const [ingredients, setIngredients] = useState([{ name: "", amount: "", unit: "", calories: "", protein: "", carbs: "", fat: "" }]);
   const [instructions, setInstructions] = useState([{ stepNumber: 1, instruction: "" }]);
+  const [rejectionReason, setRejectionReason] = useState<string | null>(null);
+  
+  // Real-time macro validation
+  const macroValidation = useMemo(() => {
+    const totalCalories = ingredients.reduce((sum, ing) => sum + (parseInt(ing.calories as string) || 0), 0);
+    const totalProtein = ingredients.reduce((sum, ing) => sum + (parseInt(ing.protein as string) || 0), 0);
+    const totalCarbs = ingredients.reduce((sum, ing) => sum + (parseInt(ing.carbs as string) || 0), 0);
+    const totalFat = ingredients.reduce((sum, ing) => sum + (parseInt(ing.fat as string) || 0), 0);
+    
+    const expectedCalories = (totalProtein * 4) + (totalCarbs * 4) + (totalFat * 9);
+    const calorieDiff = Math.abs(totalCalories - expectedCalories);
+    const calorieError = calorieDiff / Math.max(expectedCalories, 1);
+    
+    const hasIngredients = ingredients.some(ing => ing.name);
+    const hasMacros = totalProtein > 0 || totalCarbs > 0 || totalFat > 0;
+    
+    const warnings = [];
+    
+    if (hasIngredients && !hasMacros) {
+      warnings.push({
+        type: 'error',
+        message: 'Add nutritional information for ingredients to avoid rejection'
+      });
+    }
+    
+    if (hasMacros && calorieError > 0.15) {
+      warnings.push({
+        type: 'warning',
+        message: `Calorie mismatch: Got ${totalCalories}cal, expected ~${Math.round(expectedCalories)}cal from macros. AI may reject this recipe.`
+      });
+    }
+    
+    if (totalCalories > 0 && totalProtein === 0 && totalCarbs === 0 && totalFat === 0) {
+      warnings.push({
+        type: 'error',
+        message: 'Calories without protein/carbs/fat is invalid'
+      });
+    }
+    
+    return {
+      totalCalories,
+      totalProtein,
+      totalCarbs,
+      totalFat,
+      expectedCalories: Math.round(expectedCalories),
+      warnings,
+      isValid: warnings.filter(w => w.type === 'error').length === 0
+    };
+  }, [ingredients]);
 
   const { data: recipes = [], isLoading, error: recipesError } = useQuery<Recipe[]>({
     queryKey: ["/api/users", user?.id, "recipes"],
@@ -80,9 +130,19 @@ export default function RecipeBuilder() {
   const verifyRecipeMutation = useMutation({
     mutationFn: async ({ recipeId, ...data }: any) =>
       apiRequest("POST", `/api/recipes/${recipeId}/verify`, data),
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "recipes"] });
-      toast({ title: "Recipe verification complete!" });
+      
+      if (data.verificationStatus === 'rejected') {
+        setRejectionReason(data.verificationNotes || 'Recipe rejected by AI verification');
+        toast({ 
+          title: "Recipe Rejected", 
+          description: "AI found issues with the macro calculations. Check rejection reason below.",
+          variant: "destructive" 
+        });
+      } else {
+        toast({ title: "Recipe verified successfully!" });
+      }
     },
   });
 
@@ -336,9 +396,39 @@ export default function RecipeBuilder() {
                 </ScrollArea>
               </div>
 
+              {/* Macro Validation Summary */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <Info className="w-4 h-4" />
+                    Macro Summary
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>Total Calories: <strong>{macroValidation.totalCalories}</strong></div>
+                    <div>Expected: <strong>{macroValidation.expectedCalories}</strong></div>
+                    <div>Protein: <strong>{macroValidation.totalProtein}g</strong></div>
+                    <div>Carbs: <strong>{macroValidation.totalCarbs}g</strong></div>
+                    <div>Fat: <strong>{macroValidation.totalFat}g</strong></div>
+                  </div>
+                  
+                  {macroValidation.warnings.length > 0 && (
+                    <div className="space-y-2 mt-3">
+                      {macroValidation.warnings.map((warning, idx) => (
+                        <Alert key={idx} variant={warning.type === 'error' ? 'destructive' : 'default'}>
+                          <AlertTriangle className="h-4 w-4" />
+                          <AlertDescription>{warning.message}</AlertDescription>
+                        </Alert>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
               <Button 
                 onClick={handleCreateRecipe} 
-                disabled={createRecipeMutation.isPending}
+                disabled={createRecipeMutation.isPending || !macroValidation.isValid}
                 className="w-full"
                 data-testid="button-submit-recipe"
               >
@@ -356,6 +446,15 @@ export default function RecipeBuilder() {
         </TabsList>
 
         <TabsContent value="my-recipes" className="space-y-4">
+          {rejectionReason && (
+            <Alert variant="destructive">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>
+                <strong>AI Rejection Reason:</strong> {rejectionReason}
+              </AlertDescription>
+            </Alert>
+          )}
+          
           {recipesError ? (
             <Card>
               <CardContent className="py-8 text-center">
@@ -388,6 +487,16 @@ export default function RecipeBuilder() {
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <p className="text-sm text-muted-foreground line-clamp-2">{recipe.description}</p>
+                    
+                    {recipe.verificationStatus === 'rejected' && recipe.verificationNotes && (
+                      <Alert variant="destructive" className="text-xs">
+                        <AlertTriangle className="h-3 w-3" />
+                        <AlertDescription className="text-xs">
+                          {recipe.verificationNotes}
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                    
                     <div className="flex gap-2 text-sm text-muted-foreground">
                       <Users className="w-4 h-4" />
                       {recipe.servings} servings
@@ -396,7 +505,7 @@ export default function RecipeBuilder() {
                       <div>Calories: {recipe.totalCalories || 0}</div>
                       <div>Protein: {recipe.totalProtein || 0}g</div>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 flex-wrap">
                       <Button
                         size="sm"
                         variant="outline"
@@ -420,6 +529,24 @@ export default function RecipeBuilder() {
                         >
                           <CheckCircle2 className="w-4 h-4 mr-1" />
                           Verify
+                        </Button>
+                      )}
+                      {recipe.verificationStatus === 'rejected' && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => verifyRecipeMutation.mutate({
+                            recipeId: recipe.id,
+                            status: 'verified',
+                            totalCalories: recipe.totalCalories,
+                            totalProtein: recipe.totalProtein,
+                            totalCarbs: recipe.totalCarbs,
+                            totalFat: recipe.totalFat
+                          })}
+                          data-testid={`button-retry-verify-${recipe.id}`}
+                        >
+                          <CheckCircle2 className="w-4 h-4 mr-1" />
+                          Retry Verify
                         </Button>
                       )}
                       <Button

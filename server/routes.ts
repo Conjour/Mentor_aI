@@ -7792,26 +7792,44 @@ Respond in JSON format as an array of objects with this structure:
           if (recipe) {
             const ingredients = await storage.getRecipeIngredients(req.params.recipeId);
             
+            const ingredientsList = ingredients.map(ing => 
+              `${ing.amount} ${ing.unit} ${ing.name} (${ing.calories || 0}cal, ${ing.protein || 0}g protein, ${ing.carbs || 0}g carbs, ${ing.fat || 0}g fat)`
+            ).join('\n');
+            
+            const expectedCalories = (totalProtein || 0) * 4 + (totalCarbs || 0) * 4 + (totalFat || 0) * 9;
+            
             const prompt = `Verify the macro calculations for this recipe:
+
 Recipe: ${recipe.title}
 Servings: ${recipe.servings}
-Ingredients: ${ingredients.map(ing => `${ing.amount} ${ing.unit} ${ing.name}`).join(', ')}
 
-Provided macros:
+Ingredients:
+${ingredientsList}
+
+Provided Total Macros:
 - Calories: ${totalCalories || 0}
 - Protein: ${totalProtein || 0}g
 - Carbs: ${totalCarbs || 0}g
 - Fat: ${totalFat || 0}g
 
-Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or 'REJECTED' with explanation if incorrect.`;
+Expected Calories from Macros: ${Math.round(expectedCalories)}
+
+Instructions:
+1. Check if the provided ingredient macros are realistic for each ingredient
+2. Verify if the total macros add up correctly from individual ingredients
+3. Validate that Total Calories ≈ (Protein × 4) + (Carbs × 4) + (Fat × 9)
+
+Respond in this format:
+- If correct: "VERIFIED - All macro calculations are accurate."
+- If incorrect: "REJECTED - [Specific reason why it's wrong, e.g., 'Calories don't match the formula', 'Chicken breast values seem unrealistic', etc.]"`;
 
             const completion = await openai.chat.completions.create({
               model: "gpt-4o-mini",
               messages: [
-                { role: "system", content: "You are a nutrition expert that verifies recipe macro calculations." },
+                { role: "system", content: "You are a nutrition expert that verifies recipe macro calculations. Be specific about errors and provide clear feedback." },
                 { role: "user", content: prompt }
               ],
-              max_tokens: 200
+              max_tokens: 300
             });
 
             const aiResponse = completion.choices[0]?.message?.content || '';
@@ -7819,6 +7837,11 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
             
             const finalStatus = aiVerified ? 'verified' : 'rejected';
             const finalNotes = aiVerified ? (notes || 'AI verified macro calculations') : aiResponse;
+            
+            console.log(`Recipe verification: ${recipe.title} - ${finalStatus}`);
+            if (!aiVerified) {
+              console.log(`Rejection reason: ${aiResponse}`);
+            }
             
             const verifiedRecipe = await storage.verifyRecipe(req.params.recipeId, finalStatus, finalNotes);
             
@@ -7831,7 +7854,11 @@ Are these macro calculations reasonable? Respond with 'VERIFIED' if correct or '
               });
             }
             
-            return res.json(verifiedRecipe);
+            return res.json({ 
+              ...verifiedRecipe, 
+              verificationNotes: finalNotes,
+              aiVerified 
+            });
           }
         }
       }
