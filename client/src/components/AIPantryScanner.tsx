@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Camera, Upload, Loader2, Plus } from "lucide-react";
+import { Camera, Upload, Loader2, Plus, X, RotateCcw } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { apiRequest } from "@/lib/queryClient";
@@ -26,7 +26,12 @@ export default function AIPantryScanner({ userId, onItemsAdded, targetType }: AI
   const [isScanning, setIsScanning] = useState(false);
   const [detectedItems, setDetectedItems] = useState<DetectedItem[]>([]);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isCameraActive, setIsCameraActive] = useState(false);
+  const [stream, setStream] = useState<MediaStream | null>(null);
   const { toast } = useToast();
+  
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const handleImageUpload = async (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -54,32 +59,19 @@ export default function AIPantryScanner({ userId, onItemsAdded, targetType }: AI
     }
   };
 
-  const handleCameraCapture = async () => {
+  // Start live camera feed
+  const startCamera = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      const video = document.createElement('video');
-      video.srcObject = stream;
-      video.play();
-
-      // Wait for video to be ready
-      await new Promise(resolve => {
-        video.onloadedmetadata = resolve;
+      const mediaStream = await navigator.mediaDevices.getUserMedia({ 
+        video: { facingMode: 'environment' } 
       });
-
-      const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const ctx = canvas.getContext('2d');
-      ctx?.drawImage(video, 0, 0);
-
-      stream.getTracks().forEach(track => track.stop());
-
-      canvas.toBlob(async (blob) => {
-        if (blob) {
-          const file = new File([blob], "pantry-scan.jpg", { type: "image/jpeg" });
-          handleImageUpload(file);
-        }
-      }, 'image/jpeg', 0.8);
+      setStream(mediaStream);
+      if (videoRef.current) {
+        videoRef.current.srcObject = mediaStream;
+      }
+      setIsCameraActive(true);
+      setImagePreview(null);
+      setDetectedItems([]);
     } catch (error) {
       toast({
         title: "Camera Error",
@@ -88,6 +80,58 @@ export default function AIPantryScanner({ userId, onItemsAdded, targetType }: AI
       });
     }
   };
+
+  // Stop camera
+  const stopCamera = () => {
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+      setStream(null);
+    }
+    setIsCameraActive(false);
+  };
+
+  // Capture photo from live feed
+  const capturePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      
+      const context = canvas.getContext('2d');
+      if (context) {
+        context.drawImage(video, 0, 0);
+        const imageDataUrl = canvas.toDataURL('image/jpeg');
+        setImagePreview(imageDataUrl);
+        stopCamera();
+        processImageFromDataUrl(imageDataUrl);
+      }
+    }
+  };
+
+  // Process image from data URL
+  const processImageFromDataUrl = async (dataUrl: string) => {
+    const blob = await (await fetch(dataUrl)).blob();
+    const file = new File([blob], "pantry-scan.jpg", { type: "image/jpeg" });
+    await processImage(file);
+  };
+
+  // Cleanup camera on unmount or close
+  useEffect(() => {
+    return () => {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, [stream]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      stopCamera();
+      setImagePreview(null);
+      setDetectedItems([]);
+    }
+  }, [isOpen]);
 
   const processImage = async (file: File) => {
     setIsScanning(true);
@@ -145,6 +189,8 @@ export default function AIPantryScanner({ userId, onItemsAdded, targetType }: AI
           category: item.category,
           expiryDate: "",
           notes: `AI detected (${item.confidence} confidence)`,
+          aiGenerated: true,
+          imageUrl: imagePreview,
         });
       }
 
@@ -191,17 +237,18 @@ export default function AIPantryScanner({ userId, onItemsAdded, targetType }: AI
           </DialogHeader>
 
           <div className="space-y-4">
-            {!imagePreview && (
+            {/* Camera/Upload Selection */}
+            {!isCameraActive && !imagePreview && (
               <div className="grid grid-cols-2 gap-3">
                 <Button 
-                  onClick={handleCameraCapture} 
+                  onClick={startCamera} 
                   variant="outline" 
                   className="h-24"
-                  data-testid="button-camera-capture"
+                  data-testid="button-start-camera"
                 >
                   <div className="flex flex-col items-center gap-2">
                     <Camera className="h-6 w-6" />
-                    <span>Take Photo</span>
+                    <span>Live Camera</span>
                   </div>
                 </Button>
                 <label>
@@ -227,17 +274,70 @@ export default function AIPantryScanner({ userId, onItemsAdded, targetType }: AI
               </div>
             )}
 
-            {imagePreview && (
-              <Card>
-                <CardContent className="p-4">
-                  <img 
-                    src={imagePreview} 
-                    alt="Scanned area" 
-                    className="w-full rounded-md max-h-64 object-cover"
-                  />
-                </CardContent>
-              </Card>
+            {/* Live Camera Feed */}
+            {isCameraActive && (
+              <div className="space-y-3">
+                <Card>
+                  <CardContent className="p-4">
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      playsInline
+                      className="w-full rounded-md max-h-96 object-cover bg-black"
+                      data-testid="video-live-feed"
+                    />
+                  </CardContent>
+                </Card>
+                <div className="flex gap-2">
+                  <Button 
+                    onClick={capturePhoto} 
+                    className="flex-1"
+                    data-testid="button-capture-photo"
+                  >
+                    <Camera className="h-4 w-4 mr-2" />
+                    Capture Photo
+                  </Button>
+                  <Button 
+                    onClick={stopCamera} 
+                    variant="outline"
+                    data-testid="button-stop-camera"
+                  >
+                    <X className="h-4 w-4 mr-2" />
+                    Cancel
+                  </Button>
+                </div>
+              </div>
             )}
+
+            {/* Captured Image Preview */}
+            {imagePreview && !isCameraActive && (
+              <div className="space-y-3">
+                <Card>
+                  <CardContent className="p-4">
+                    <img 
+                      src={imagePreview} 
+                      alt="Scanned area" 
+                      className="w-full rounded-md max-h-64 object-cover"
+                      data-testid="img-preview"
+                    />
+                  </CardContent>
+                </Card>
+                {!isScanning && detectedItems.length === 0 && (
+                  <Button 
+                    onClick={startCamera} 
+                    variant="outline" 
+                    className="w-full"
+                    data-testid="button-retake"
+                  >
+                    <RotateCcw className="h-4 w-4 mr-2" />
+                    Retake Photo
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {/* Hidden canvas for capturing */}
+            <canvas ref={canvasRef} className="hidden" />
 
             {isScanning && (
               <Card>
