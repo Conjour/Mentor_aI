@@ -8,9 +8,11 @@ import { useToast } from "@/hooks/use-toast";
 export function EmailVerificationBanner() {
   const { user, resendVerification } = useAuth();
   const { toast } = useToast();
+  // Ephemeral dismiss - only for current page view, resets on reload (lenient mode)
   const [dismissed, setDismissed] = useState(false);
   const [isResending, setIsResending] = useState(false);
 
+  // Only show banner if user exists, email is NOT verified, and not dismissed
   if (!user || user.emailVerified || dismissed) {
     return null;
   }
