@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Users2, Plus, UserPlus, Trophy, Calendar, Target, Activity } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Users2, Plus, UserPlus, Trophy, Calendar, Target, Activity, MoreVertical, Ban } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -38,6 +39,8 @@ export default function Crews() {
   const [selectedCrew, setSelectedCrew] = useState<any>(null);
   const [crewDetailsOpen, setCrewDetailsOpen] = useState(false);
   const [createChallengeOpen, setCreateChallengeOpen] = useState(false);
+  const [blockUserId, setBlockUserId] = useState<string | null>(null);
+  const [blockReason, setBlockReason] = useState("");
 
   const crewForm = useForm({
     defaultValues: {
@@ -117,7 +120,7 @@ export default function Crews() {
 
   const createChallengeMutation = useMutation({
     mutationFn: (data: any) =>
-      apiRequest('POST', `/api/crews/${selectedCrew?.id}/challenges`, data),
+      apiRequest(`/api/crews/${selectedCrew?.id}/challenges`, 'POST', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/crews', selectedCrew?.id, 'challenges'] });
       queryClient.invalidateQueries({ queryKey: ['/api/crews', selectedCrew?.id, 'activities'] });
@@ -125,6 +128,24 @@ export default function Crews() {
       challengeForm.reset();
       toast({ title: "Challenge created!", description: "Crew challenge has been created." });
     },
+  });
+
+  const blockUserMutation = useMutation({
+    mutationFn: async ({ userId, reason }: { userId: string; reason?: string }) => 
+      apiRequest(`/api/users/${userId}/block`, 'POST', { reason }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/crews', selectedCrew?.id, 'members'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/crews'] });
+      setBlockUserId(null);
+      setBlockReason("");
+      toast({ description: "User blocked successfully. You will no longer see them in crews." });
+    },
+    onError: () => {
+      toast({
+        variant: "destructive",
+        description: "Failed to block user. Please try again."
+      });
+    }
   });
 
   const myCrews = allCrews?.filter((t: any) => 
@@ -311,6 +332,24 @@ export default function Crews() {
                     </Avatar>
                     <span className="flex-1">{member.username}</span>
                     {member.role === 'admin' && <Badge variant="secondary">Admin</Badge>}
+                    {member.userId !== user?.id && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" data-testid={`button-member-menu-${member.userId}`}>
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem 
+                            onClick={() => setBlockUserId(member.userId)}
+                            data-testid={`button-block-member-${member.userId}`}
+                          >
+                            <Ban className="mr-2 h-4 w-4" />
+                            Block User
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                   </div>
                 ))}
               </div>
@@ -477,6 +516,47 @@ export default function Crews() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!blockUserId} onOpenChange={(open) => !open && setBlockUserId(null)}>
+        <DialogContent data-testid="dialog-block-user">
+          <DialogHeader>
+            <DialogTitle>Block User</DialogTitle>
+            <DialogDescription>
+              This user will no longer be able to see your content and you will not see them in crews.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="block-reason">Reason (Optional)</Label>
+              <Textarea
+                id="block-reason"
+                placeholder="Why are you blocking this user?"
+                value={blockReason}
+                onChange={(e) => setBlockReason(e.target.value)}
+                rows={3}
+                data-testid="input-block-reason"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setBlockUserId(null)}
+              data-testid="button-cancel-block"
+            >
+              Cancel
+            </Button>
+            <Button 
+              variant="destructive"
+              onClick={() => blockUserId && blockUserMutation.mutate({ userId: blockUserId, reason: blockReason })}
+              disabled={blockUserMutation.isPending}
+              data-testid="button-confirm-block"
+            >
+              {blockUserMutation.isPending ? "Blocking..." : "Block User"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
