@@ -22,6 +22,8 @@ import { useRecentTools } from "@/hooks/useRecentTools";
 const mainItems = [
   { title: "Dashboard", url: "/", icon: Home },
   { title: "Challenges", url: "/challenges", icon: Zap },
+  { title: "N+ICE Wallet", url: "/crypto-wallet", icon: Coins },
+  { title: "Token Marketplace", url: "/marketplace", icon: ShoppingCart },
 ];
 
 const healthTools = [
@@ -92,11 +94,7 @@ const trackingTools = [
   { title: "N-of-1 Experiments", url: "/experiments", icon: Beaker },
 ];
 
-const activitiesTools = [
-  // N+ICE Token features disabled - marked as "coming soon"
-  // { title: "N+ICE Wallet", url: "/crypto-wallet", icon: Coins },
-  // { title: "Token Marketplace", url: "/marketplace", icon: ShoppingCart },
-];
+const activitiesTools: Array<{ title: string; url: string; icon: any }> = [];
 
 const socialTools = [
   { title: "Coach Dashboard", url: "/coach/dashboard", icon: Users },
