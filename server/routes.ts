@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { db } from "./db";
 import { users, workoutSessions, whoopRecovery } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema, insertMoodLogSchema, insertCoachSchema, insertCoachClientRelationshipSchema, insertClientCheckInSchema, insertClientProfileSchema, insertBodyMetricsHistorySchema, insertClientExperienceLogSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertPriceAlertSchema, insertFavoriteAssetSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertFinancialTransactionSchema, insertMoodLogSchema, insertCoachSchema, insertCoachClientRelationshipSchema, insertClientCheckInSchema, insertClientProfileSchema, insertBodyMetricsHistorySchema, insertClientExperienceLogSchema, insertContentReportSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import Stripe from "stripe";
@@ -11674,6 +11674,93 @@ Respond in this format:
     } catch (error) {
       console.error("Remove favorite error:", error);
       res.status(500).json({ error: "Failed to remove favorite" });
+    }
+  });
+
+  // User Blocking & Safety
+  app.post('/api/users/:userId/block', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { userId } = req.params;
+      const { reason } = req.body;
+      
+      if (userId === req.user.id) {
+        return res.status(400).json({ error: "Cannot block yourself" });
+      }
+      
+      const blocked = await storage.blockUser(req.user.id, userId, reason);
+      res.status(201).json(blocked);
+    } catch (error) {
+      console.error("Block user error:", error);
+      res.status(500).json({ error: "Failed to block user" });
+    }
+  });
+
+  app.delete('/api/users/:userId/block', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { userId } = req.params;
+      await storage.unblockUser(req.user.id, userId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Unblock user error:", error);
+      res.status(500).json({ error: "Failed to unblock user" });
+    }
+  });
+
+  app.get('/api/blocked-users', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const blocked = await storage.getBlockedUsers(req.user.id);
+      res.json(blocked);
+    } catch (error) {
+      console.error("Get blocked users error:", error);
+      res.status(500).json({ error: "Failed to get blocked users" });
+    }
+  });
+
+  // Content Reporting
+  app.post('/api/reports', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const validationResult = insertContentReportSchema.safeParse({
+        reporterId: req.user.id,
+        ...req.body
+      });
+      
+      if (!validationResult.success) {
+        return res.status(400).json({ error: "Invalid report data", details: validationResult.error });
+      }
+      
+      const report = await storage.reportContent(validationResult.data);
+      res.status(201).json(report);
+    } catch (error) {
+      console.error("Report content error:", error);
+      res.status(500).json({ error: "Failed to report content" });
+    }
+  });
+
+  app.get('/api/reports', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const { status } = req.query;
+      const reports = await storage.getReports(status as string | undefined);
+      res.json(reports);
+    } catch (error) {
+      console.error("Get reports error:", error);
+      res.status(500).json({ error: "Failed to get reports" });
     }
   });
 
