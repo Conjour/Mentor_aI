@@ -2122,14 +2122,14 @@ export class DatabaseStorage implements IStorage {
       .from(users)
       .where(sql`${users.id} != ${excludeUserId}`);
 
-    const blockedUsers = await this.getBlockedUsers(excludeUserId);
-    const blockedIds = blockedUsers.map(b => b.blockedId);
+    const blockedByMeList = await this.getBlockedUsers(excludeUserId);
+    const blockedIds = blockedByMeList.map(b => b.blockedId);
     
-    const usersWhoBlockedMe = await db
-      .select({ blockerId: blockedUsers.blockerId })
+    const whoBlockedMeList = await db
+      .select()
       .from(blockedUsers)
       .where(eq(blockedUsers.blockedId, excludeUserId));
-    const blockerIds = usersWhoBlockedMe.map(b => b.blockerId);
+    const blockerIds = whoBlockedMeList.map(b => b.blockerId);
     
     const allBlockedIds = [...blockedIds, ...blockerIds];
     return allUsers.filter(user => !allBlockedIds.includes(user.id));
@@ -2225,14 +2225,14 @@ export class DatabaseStorage implements IStorage {
       return members;
     }
 
-    const blockedUsers = await this.getBlockedUsers(requestingUserId);
-    const blockedIds = blockedUsers.map(b => b.blockedId);
+    const blockedByMeList = await this.getBlockedUsers(requestingUserId);
+    const blockedIds = blockedByMeList.map(b => b.blockedId);
     
-    const usersWhoBlockedMe = await db
-      .select({ blockerId: blockedUsers.blockerId })
+    const whoBlockedMeList = await db
+      .select()
       .from(blockedUsers)
       .where(eq(blockedUsers.blockedId, requestingUserId));
-    const blockerIds = usersWhoBlockedMe.map(b => b.blockerId);
+    const blockerIds = whoBlockedMeList.map(b => b.blockerId);
     
     const allBlockedIds = [...blockedIds, ...blockerIds];
     return members.filter(member => !allBlockedIds.includes(member.userId));
