@@ -358,9 +358,7 @@ function Router() {
       <Route path="/injury-prevention-alerts">
         <ProtectedRouteWrapper component={InjuryPreventionAlerts} />
       </Route>
-      <Route path="/bug-report">
-        <ProtectedRouteWrapper component={BugReport} />
-      </Route>
+      <Route path="/bug-report" component={BugReport} />
     </Switch>
   );
 }

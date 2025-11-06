@@ -90,10 +90,8 @@ export default function BugReport() {
   const createBugReport = useMutation({
     mutationFn: async (data: BugReportFormData) => {
       const envInfo = getEnvironmentInfo();
-      return apiRequest("/api/bug-reports", {
-        method: "POST",
-        body: JSON.stringify({ ...data, ...envInfo }),
-      });
+      const response = await apiRequest("POST", "/api/bug-reports", { ...data, ...envInfo });
+      return response.json();
     },
     onSuccess: () => {
       setSubmitted(true);
