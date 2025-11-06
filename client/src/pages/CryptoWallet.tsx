@@ -82,8 +82,9 @@ export default function CryptoWallet() {
     enabled: !!user?.id,
   });
 
-  const { data: rewards } = useQuery<RewardConfig[]>({
+  const { data: rewards, isLoading: rewardsLoading } = useQuery<RewardConfig[]>({
     queryKey: ['/api/crypto/rewards'],
+    enabled: !!user?.id,
   });
 
   const { data: walletStatus } = useQuery<{ registered: boolean; wallet: any }>({
@@ -642,8 +643,13 @@ export default function CryptoWallet() {
           <CardDescription>Complete wellness activities to earn N+ICE tokens</CardDescription>
         </CardHeader>
         <CardContent>
-          {!rewards ? (
+          {rewardsLoading ? (
             <Skeleton className="h-32 w-full" />
+          ) : !rewards || rewards.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <p>No rewards configured</p>
+              <p className="text-sm mt-1">Check back soon for earning opportunities!</p>
+            </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {rewards.slice(0, 8).map((reward) => (
