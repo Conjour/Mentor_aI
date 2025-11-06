@@ -392,6 +392,30 @@ export const recipeCollectionItems = pgTable("recipe_collection_items", {
   addedAt: timestamp("added_at").defaultNow(),
 });
 
+// User Safety & Moderation
+export const blockedUsers = pgTable("blocked_users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  blockerId: varchar("blocker_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  blockedId: varchar("blocked_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  reason: text("reason"), // optional reason for blocking
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const contentReports = pgTable("content_reports", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  reporterId: varchar("reporter_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  contentType: text("content_type").notNull(), // 'post', 'comment', 'recipe', 'crew_message', 'profile'
+  contentId: varchar("content_id").notNull(), // ID of the reported content
+  reportedUserId: varchar("reported_user_id").references(() => users.id, { onDelete: "set null" }), // user who created the content
+  reason: text("reason").notNull(), // 'spam', 'harassment', 'inappropriate', 'violence', 'other'
+  description: text("description"), // additional details from reporter
+  status: text("status").notNull().default('pending'), // 'pending', 'reviewed', 'action_taken', 'dismissed'
+  reviewedBy: varchar("reviewed_by").references(() => users.id, { onDelete: "set null" }), // admin/moderator who reviewed
+  reviewNotes: text("review_notes"), // notes from moderator
+  createdAt: timestamp("created_at").defaultNow(),
+  reviewedAt: timestamp("reviewed_at"),
+});
+
 export const coachProfiles = pgTable("coach_profiles", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -981,6 +1005,17 @@ export const insertRecipeFavoriteSchema = createInsertSchema(recipeFavorites).om
   createdAt: true,
 });
 
+export const insertBlockedUserSchema = createInsertSchema(blockedUsers).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertContentReportSchema = createInsertSchema(contentReports).omit({
+  id: true,
+  createdAt: true,
+  reviewedAt: true,
+});
+
 export const insertRecipeCollectionSchema = createInsertSchema(recipeCollections).omit({
   id: true,
   createdAt: true,
@@ -1439,6 +1474,12 @@ export type RecipeReview = typeof recipeReviews.$inferSelect;
 
 export type InsertRecipeFavorite = z.infer<typeof insertRecipeFavoriteSchema>;
 export type RecipeFavorite = typeof recipeFavorites.$inferSelect;
+
+export type InsertBlockedUser = z.infer<typeof insertBlockedUserSchema>;
+export type BlockedUser = typeof blockedUsers.$inferSelect;
+
+export type InsertContentReport = z.infer<typeof insertContentReportSchema>;
+export type ContentReport = typeof contentReports.$inferSelect;
 
 export type InsertRecipeCollection = z.infer<typeof insertRecipeCollectionSchema>;
 export type RecipeCollection = typeof recipeCollections.$inferSelect;
