@@ -185,26 +185,26 @@ export default function Habits() {
               data-testid={`card-habit-${habit.id}`}
             >
               <CardHeader className="pb-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-12 h-12 ${habit.color} rounded-full flex items-center justify-center text-2xl`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3 flex-1 min-w-0">
+                    <div className={`w-12 h-12 ${habit.color} rounded-full flex items-center justify-center text-2xl flex-shrink-0`}>
                       {habit.icon}
                     </div>
-                    <div>
-                      <CardTitle className="text-xl" data-testid={`text-habit-name-${habit.id}`}>
+                    <div className="flex-1 min-w-0">
+                      <CardTitle className="text-base sm:text-xl break-words" data-testid={`text-habit-name-${habit.id}`}>
                         {habit.name}
                       </CardTitle>
                       {habit.description && (
-                        <CardDescription className="mt-1">{habit.description}</CardDescription>
+                        <CardDescription className="mt-1 text-xs sm:text-sm break-words">{habit.description}</CardDescription>
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="capitalize" data-testid={`badge-frequency-${habit.id}`}>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <Badge variant="outline" className="capitalize text-xs" data-testid={`badge-frequency-${habit.id}`}>
                       {habit.frequency}
                     </Badge>
-                    <div className="flex items-center gap-1 text-sm">
-                      <Flame className="w-4 h-4 text-orange-500" />
+                    <div className="flex items-center gap-1 text-xs sm:text-sm">
+                      <Flame className="w-3 h-3 sm:w-4 sm:h-4 text-orange-500 flex-shrink-0" />
                       <span className="font-semibold" data-testid={`text-streak-${habit.id}`}>
                         {habit.currentStreak}
                       </span>

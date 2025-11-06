@@ -898,101 +898,112 @@ export default function WorkoutPlans() {
         <div className="flex-1">
           <h1 className="text-2xl sm:text-3xl font-serif font-bold" data-testid="heading-workout-plans">Workout Plans</h1>
           <p className="text-muted-foreground mt-1 text-sm sm:text-base" data-testid="text-subtitle">Pre-built programs and custom workouts</p>
-          <p className="mt-3 text-xs sm:text-sm text-orange-600 dark:text-orange-400 font-medium flex items-start gap-2" data-testid="text-safety-reminder">
-            <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" />
-            <span>Always stretch the muscle groups you intend to train to reduce chance of injury and get proper range of motion</span>
-          </p>
+          <div className="mt-3 bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-lg p-3" data-testid="text-safety-reminder">
+            <p className="text-xs sm:text-sm text-orange-800 dark:text-orange-200 font-medium flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+              <span className="break-words">Always stretch the muscle groups you intend to train to reduce chance of injury and get proper range of motion</span>
+            </p>
+          </div>
         </div>
-        <div className="flex gap-2 flex-wrap w-full sm:w-auto">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:flex md:flex-wrap gap-2 w-full md:w-auto">
           <Button 
             variant="outline"
             onClick={() => loadRockHardMutation.mutate()}
             disabled={loadRockHardMutation.isPending}
+            className="text-xs sm:text-sm whitespace-normal h-auto py-2 px-3"
             data-testid="button-load-rock-hard"
           >
-            <Dumbbell className="h-4 w-4 mr-2" />
-            {loadRockHardMutation.isPending ? "Loading..." : "Load Rock Hard Program"}
+            <Dumbbell className="h-4 w-4 mr-1 sm:mr-2 flex-shrink-0" />
+            <span className="break-words text-left">{loadRockHardMutation.isPending ? "Loading..." : "Rock Hard"}</span>
           </Button>
           <Button 
             variant="outline"
             onClick={() => loadHomeworkMutation.mutate()}
             disabled={loadHomeworkMutation.isPending}
+            className="text-xs sm:text-sm whitespace-normal h-auto py-2 px-3"
             data-testid="button-load-homework"
           >
-            <Activity className="h-4 w-4 mr-2" />
-            {loadHomeworkMutation.isPending ? "Loading..." : "Load Homework Program"}
+            <Activity className="h-4 w-4 mr-1 sm:mr-2 flex-shrink-0" />
+            <span className="break-words text-left">{loadHomeworkMutation.isPending ? "Loading..." : "Homework"}</span>
           </Button>
           <Button 
             variant="outline"
             onClick={() => loadAdvancedProgramMutation.mutate()}
             disabled={loadAdvancedProgramMutation.isPending}
+            className="text-xs sm:text-sm whitespace-normal h-auto py-2 px-3"
             data-testid="button-load-advanced-program"
           >
-            <Dumbbell className="h-4 w-4 mr-2" />
-            {loadAdvancedProgramMutation.isPending ? "Loading..." : "Load 3-Day Advanced Program"}
+            <Dumbbell className="h-4 w-4 mr-1 sm:mr-2 flex-shrink-0" />
+            <span className="break-words text-left">{loadAdvancedProgramMutation.isPending ? "Loading..." : "3-Day Advanced"}</span>
           </Button>
           <Button 
             variant="outline"
             onClick={() => loadIntenseShredMutation.mutate()}
             disabled={loadIntenseShredMutation.isPending}
+            className="text-xs sm:text-sm whitespace-normal h-auto py-2 px-3"
             data-testid="button-load-intense-shred"
           >
-            <Activity className="h-4 w-4 mr-2" />
-            {loadIntenseShredMutation.isPending ? "Loading..." : "Load Intense Shred 5-Day"}
+            <Activity className="h-4 w-4 mr-1 sm:mr-2 flex-shrink-0" />
+            <span className="break-words text-left">{loadIntenseShredMutation.isPending ? "Loading..." : "Intense Shred"}</span>
           </Button>
           <Button 
             variant="outline"
             onClick={() => loadPushPullLegsMutation.mutate()}
             disabled={loadPushPullLegsMutation.isPending}
+            className="text-xs sm:text-sm whitespace-normal h-auto py-2 px-3"
             data-testid="button-load-push-pull-legs"
           >
-            <Dumbbell className="h-4 w-4 mr-2" />
-            {loadPushPullLegsMutation.isPending ? "Loading..." : "Load Push/Pull/Legs"}
+            <Dumbbell className="h-4 w-4 mr-1 sm:mr-2 flex-shrink-0" />
+            <span className="break-words text-left">{loadPushPullLegsMutation.isPending ? "Loading..." : "Push/Pull/Legs"}</span>
           </Button>
           <Button 
             variant="outline"
             onClick={() => loadForTheLadiesMutation.mutate()}
             disabled={loadForTheLadiesMutation.isPending}
+            className="text-xs sm:text-sm whitespace-normal h-auto py-2 px-3"
             data-testid="button-load-for-the-ladies"
           >
-            <Activity className="h-4 w-4 mr-2" />
-            {loadForTheLadiesMutation.isPending ? "Loading..." : "Load For The Ladies"}
+            <Activity className="h-4 w-4 mr-1 sm:mr-2 flex-shrink-0" />
+            <span className="break-words text-left">{loadForTheLadiesMutation.isPending ? "Loading..." : "For The Ladies"}</span>
           </Button>
           <Button 
             variant="outline"
             onClick={() => loadForTheLadiesAdvancedMutation.mutate()}
             disabled={loadForTheLadiesAdvancedMutation.isPending}
+            className="text-xs sm:text-sm whitespace-normal h-auto py-2 px-3"
             data-testid="button-load-for-the-ladies-advanced"
           >
-            <Activity className="h-4 w-4 mr-2" />
-            {loadForTheLadiesAdvancedMutation.isPending ? "Loading..." : "Load For The Ladies - Advanced"}
+            <Activity className="h-4 w-4 mr-1 sm:mr-2 flex-shrink-0" />
+            <span className="break-words text-left">{loadForTheLadiesAdvancedMutation.isPending ? "Loading..." : "Ladies Advanced"}</span>
           </Button>
           <Button 
             variant="outline"
             onClick={() => loadShoulderRehabMutation.mutate()}
             disabled={loadShoulderRehabMutation.isPending}
+            className="text-xs sm:text-sm whitespace-normal h-auto py-2 px-3"
             data-testid="button-load-shoulder-rehab"
           >
-            <Activity className="h-4 w-4 mr-2" />
-            {loadShoulderRehabMutation.isPending ? "Loading..." : "Load Shoulder Rehabilitation"}
+            <Activity className="h-4 w-4 mr-1 sm:mr-2 flex-shrink-0" />
+            <span className="break-words text-left">{loadShoulderRehabMutation.isPending ? "Loading..." : "Shoulder Rehab"}</span>
           </Button>
           <Button 
             variant="outline"
             onClick={() => loadPostpartumRecoveryMutation.mutate()}
             disabled={loadPostpartumRecoveryMutation.isPending}
+            className="text-xs sm:text-sm whitespace-normal h-auto py-2 px-3"
             data-testid="button-load-postpartum-recovery"
           >
-            <Activity className="h-4 w-4 mr-2" />
-            {loadPostpartumRecoveryMutation.isPending ? "Loading..." : "Load Core Restoration"}
+            <Activity className="h-4 w-4 mr-1 sm:mr-2 flex-shrink-0" />
+            <span className="break-words text-left">{loadPostpartumRecoveryMutation.isPending ? "Loading..." : "Core Restoration"}</span>
           </Button>
           <Dialog open={customWorkoutOpen} onOpenChange={(open) => {
             setCustomWorkoutOpen(open);
             if (!open) resetWizard();
           }}>
             <DialogTrigger asChild>
-              <Button variant="outline" data-testid="button-create-custom-workout">
-                <Target className="h-4 w-4 mr-2" />
-                Build Custom Workout
+              <Button variant="outline" className="text-xs sm:text-sm whitespace-normal h-auto py-2 px-3" data-testid="button-create-custom-workout">
+                <Target className="h-4 w-4 mr-1 sm:mr-2 flex-shrink-0" />
+                <span className="break-words text-left">Build Custom</span>
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-5xl max-h-[90vh]">
