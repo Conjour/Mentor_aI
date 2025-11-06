@@ -1,7 +1,7 @@
 # MentoraI - Holistic Wellness Intelligence Platform
 
 ## Overview
-MentoraI is a comprehensive Holistic Wellness Intelligence Platform designed to empower users with personalized health metrics tracking, nutrition tracking, habit building, and AI-powered personal growth. It integrates diverse features such as meal/workout planning, daily challenges, step counting, menstrual cycle monitoring, financial tracking, and cryptocurrency market monitoring. The platform provides AI-driven guidance, text-to-speech, voice control, motivational aesthetics, and advanced accessibility, complemented by educational content on drug information and cycle-aware training. MentoraI aims to facilitate holistic wellness transformation through a mobile-first, full-stack web application.
+MentoraI is a comprehensive Holistic Wellness Intelligence Platform designed to empower users with personalized health metrics tracking, nutrition tracking, habit building, and AI-powered personal growth. It integrates diverse features such as meal/workout planning, daily challenges, step counting, and menstrual cycle monitoring. The platform provides AI-driven guidance, text-to-speech, voice control, motivational aesthetics, and advanced accessibility, complemented by educational content on drug information and cycle-aware training. MentoraI aims to facilitate holistic wellness transformation through a mobile-first, full-stack web application.
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
@@ -24,7 +24,7 @@ Preferred communication style: Simple, everyday language.
 ### Data Storage
 -   **Database**: PostgreSQL (Neon serverless) with WebSocket support.
 -   **ORM**: Drizzle ORM.
--   **Schemas**: Comprehensive schemas covering Users, Preferences, Health metrics, Nutrition, Supplements, Challenges, Reflections, Stats, Water intake, Steps, Notes (with Life bill tracking), AI conversations, Workout plans, Exercise library, Price alerts, Financial Transactions, Drug Library, Calendar Events, Personal Experiments, Accountability, Crews, Recipes, Running Circuits, Trails, and Biohacking.
+-   **Schemas**: Comprehensive schemas covering Users, Preferences, Health metrics, Nutrition, Supplements, Challenges, Reflections, Stats, Water intake, Steps, Notes, AI conversations, Workout plans, Exercise library, Drug Library, Calendar Events, Personal Experiments, Accountability, Crews, Recipes, Running Circuits, Trails, and Biohacking.
 -   **Data Access**: IStorage interface, Repository pattern, cascade deletion, date-based queries.
 
 ### Design System
@@ -39,8 +39,6 @@ Preferred communication style: Simple, everyday language.
 -   **Push Notifications**: Customizable reminders for various wellness activities.
 -   **Analytics & Insights Dashboard**: Comprehensive analytics with interactive charts for training load, recovery, nutrition, mood/energy, habit streaks, and an Advanced Analytics Dashboard with recovery impact, sleep quality, HRV trends, injury risk, and performance forecasts. Includes **Correlation Matrix** feature that calculates Pearson correlation coefficients between health metrics (sleep, workouts, nutrition, mood, recovery, HRV, glucose) to discover relationships and patterns across 90 days of data.
 -   **Biohacking**: Fasting tracker, cold/heat therapy logger, multi-biomarker tracking with **WHOOP Auto-Sync** (HRV, Resting Heart Rate, Respiratory Rate, Recovery Score), correlation analysis.
--   **Financial Tracking**: Two-tier system with Financial Journal and detailed Financial Transactions.
--   **Life Bill**: Lifetime statistics tracker for cumulative metrics.
 -   **Health Education Libraries**: Comprehensive educational resources including Physiotherapy Library (with Shoulder Rehabilitation Programs) and Hydrotherapy Library, featuring search, filtering, TTS, and video demonstrations.
 -   **Social & Community Features**: Social Feed, Crews & Accountability Partners, Recipe Marketplace, and robust Authorization & Security with 11 supporting database tables and 40+ API endpoints.
 -   **User Safety & Moderation (Google Play Store Compliant)**: Comprehensive blocking and reporting system for user safety implemented across all social features. Features include: Block/unblock users with optional reason, report inappropriate content (spam, harassment, hate speech, violence, misinformation), Blocked Users management page with unblock functionality, bidirectional blocking filters (users can't see or interact with anyone they block OR who blocks them), content reports with status tracking (pending, reviewing, resolved, dismissed), proper error handling with toast notifications, and full CRUD API endpoints with Zod validation. Backend: blockedUsers and contentReports database tables with bidirectional filtering in getCrewMembers() and getAllUsers() methods. Fully implemented across: Social Feed, Crews (member lists), Accountability Partners (browse users, partner management), and Recipe Marketplace with consistent UI patterns (dropdown menus, confirmation dialogs).
@@ -69,7 +67,6 @@ Preferred communication style: Simple, everyday language.
 ## External Dependencies
 -   **AI Integration**: OpenAI API (GPT-4o-mini, TTS-1).
 -   **Fonts**: Google Fonts CDN.
--   **Crypto Market Data**: Messari API.
 -   **Health Data Sync**: WHOOP API (recovery, sleep, workouts, cycles + auto-sync to biomarkers), Strava API v3.
 -   **Nutrition Database**: FatSecret Nutrition API.
 -   **Accessibility & Input**: Web Speech API.
