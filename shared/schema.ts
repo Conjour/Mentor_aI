@@ -515,30 +515,31 @@ export const stepsLogs = pgTable("steps_logs", {
   uniqueUserDate: sql`UNIQUE (user_id, date)`,
 }));
 
-export const priceAlerts = pgTable("price_alerts", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  assetId: text("asset_id").notNull(),
-  assetSymbol: text("asset_symbol").notNull(),
-  assetName: text("asset_name").notNull(),
-  targetPrice: integer("target_price").notNull(),
-  condition: text("condition").notNull(),
-  isActive: boolean("is_active").default(true),
-  triggered: boolean("triggered").default(false),
-  triggeredAt: timestamp("triggered_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
+// DISABLED: Crypto Markets feature removed
+// export const priceAlerts = pgTable("price_alerts", {
+//   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+//   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+//   assetId: text("asset_id").notNull(),
+//   assetSymbol: text("asset_symbol").notNull(),
+//   assetName: text("asset_name").notNull(),
+//   targetPrice: integer("target_price").notNull(),
+//   condition: text("condition").notNull(),
+//   isActive: boolean("is_active").default(true),
+//   triggered: boolean("triggered").default(false),
+//   triggeredAt: timestamp("triggered_at"),
+//   createdAt: timestamp("created_at").defaultNow(),
+// });
 
-export const favoriteAssets = pgTable("favorite_assets", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  assetId: text("asset_id").notNull(),
-  assetSymbol: text("asset_symbol").notNull(),
-  assetName: text("asset_name").notNull(),
-  addedAt: timestamp("added_at").defaultNow(),
-}, (table) => ({
-  uniqueUserAsset: sql`UNIQUE (user_id, asset_id)`,
-}));
+// export const favoriteAssets = pgTable("favorite_assets", {
+//   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+//   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+//   assetId: text("asset_id").notNull(),
+//   assetSymbol: text("asset_symbol").notNull(),
+//   assetName: text("asset_name").notNull(),
+//   addedAt: timestamp("added_at").defaultNow(),
+// }, (table) => ({
+//   uniqueUserAsset: sql`UNIQUE (user_id, asset_id)`,
+// }));
 
 export const nutritionistConversations = pgTable("nutritionist_conversations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -648,29 +649,6 @@ export const notes = pgTable("notes", {
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
   content: text("content").notNull(),
-  
-  // Life Statistics Tracking (optional fields for "Life bill")
-  stepsCount: integer("steps_count"), // Daily steps taken
-  distanceKm: real("distance_km"), // Distance traveled in kilometers
-  gymMinutes: integer("gym_minutes"), // Minutes spent in the gym
-  
-  // Alcohol Consumption
-  beersCount: integer("beers_count"), // Number of beers
-  spiritsCount: integer("spirits_count"), // Number of spirits/shots
-  cidersCount: integer("ciders_count"), // Number of ciders
-  wineGlasses: integer("wine_glasses"), // Number of wine glasses
-  alcoholSpent: integer("alcohol_spent"), // Money spent on alcohol (cents)
-  
-  // Gambling & Vices
-  gamblingLoss: integer("gambling_loss"), // Money lost gambling (cents)
-  gamblingWin: integer("gambling_win"), // Money won gambling (cents)
-  cigarettesPacks: integer("cigarettes_packs"), // Packs of cigarettes smoked
-  
-  // Skills & Personal Development
-  skillsLearned: text("skills_learned").array(), // New skills/talents acquired
-  weaknessesIdentified: text("weaknesses_identified").array(), // Weaknesses to work on
-  practiceAreas: text("practice_areas").array(), // Areas currently practicing
-  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -802,17 +780,18 @@ export const insertStepsLogSchema = createInsertSchema(stepsLogs).omit({
   loggedAt: true,
 });
 
-export const insertPriceAlertSchema = createInsertSchema(priceAlerts).omit({
-  id: true,
-  triggered: true,
-  triggeredAt: true,
-  createdAt: true,
-});
+// DISABLED: Crypto Markets feature removed
+// export const insertPriceAlertSchema = createInsertSchema(priceAlerts).omit({
+//   id: true,
+//   triggered: true,
+//   triggeredAt: true,
+//   createdAt: true,
+// });
 
-export const insertFavoriteAssetSchema = createInsertSchema(favoriteAssets).omit({
-  id: true,
-  addedAt: true,
-});
+// export const insertFavoriteAssetSchema = createInsertSchema(favoriteAssets).omit({
+//   id: true,
+//   addedAt: true,
+// });
 
 export const insertNutritionistConversationSchema = createInsertSchema(nutritionistConversations).omit({
   id: true,
@@ -1068,11 +1047,12 @@ export type WaterLog = typeof waterLogs.$inferSelect;
 export type InsertStepsLog = z.infer<typeof insertStepsLogSchema>;
 export type StepsLog = typeof stepsLogs.$inferSelect;
 
-export type InsertPriceAlert = z.infer<typeof insertPriceAlertSchema>;
-export type PriceAlert = typeof priceAlerts.$inferSelect;
+// DISABLED: Crypto Markets feature removed
+// export type InsertPriceAlert = z.infer<typeof insertPriceAlertSchema>;
+// export type PriceAlert = typeof priceAlerts.$inferSelect;
 
-export type InsertFavoriteAsset = z.infer<typeof insertFavoriteAssetSchema>;
-export type FavoriteAsset = typeof favoriteAssets.$inferSelect;
+// export type InsertFavoriteAsset = z.infer<typeof insertFavoriteAssetSchema>;
+// export type FavoriteAsset = typeof favoriteAssets.$inferSelect;
 
 export type InsertNutritionistConversation = z.infer<typeof insertNutritionistConversationSchema>;
 export type NutritionistConversation = typeof nutritionistConversations.$inferSelect;
@@ -1531,27 +1511,27 @@ export type Trail = typeof trails.$inferSelect;
 export type InsertSavedTrail = z.infer<typeof insertSavedTrailSchema>;
 export type SavedTrail = typeof savedTrails.$inferSelect;
 
-// Financial Tracking
-export const financialTransactions = pgTable("financial_transactions", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  amount: integer("amount").notNull(), // in cents
-  category: text("category").notNull(), // utilities, necessities, entertainment, food, transport, healthcare, other
-  subcategory: text("subcategory"), // specific type within category
-  description: text("description").notNull(),
-  paymentMethod: text("payment_method"), // cash, card, bank_transfer, etc.
-  date: date("date").notNull(),
-  notes: text("notes"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
+// DISABLED: Financial Transactions feature removed
+// export const financialTransactions = pgTable("financial_transactions", {
+//   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+//   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+//   amount: integer("amount").notNull(), // in cents
+//   category: text("category").notNull(), // utilities, necessities, entertainment, food, transport, healthcare, other
+//   subcategory: text("subcategory"), // specific type within category
+//   description: text("description").notNull(),
+//   paymentMethod: text("payment_method"), // cash, card, bank_transfer, etc.
+//   date: date("date").notNull(),
+//   notes: text("notes"),
+//   createdAt: timestamp("created_at").defaultNow(),
+// });
 
-export const insertFinancialTransactionSchema = createInsertSchema(financialTransactions).omit({
-  id: true,
-  createdAt: true,
-});
+// export const insertFinancialTransactionSchema = createInsertSchema(financialTransactions).omit({
+//   id: true,
+//   createdAt: true,
+// });
 
-export type InsertFinancialTransaction = z.infer<typeof insertFinancialTransactionSchema>;
-export type FinancialTransaction = typeof financialTransactions.$inferSelect;
+// export type InsertFinancialTransaction = z.infer<typeof insertFinancialTransactionSchema>;
+// export type FinancialTransaction = typeof financialTransactions.$inferSelect;
 
 // WHOOP Integration
 export const whoopTokens = pgTable("whoop_tokens", {
