@@ -7,9 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Sparkles, UtensilsCrossed, TrendingUp, ShoppingCart, Leaf, Apple } from "lucide-react";
+import { Sparkles, UtensilsCrossed, TrendingUp, ShoppingCart, Leaf, Apple, Plus } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -100,6 +101,54 @@ export default function AIMealPlanner() {
     } finally {
       setIsGenerating(false);
     }
+  };
+
+  const logMealMutation = useMutation({
+    mutationFn: async (meal: any) => {
+      if (!user?.id) {
+        throw new Error("User not authenticated");
+      }
+      
+      const todayDate = new Date().toISOString().split('T')[0];
+      
+      return await apiRequest("POST", `/api/users/${user.id}/food-logs`, {
+        userId: user.id,
+        name: meal.name,
+        calories: meal.calories,
+        protein: meal.protein,
+        carbs: meal.carbs,
+        fat: meal.fats,
+        date: todayDate,
+        mealType: meal.type,
+        servingDescription: meal.ingredients ? meal.ingredients.join(', ') : undefined
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/food-logs`] });
+      toast({
+        title: "Logged to Nutrition!",
+        description: "Meal saved to your nutrition tracker",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to log meal",
+        description: error?.message || "Unable to save meal to nutrition tracker. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const handleLogMeal = (meal: any) => {
+    if (!user?.id) {
+      toast({
+        title: "Not authenticated",
+        description: "Please log in to save meals to your nutrition tracker",
+        variant: "destructive"
+      });
+      return;
+    }
+    logMealMutation.mutate(meal);
   };
 
   return (
@@ -359,12 +408,24 @@ export default function AIMealPlanner() {
                         {dayPlan.meals?.map((meal: any, mealIndex: number) => (
                           <div key={mealIndex} className="p-4 bg-muted/30 rounded-lg space-y-2">
                             <div className="flex items-center justify-between">
-                              <div>
+                              <div className="flex-1">
                                 <Badge variant="outline" className="mb-1">{meal.type}</Badge>
                                 <h4 className="font-medium">{meal.name}</h4>
                               </div>
-                              <div className="text-right text-xs text-muted-foreground">
-                                {meal.calories} kcal
+                              <div className="flex items-center gap-3">
+                                <div className="text-right text-xs text-muted-foreground">
+                                  {meal.calories} kcal
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="default"
+                                  onClick={() => handleLogMeal(meal)}
+                                  disabled={logMealMutation.isPending}
+                                  data-testid={`button-log-meal-${dayIndex}-${mealIndex}`}
+                                >
+                                  <Plus className="w-3 h-3 mr-1" />
+                                  Log
+                                </Button>
                               </div>
                             </div>
                             <div className="text-xs text-muted-foreground grid grid-cols-3 gap-2">
