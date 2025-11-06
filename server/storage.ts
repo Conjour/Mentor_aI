@@ -1872,21 +1872,28 @@ export class DatabaseStorage implements IStorage {
         results = await query.groupBy(users.id, users.username).orderBy(desc(sql`score`));
       }
     } else if (category === 'workouts') {
-      const query = db
+      // Build the join condition based on whether we need date filtering
+      const joinCondition = startDate
+        ? and(
+            eq(workoutSessions.userId, users.id),
+            eq(workoutSessions.status, 'completed'),
+            gte(workoutSessions.date, startDate)
+          )
+        : and(
+            eq(workoutSessions.userId, users.id),
+            eq(workoutSessions.status, 'completed')
+          );
+
+      results = await db
         .select({
           userId: users.id,
           username: users.username,
           score: sql<number>`COUNT(${workoutSessions.id})`.as('score')
         })
         .from(users)
-        .leftJoin(workoutSessions, and(eq(workoutSessions.userId, users.id), eq(workoutSessions.status, 'completed')))
-        .$dynamic();
-
-      if (startDate) {
-        results = await query.where(gte(workoutSessions.date, startDate)).groupBy(users.id, users.username).orderBy(desc(sql`score`));
-      } else {
-        results = await query.groupBy(users.id, users.username).orderBy(desc(sql`score`));
-      }
+        .leftJoin(workoutSessions, joinCondition)
+        .groupBy(users.id, users.username)
+        .orderBy(desc(sql`score`));
     } else if (category === 'habits') {
       const query = db
         .select({
