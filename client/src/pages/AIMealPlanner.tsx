@@ -7,13 +7,15 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Sparkles, UtensilsCrossed, TrendingUp, ShoppingCart, Leaf, Apple, Plus } from "lucide-react";
+import { Sparkles, UtensilsCrossed, TrendingUp, ShoppingCart, Leaf, Apple, Plus, History, Trash2, Edit2, Clock } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 const commonAllergies = [
   "Peanuts", "Tree Nuts", "Dairy", "Eggs", "Soy", 
@@ -84,9 +86,13 @@ export default function AIMealPlanner() {
       if (data.success) {
         setGeneratedPlan(data.mealPlan);
         setMetadata(data.metadata);
+        
+        // Invalidate meal plans query to show newly saved plan in history
+        queryClient.invalidateQueries({ queryKey: ["/api/ai/meal-plans"] });
+        
         toast({
           title: "Meal Plan Generated!",
-          description: "Your personalized meal plan is ready",
+          description: "Your personalized meal plan is ready and saved to history",
         });
       } else {
         throw new Error("Failed to generate meal plan");
@@ -151,6 +157,85 @@ export default function AIMealPlanner() {
     logMealMutation.mutate(meal);
   };
 
+  // Fetch saved meal plans
+  const { data: savedPlans = [], isLoading: plansLoading } = useQuery<any[]>({
+    queryKey: ["/api/ai/meal-plans"],
+    enabled: !!user?.id,
+  });
+
+  // Delete meal plan mutation
+  const deletePlanMutation = useMutation({
+    mutationFn: async (planId: string) => {
+      return await apiRequest("DELETE", `/api/ai/meal-plans/${planId}`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/ai/meal-plans"] });
+      toast({
+        title: "Plan deleted",
+        description: "Meal plan has been removed",
+      });
+    },
+  });
+
+  // Rename meal plan mutation
+  const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
+  const [editingPlanName, setEditingPlanName] = useState("");
+
+  const renamePlanMutation = useMutation({
+    mutationFn: async ({ planId, planName }: { planId: string; planName: string }) => {
+      return await apiRequest("PATCH", `/api/ai/meal-plans/${planId}/name`, { planName });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/ai/meal-plans"] });
+      setEditingPlanId(null);
+      setEditingPlanName("");
+      toast({
+        title: "Plan renamed",
+        description: "Meal plan name has been updated",
+      });
+    },
+  });
+
+  const startEditing = (plan: any) => {
+    setEditingPlanId(plan.id);
+    setEditingPlanName(plan.planName || plan.mealPlanData?.title || `${plan.daysToGenerate}-Day ${plan.dietaryPreference} Plan`);
+  };
+
+  const saveEdit = () => {
+    if (editingPlanId && editingPlanName.trim()) {
+      renamePlanMutation.mutate({ planId: editingPlanId, planName: editingPlanName.trim() });
+    }
+  };
+
+  const cancelEdit = () => {
+    setEditingPlanId(null);
+    setEditingPlanName("");
+  };
+
+  // Load a previous plan
+  const loadPlan = (plan: any) => {
+    setGeneratedPlan(plan.mealPlanData);
+    setMetadata(plan.metadata);
+    setGoals(plan.goals);
+    setDietaryPreference(plan.dietaryPreference);
+    setAllergies(plan.allergies || []);
+    setMealsPerDay(plan.mealsPerDay);
+    setDaysToGenerate(plan.daysToGenerate);
+    if (plan.calorieTarget) {
+      setCalorieTarget(plan.calorieTarget.toString());
+    }
+    if (plan.macroSplit) {
+      setCustomMacros(true);
+      setProtein(plan.macroSplit.protein);
+      setCarbs(plan.macroSplit.carbs);
+      setFats(plan.macroSplit.fats);
+    }
+    toast({
+      title: "Plan loaded",
+      description: "Previous meal plan has been loaded",
+    });
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
@@ -165,6 +250,140 @@ export default function AIMealPlanner() {
             Personalized nutrition plans powered by AI
           </p>
         </div>
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="outline" data-testid="button-view-history">
+              <History className="h-4 w-4 mr-2" />
+              History ({savedPlans.length})
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl max-h-[80vh]">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <History className="h-5 w-5" />
+                Saved Meal Plans
+              </DialogTitle>
+            </DialogHeader>
+            <ScrollArea className="h-[60vh] pr-4">
+              {plansLoading ? (
+                <div className="space-y-3">
+                  {[...Array(3)].map((_, i) => (
+                    <Skeleton key={i} className="h-24 w-full" />
+                  ))}
+                </div>
+              ) : savedPlans.length === 0 ? (
+                <div className="text-center py-12 text-muted-foreground">
+                  <History className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p>No saved meal plans yet</p>
+                  <p className="text-sm mt-1">Generate your first plan to see it here</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {savedPlans.map((plan) => (
+                    <Card key={plan.id} className="p-4 hover-elevate">
+                      <div className="space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex-1 min-w-0">
+                            {editingPlanId === plan.id ? (
+                              <div className="flex gap-2">
+                                <Input
+                                  value={editingPlanName}
+                                  onChange={(e) => setEditingPlanName(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') saveEdit();
+                                    if (e.key === 'Escape') cancelEdit();
+                                  }}
+                                  className="h-8"
+                                  autoFocus
+                                  data-testid={`input-rename-plan-${plan.id}`}
+                                />
+                                <Button
+                                  size="sm"
+                                  onClick={saveEdit}
+                                  disabled={!editingPlanName.trim() || renamePlanMutation.isPending}
+                                  data-testid={`button-save-rename-${plan.id}`}
+                                >
+                                  Save
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={cancelEdit}
+                                  disabled={renamePlanMutation.isPending}
+                                  data-testid={`button-cancel-rename-${plan.id}`}
+                                >
+                                  Cancel
+                                </Button>
+                              </div>
+                            ) : (
+                              <>
+                                <h4 className="font-medium truncate">
+                                  {plan.planName || plan.mealPlanData?.title || `${plan.daysToGenerate}-Day ${plan.dietaryPreference} Plan`}
+                                </h4>
+                                <p className="text-sm text-muted-foreground line-clamp-2">
+                                  {plan.goals}
+                                </p>
+                              </>
+                            )}
+                          </div>
+                          {editingPlanId !== plan.id && (
+                            <div className="flex gap-1">
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => loadPlan(plan)}
+                                data-testid={`button-load-plan-${plan.id}`}
+                              >
+                                <UtensilsCrossed className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => startEditing(plan)}
+                                data-testid={`button-edit-plan-${plan.id}`}
+                              >
+                                <Edit2 className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => deletePlanMutation.mutate(plan.id)}
+                                disabled={deletePlanMutation.isPending}
+                                data-testid={`button-delete-plan-${plan.id}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-2 text-xs">
+                          <Badge variant="outline">
+                            {plan.mealsPerDay} meals/day
+                          </Badge>
+                          <Badge variant="outline">
+                            {plan.daysToGenerate} days
+                          </Badge>
+                          <Badge variant="outline">
+                            {plan.dietaryPreference}
+                          </Badge>
+                          {plan.calorieTarget && (
+                            <Badge variant="outline">
+                              {plan.calorieTarget} kcal
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <Clock className="h-3 w-3" />
+                          {new Date(plan.createdAt).toLocaleDateString()}
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </ScrollArea>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
