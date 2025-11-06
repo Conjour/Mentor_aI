@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Save, Check, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { type UserPreferences } from "@shared/schema";
 
 interface Exercise {
   name: string;
@@ -59,6 +60,14 @@ export function WorkoutSession({ workoutPlan, date = new Date().toISOString().sp
   const { toast } = useToast();
   const [sessionData, setSessionData] = useState<Record<string, SetData[]>>({});
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+
+  // Fetch user preferences for weight unit
+  const { data: preferences } = useQuery<UserPreferences | null>({
+    queryKey: ['/api/users', user?.id, 'preferences'],
+    enabled: !!user?.id,
+  });
+
+  const weightUnit = preferences?.weightUnit || 'lbs';
 
   // Query for active session
   const { data: activeSession } = useQuery<WorkoutSession | null>({
@@ -232,7 +241,7 @@ export function WorkoutSession({ workoutPlan, date = new Date().toISOString().sp
                         />
                       </div>
                       <div>
-                        <Label className="text-xs text-muted-foreground">Weight (lbs)</Label>
+                        <Label className="text-xs text-muted-foreground">Weight ({weightUnit})</Label>
                         <Input
                           type="number"
                           placeholder="25"
