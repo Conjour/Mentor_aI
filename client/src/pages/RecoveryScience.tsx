@@ -571,19 +571,19 @@ export default function RecoveryScience() {
 
         <TabsContent value="modalities" className="space-y-4">
           <Card className="p-4 bg-blue-500/5 border-blue-500">
-            <h3 className="font-semibold mb-3">Recovery Modality Effectiveness</h3>
-            <div className="space-y-2 text-sm">
-              <div className="flex items-center gap-2">
-                <Badge className="bg-green-500">High Effectiveness</Badge>
-                <span>Proven highly effective in research, use regularly</span>
+            <h3 className="font-semibold mb-3 text-sm sm:text-base">Recovery Modality Effectiveness</h3>
+            <div className="space-y-2 text-xs sm:text-sm">
+              <div className="flex items-start gap-2">
+                <Badge className="bg-green-500 text-xs flex-shrink-0">High Effectiveness</Badge>
+                <span className="break-words flex-1 min-w-0">Proven highly effective in research, use regularly</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Badge className="bg-yellow-500">Moderate Effectiveness</Badge>
-                <span>Some evidence, useful in specific contexts</span>
+              <div className="flex items-start gap-2">
+                <Badge className="bg-yellow-500 text-xs flex-shrink-0">Moderate Effectiveness</Badge>
+                <span className="break-words flex-1 min-w-0">Some evidence, useful in specific contexts</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Badge className="bg-orange-500">Low Effectiveness</Badge>
-                <span>Limited evidence, primarily subjective benefits</span>
+              <div className="flex items-start gap-2">
+                <Badge className="bg-orange-500 text-xs flex-shrink-0">Low Effectiveness</Badge>
+                <span className="break-words flex-1 min-w-0">Limited evidence, primarily subjective benefits</span>
               </div>
             </div>
           </Card>

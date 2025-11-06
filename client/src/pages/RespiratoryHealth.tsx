@@ -350,18 +350,16 @@ export default function RespiratoryHealth() {
       onClick={() => setSelectedCondition(condition)}
       data-testid={`card-condition-${condition.id}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-2">
-            <Wind className="h-5 w-5 text-primary" />
-            <h3 className="font-semibold text-lg">{condition.name}</h3>
-          </div>
+      <div className="flex items-start gap-3">
+        <Wind className="h-5 w-5 sm:h-6 sm:w-6 text-primary flex-shrink-0" />
+        <div className="flex-1 min-w-0">
+          <h3 className="font-semibold text-sm sm:text-base md:text-lg mb-2 break-words">{condition.name}</h3>
           
-          <p className="text-sm text-muted-foreground mb-3">
+          <p className="text-xs sm:text-sm text-muted-foreground mb-3 break-words">
             {condition.description}
           </p>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1 sm:gap-2">
             <Badge variant="outline" className="text-xs">
               {condition.category}
             </Badge>
@@ -380,18 +378,16 @@ export default function RespiratoryHealth() {
       onClick={() => setSelectedExercise(exercise)}
       data-testid={`card-exercise-${exercise.id}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-2">
-            <Activity className="h-5 w-5 text-primary" />
-            <h3 className="font-semibold text-lg">{exercise.name}</h3>
-          </div>
+      <div className="flex items-start gap-3">
+        <Activity className="h-5 w-5 sm:h-6 sm:w-6 text-primary flex-shrink-0" />
+        <div className="flex-1 min-w-0">
+          <h3 className="font-semibold text-sm sm:text-base md:text-lg mb-2 break-words">{exercise.name}</h3>
           
-          <p className="text-sm text-muted-foreground mb-3">
+          <p className="text-xs sm:text-sm text-muted-foreground mb-3 break-words">
             {exercise.purpose}
           </p>
 
-          <div className="flex flex-wrap gap-2 mb-3">
+          <div className="flex flex-wrap gap-1 sm:gap-2 mb-3">
             <Badge 
               variant="outline" 
               className={`text-xs ${getDifficultyColor(exercise.difficulty)}`}
@@ -406,9 +402,9 @@ export default function RespiratoryHealth() {
 
           <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
             {exercise.benefits.slice(0, 2).map((benefit, idx) => (
-              <div key={idx} className="flex items-center gap-1">
-                <CheckCircle className="h-3 w-3 text-green-500" />
-                <span>{benefit}</span>
+              <div key={idx} className="flex items-start gap-1">
+                <CheckCircle className="h-3 w-3 text-green-500 flex-shrink-0" />
+                <span className="break-words">{benefit}</span>
               </div>
             ))}
           </div>
