@@ -7,9 +7,11 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import { Sparkles, Eye, EyeOff } from "lucide-react";
+import { SiGoogle, SiGithub, SiApple, SiX } from "react-icons/si";
 
 export default function Register() {
   const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -20,6 +22,15 @@ export default function Register() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!email) {
+      toast({
+        title: "Email Required",
+        description: "Please enter your email address",
+        variant: "destructive",
+      });
+      return;
+    }
 
     if (password !== confirmPassword) {
       toast({
@@ -69,7 +80,11 @@ export default function Register() {
     setIsLoading(true);
 
     try {
-      await register(username, password);
+      await register(username, password, email);
+      toast({
+        title: "Success!",
+        description: "Please check your email to verify your account.",
+      });
     } catch (error: any) {
       toast({
         title: "Error",
@@ -103,6 +118,19 @@ export default function Register() {
                 onChange={(e) => setUsername(e.target.value)}
                 required
                 disabled={isLoading}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                data-testid="input-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                disabled={isLoading}
+                placeholder="your@email.com"
               />
             </div>
             <div className="space-y-2">
@@ -177,6 +205,59 @@ export default function Register() {
               {isLoading ? "Creating Account..." : "Create Account"}
             </Button>
           </form>
+
+          <div className="relative my-4">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t"></div>
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => window.location.href = "/api/auth/google"}
+              disabled={isLoading}
+              data-testid="button-google-register"
+            >
+              <SiGoogle className="h-4 w-4 mr-2" />
+              Google
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => window.location.href = "/api/auth/github"}
+              disabled={isLoading}
+              data-testid="button-github-register"
+            >
+              <SiGithub className="h-4 w-4 mr-2" />
+              GitHub
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => window.location.href = "/api/auth/apple"}
+              disabled={isLoading}
+              data-testid="button-apple-register"
+            >
+              <SiApple className="h-4 w-4 mr-2" />
+              Apple
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => window.location.href = "/api/auth/x"}
+              disabled={isLoading}
+              data-testid="button-x-register"
+            >
+              <SiX className="h-4 w-4 mr-2" />
+              X
+            </Button>
+          </div>
+
           <div className="mt-4 text-center text-sm">
             <span className="text-muted-foreground">Already have an account? </span>
             <Link href="/login" className="text-primary hover:underline" data-testid="link-login">

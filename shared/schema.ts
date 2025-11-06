@@ -20,6 +20,7 @@ export const users = pgTable("users", {
   email: text("email"),
   emailVerified: boolean("email_verified").default(false),
   verificationToken: text("verification_token"),
+  verificationTokenExpires: timestamp("verification_token_expires"),
   firstName: text("first_name"),
   lastName: text("last_name"),
   profileImageUrl: text("profile_image_url"),

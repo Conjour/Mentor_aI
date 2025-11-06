@@ -576,10 +576,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
+    if (!insertUser.username || !insertUser.password) {
+      throw new Error("Username and password are required");
+    }
+    
     const hashedPassword = await bcrypt.hash(insertUser.password, 10);
     const [user] = await db.insert(users).values({
       username: insertUser.username,
       password: hashedPassword,
+      authProvider: 'local',
     }).returning();
     
     await db.insert(userStats).values({ userId: user.id });
@@ -636,6 +641,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async verifyPassword(user: User, password: string): Promise<boolean> {
+    if (!user.password) {
+      return false;
+    }
     return bcrypt.compare(password, user.password);
   }
 
@@ -673,10 +681,15 @@ export class DatabaseStorage implements IStorage {
   async createVerificationToken(userId: string): Promise<string> {
     const crypto = await import('crypto');
     const token = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours from now
     
     await db
       .update(users)
-      .set({ verificationToken: token, updatedAt: new Date() })
+      .set({ 
+        verificationToken: token, 
+        verificationTokenExpires: expiresAt,
+        updatedAt: new Date() 
+      })
       .where(eq(users.id, userId));
     
     return token;
@@ -691,12 +704,18 @@ export class DatabaseStorage implements IStorage {
     if (!user) {
       return undefined;
     }
+
+    // Check if token has expired
+    if (user.verificationTokenExpires && new Date() > user.verificationTokenExpires) {
+      return undefined;
+    }
     
     const [updated] = await db
       .update(users)
       .set({
         emailVerified: true,
         verificationToken: null,
+        verificationTokenExpires: null,
         updatedAt: new Date(),
       })
       .where(eq(users.id, user.id))

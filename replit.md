@@ -17,14 +17,18 @@ Preferred communication style: Simple, everyday language.
 
 ### Backend
 -   **Server**: Express.js with TypeScript, RESTful API design.
--   **Authentication**: Cookie-based authentication with bcrypt, custom middleware, WebAuthn biometric authentication.
+-   **Authentication**: Hybrid authentication system supporting:
+    -   **Traditional Auth**: Username/password with bcrypt hashing, email verification (lenient mode), WebAuthn biometric authentication
+    -   **OAuth (Replit Auth)**: Google, GitHub, Apple, and X (Twitter) login via Replit Auth integration
+    -   **Email Verification**: SendGrid-powered verification emails with 24-hour token expiration, lenient mode (users can use app but see banner until verified)
+    -   **Session Management**: PostgreSQL-backed sessions (connect-pg-simple) with 7-day TTL for OAuth flows
 -   **Security**: Helmet.js, rate limiting, password complexity, input validation with Zod schemas.
 -   **API Design**: Resource-based endpoints, consistent error handling, Zod for request validation, shared TypeScript schemas.
 
 ### Data Storage
 -   **Database**: PostgreSQL (Neon serverless) with WebSocket support.
 -   **ORM**: Drizzle ORM.
--   **Schemas**: Comprehensive schemas covering Users, Preferences, Health metrics, Nutrition, Supplements, Challenges, Reflections, Stats, Water intake, Steps, Notes, AI conversations, Workout plans, Exercise library, Drug Library, Calendar Events, Personal Experiments, Accountability, Crews, Recipes, Running Circuits, Trails, and Biohacking.
+-   **Schemas**: Comprehensive schemas covering Users (with email verification fields and OAuth support), Sessions (OAuth session storage), Preferences, Health metrics, Nutrition, Supplements, Challenges, Reflections, Stats, Water intake, Steps, Notes, AI conversations, Workout plans, Exercise library, Drug Library, Calendar Events, Personal Experiments, Accountability, Crews, Recipes, Running Circuits, Trails, and Biohacking.
 -   **Data Access**: IStorage interface, Repository pattern, cascade deletion, date-based queries.
 
 ### Design System
@@ -48,27 +52,25 @@ Preferred communication style: Simple, everyday language.
 -   **Client Check-In System**: Weekly check-in system with progress tracking including weight, body fat %, measurements, progress photos (front/side/back), energy levels, nutrition/training adherence, and notes. Features interactive before/after photo comparison slider with drag-based interaction, fullscreen viewer, tabbed photo views, week selector, and body metrics delta visualization. Available on both client self-check-in and coach review pages.
 -   **Bug Reporting System (Nov 2025)**: Comprehensive in-app bug reporting with auto-captured environment data (browser info, device info, OS, screen resolution, current URL), severity levels (critical, high, medium, low), category classification (bug, feature request, general feedback), and optional email follow-up. Stores reports in database with status tracking (pending, reviewing, resolved, dismissed). Email notifications sent to newyice@gmail.com when configured. Accessible via sidebar "Report Bug" link.
 
-### Email Notifications (Optional Configuration)
-The bug reporting system can send email notifications to newyice@gmail.com. To enable email notifications:
+### Email Configuration (Required for Email Verification)
 
-**Option 1: Using an Email API Service (Recommended)**
-1. Sign up for an email service like SendGrid, Mailgun, or Resend
-2. Add environment variable: `EMAIL_API_KEY` with your API key
-3. Add environment variable: `EMAIL_SERVICE` with value `sendgrid`, `mailgun`, or `resend`
-4. Add environment variable: `BUG_REPORT_EMAIL` with value `newyice@gmail.com`
-5. Update server/routes.ts bug report endpoint to use the email service
+**SendGrid Setup (Required)**
+Email verification requires SendGrid API key configuration:
+1. Sign up for a free SendGrid account at https://sendgrid.com
+2. Create an API key with "Mail Send" permissions
+3. Add environment variable: `SENDGRID_API_KEY` with your API key
+4. Verify your sender email address in SendGrid (newyice@gmail.com or your domain)
 
-**Option 2: Using SMTP**
-1. Add environment variables:
-   - `SMTP_HOST` (e.g., smtp.gmail.com)
-   - `SMTP_PORT` (e.g., 587)
-   - `SMTP_USER` (your email address)
-   - `SMTP_PASS` (app password or SMTP password)
-   - `BUG_REPORT_EMAIL` (newyice@gmail.com)
-2. Install nodemailer: `npm install nodemailer @types/nodemailer`
-3. Update server/routes.ts bug report endpoint to use nodemailer
+**Email Verification Flow:**
+- New users receive verification email upon registration (traditional auth only, OAuth users auto-verified)
+- Verification tokens expire in 24 hours
+- Users can resend verification emails from the banner or verify-email page
+- Lenient mode: Users can access the app while unverified but see a reminder banner
+- Email verification status syncs across components using localStorage events
 
-**Current Status**: Email notifications are disabled by default. Bug reports are stored in the database and can be viewed via the API endpoint GET /api/bug-reports.
+**Bug Report Email Notifications (Optional)**
+Bug reports can also send email notifications to newyice@gmail.com using the same SendGrid configuration.
+Add environment variable `BUG_REPORT_EMAIL` with value `newyice@gmail.com` to enable.
 
 ### Voice Control & Accessibility
 -   **Voice Activation**: "Mentor" wake word, two-phase recognition, auto-listen/manual activation.
@@ -91,6 +93,8 @@ The bug reporting system can send email notifications to newyice@gmail.com. To e
 
 ## External Dependencies
 -   **AI Integration**: OpenAI API (GPT-4o-mini, TTS-1).
+-   **Authentication**: Replit Auth (OAuth for Google, GitHub, Apple, X).
+-   **Email Service**: SendGrid (email verification, optional bug report notifications).
 -   **Fonts**: Google Fonts CDN.
 -   **Health Data Sync**: WHOOP API (recovery, sleep, workouts, cycles + auto-sync to biomarkers), Strava API v3.
 -   **Nutrition Database**: FatSecret Nutrition API.

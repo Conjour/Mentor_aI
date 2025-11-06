@@ -69,7 +69,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes
   app.post("/api/register", authLimiter, async (req, res) => {
     try {
-      const { username, password } = insertUserSchema.parse(req.body);
+      const { username, password, email } = req.body;
+      
+      if (!username || !password) {
+        return res.status(400).json({ error: "Username and password are required" });
+      }
+      
+      if (!email) {
+        return res.status(400).json({ error: "Email is required" });
+      }
       
       const passwordCheck = validatePassword(password);
       if (!passwordCheck.valid) {
@@ -83,6 +91,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const user = await storage.createUser({ username, password });
       
+      await storage.updateUserEmail(user.id, email);
+      
+      const verificationToken = await storage.createVerificationToken(user.id);
+      
+      const { sendVerificationEmail } = await import('./emailService');
+      await sendVerificationEmail(email, username, verificationToken, req.hostname);
+      
       res.cookie('userId', user.id, { 
         httpOnly: true, 
         secure: true,
@@ -90,8 +105,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         maxAge: 30 * 24 * 60 * 60 * 1000
       });
       
-      res.json({ id: user.id, username: user.username });
+      res.json({ 
+        id: user.id, 
+        username: user.username,
+        email: email,
+        emailVerified: false,
+        message: "Registration successful. Please check your email to verify your account."
+      });
     } catch (error) {
+      console.error('Registration error:', error);
       res.status(400).json({ error: "Invalid input" });
     }
   });
@@ -118,7 +140,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         maxAge: 30 * 24 * 60 * 60 * 1000
       });
       
-      res.json({ id: user.id, username: user.username });
+      res.json({ 
+        id: user.id, 
+        username: user.username,
+        email: user.email,
+        emailVerified: user.emailVerified
+      });
     } catch (error) {
       console.error('Login error:', error);
       res.status(400).json({ error: "Invalid input" });
@@ -165,6 +192,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Password reset error:", error);
       res.status(500).json({ error: "Failed to reset password" });
+    }
+  });
+
+  app.get("/api/auth/verify-email", async (req, res) => {
+    try {
+      const { token } = req.query;
+      
+      if (!token || typeof token !== 'string') {
+        return res.status(400).json({ error: "Verification token is required" });
+      }
+      
+      const user = await storage.verifyEmailToken(token);
+      
+      if (!user) {
+        return res.status(400).json({ error: "Invalid or expired verification token" });
+      }
+      
+      res.json({ 
+        success: true, 
+        message: "Email verified successfully",
+        user: { id: user.id, username: user.username, emailVerified: user.emailVerified }
+      });
+    } catch (error) {
+      console.error("Email verification error:", error);
+      res.status(500).json({ error: "Failed to verify email" });
+    }
+  });
+
+  app.post("/api/auth/resend-verification", authLimiter, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.cookies?.userId;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      if (user.emailVerified) {
+        return res.status(400).json({ error: "Email already verified" });
+      }
+      
+      if (!user.email) {
+        return res.status(400).json({ error: "No email address on file" });
+      }
+      
+      const verificationToken = await storage.createVerificationToken(user.id);
+      
+      const { sendVerificationEmail } = await import('./emailService');
+      await sendVerificationEmail(user.email, user.username || 'User', verificationToken, req.hostname);
+      
+      res.json({ success: true, message: "Verification email sent" });
+    } catch (error) {
+      console.error("Resend verification error:", error);
+      res.status(500).json({ error: "Failed to resend verification email" });
     }
   });
 

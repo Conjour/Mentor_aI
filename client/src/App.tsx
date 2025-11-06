@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { VoiceControl } from "@/components/VoiceControl";
 import { GlobalVoiceControl } from "@/components/GlobalVoiceControl";
+import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
 import { useNotifications } from "@/hooks/useNotifications";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
@@ -93,6 +94,7 @@ import ClientCheckIns from "@/pages/ClientCheckIns";
 import CoachCheckInReview from "@/pages/CoachCheckInReview";
 import BodyComposition from "@/pages/BodyComposition";
 import BugReport from "@/pages/BugReport";
+import VerifyEmail from "@/pages/VerifyEmail";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType}) {
@@ -132,6 +134,7 @@ function Router() {
       <Route path="/register">
         <PublicRouteWrapper component={Register} />
       </Route>
+      <Route path="/verify-email" component={VerifyEmail} />
       <Route path="/privacy" component={PrivacyPolicy} />
       <Route path="/">
         <ProtectedRouteWrapper component={Dashboard} />
@@ -408,6 +411,7 @@ function AuthenticatedApp({ isVoiceOpen, setIsVoiceOpen, style }: {
             </div>
           </header>
           <main className="flex-1 overflow-auto p-6">
+            <EmailVerificationBanner />
             <Router />
           </main>
         </div>

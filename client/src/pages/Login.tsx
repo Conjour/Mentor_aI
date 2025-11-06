@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Link, useLocation } from "wouter";
 import { Sparkles, Fingerprint, Eye, EyeOff } from "lucide-react";
+import { SiGoogle, SiGithub, SiApple, SiX } from "react-icons/si";
 import {
   Dialog,
   DialogContent,
@@ -278,6 +279,50 @@ export default function Login() {
             <Fingerprint className="h-4 w-4 mr-2" />
             {isBiometricLoading ? "Authenticating..." : "Sign In with Biometrics"}
           </Button>
+
+          <div className="grid grid-cols-2 gap-2 mt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => window.location.href = "/api/auth/google"}
+              disabled={isLoading || isBiometricLoading}
+              data-testid="button-google-login"
+            >
+              <SiGoogle className="h-4 w-4 mr-2" />
+              Google
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => window.location.href = "/api/auth/github"}
+              disabled={isLoading || isBiometricLoading}
+              data-testid="button-github-login"
+            >
+              <SiGithub className="h-4 w-4 mr-2" />
+              GitHub
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => window.location.href = "/api/auth/apple"}
+              disabled={isLoading || isBiometricLoading}
+              data-testid="button-apple-login"
+            >
+              <SiApple className="h-4 w-4 mr-2" />
+              Apple
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => window.location.href = "/api/auth/x"}
+              disabled={isLoading || isBiometricLoading}
+              data-testid="button-x-login"
+            >
+              <SiX className="h-4 w-4 mr-2" />
+              X
+            </Button>
+          </div>
+
           <div className="mt-4 text-center text-sm space-y-2">
             <div>
               <span className="text-muted-foreground">Don't have an account? </span>

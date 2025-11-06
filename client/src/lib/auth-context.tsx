@@ -4,14 +4,17 @@ import { useLocation } from "wouter";
 interface User {
   id: string;
   username: string;
+  email?: string | null;
+  emailVerified?: boolean;
 }
 
 interface AuthContextType {
   user: User | null;
   login: (username: string, password: string) => Promise<void>;
-  register: (username: string, password: string) => Promise<void>;
+  register: (username: string, password: string, email: string) => Promise<void>;
   logout: () => Promise<void>;
   isLoading: boolean;
+  resendVerification: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -27,6 +30,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(JSON.parse(storedUser));
     }
     setIsLoading(false);
+
+    const handleUserUpdate = (event: CustomEvent) => {
+      setUser(event.detail);
+    };
+
+    window.addEventListener("user-updated", handleUserUpdate as EventListener);
+    return () => {
+      window.removeEventListener("user-updated", handleUserUpdate as EventListener);
+    };
   }, []);
 
   const login = async (username: string, password: string) => {
@@ -48,11 +60,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLocation("/");
   };
 
-  const register = async (username: string, password: string) => {
+  const register = async (username: string, password: string, email: string) => {
     const res = await fetch("/api/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, password, email }),
       credentials: "include",
     });
 
@@ -67,6 +79,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLocation("/");
   };
 
+  const resendVerification = async () => {
+    const res = await fetch("/api/auth/resend-verification", {
+      method: "POST",
+      credentials: "include",
+    });
+
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.error || "Failed to resend verification email");
+    }
+  };
+
   const logout = async () => {
     await fetch("/api/logout", {
       method: "POST",
@@ -78,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, isLoading }}>
+    <AuthContext.Provider value={{ user, login, register, logout, isLoading, resendVerification }}>
       {children}
     </AuthContext.Provider>
   );
