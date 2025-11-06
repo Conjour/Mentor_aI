@@ -1117,6 +1117,8 @@ export const pantryItems = pgTable("pantry_items", {
   category: text("category"),
   expiryDate: date("expiry_date"),
   notes: text("notes"),
+  imageUrl: text("image_url"),
+  aiGenerated: boolean("ai_generated").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -1130,6 +1132,8 @@ export const fridgeItems = pgTable("fridge_items", {
   category: text("category"),
   expiryDate: date("expiry_date"),
   notes: text("notes"),
+  imageUrl: text("image_url"),
+  aiGenerated: boolean("ai_generated").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
