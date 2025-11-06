@@ -440,6 +440,11 @@ export const challenges = pgTable("challenges", {
   completed: boolean("completed").default(false),
   completedAt: timestamp("completed_at"),
   date: date("date").notNull(),
+  challengeType: text("challenge_type").default('custom'),
+  targetType: text("target_type"),
+  targetValue: integer("target_value"),
+  currentProgress: integer("current_progress").default(0),
+  rewardAmount: integer("reward_amount").default(50),
 });
 
 export const tasks = pgTable("tasks", {
