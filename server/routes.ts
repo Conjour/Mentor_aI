@@ -7895,9 +7895,21 @@ Respond in this format:
       const { fatSecretClient } = await import('./fatsecret');
       const foods = await fatSecretClient.searchFoods(query, 10);
       res.json(foods);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Nutrition search error:", error);
-      res.status(500).json({ error: "Failed to search nutrition data" });
+      
+      // Check if this is an OAuth/credentials error
+      if (error.message && (error.message.includes('OAuth') || error.message.includes('credentials'))) {
+        return res.status(503).json({ 
+          error: "nutrition_unavailable",
+          message: "Nutrition database is temporarily unavailable. Please enter nutrition data manually." 
+        });
+      }
+      
+      res.status(500).json({ 
+        error: "search_failed",
+        message: "Failed to search nutrition data. Please try again or enter data manually." 
+      });
     }
   });
 
@@ -7909,9 +7921,21 @@ Respond in this format:
         return res.status(404).json({ error: "Food not found" });
       }
       res.json(food);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Get food detail error:", error);
-      res.status(500).json({ error: "Failed to fetch food details" });
+      
+      // Check if this is an OAuth/credentials error
+      if (error.message && (error.message.includes('OAuth') || error.message.includes('credentials'))) {
+        return res.status(503).json({ 
+          error: "nutrition_unavailable",
+          message: "Nutrition database is temporarily unavailable. Please enter nutrition data manually." 
+        });
+      }
+      
+      res.status(500).json({ 
+        error: "fetch_failed",
+        message: "Failed to fetch food details. Please try again or enter data manually." 
+      });
     }
   });
 

@@ -45,9 +45,10 @@ export default function RecipeBuilder() {
   const [rejectionReason, setRejectionReason] = useState<string | null>(null);
   
   // Nutrition search query
-  const { data: nutritionSearchResults, isLoading: isSearchingNutrition } = useQuery<any[]>({
+  const { data: nutritionSearchResults, isLoading: isSearchingNutrition, error: nutritionSearchError } = useQuery<any[]>({
     queryKey: [`/api/nutrition/search?query=${encodeURIComponent(nutritionSearchQuery)}`],
-    enabled: nutritionSearchQuery.length > 0
+    enabled: nutritionSearchQuery.length > 0,
+    retry: false
   });
   
   // Real-time macro validation
@@ -920,6 +921,15 @@ export default function RecipeBuilder() {
             {isSearchingNutrition ? (
               <div className="text-center py-8 text-muted-foreground">
                 Searching nutrition database...
+              </div>
+            ) : nutritionSearchError ? (
+              <div className="text-center py-8 space-y-2">
+                <p className="text-muted-foreground">
+                  Nutrition database is currently unavailable
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Please enter nutrition data manually for each ingredient
+                </p>
               </div>
             ) : nutritionSearchResults && nutritionSearchResults.length > 0 ? (
               <ScrollArea className="h-96">
