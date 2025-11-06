@@ -14,6 +14,7 @@ import {
   stravaTokens, stravaActivities, moodLogs, trainingLoad, terraUsers, terraData, terraHeartRate, terraSleep, terraGlucose, terraActivity, notificationPreferences,
   userFollows, activityPosts, postReactions, postComments, crewMessages, crewInvitations,
   crewEvents, crewEventAttendees, recipeReviews, recipeFavorites, recipeCollections, recipeCollectionItems,
+  blockedUsers, contentReports,
   coaches, coachClientRelationships, clientCheckIns, clientProfiles, bodyMetricsHistory, clientExperienceLogs, bodyCompositionScans,
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type TrainingLoad, type InsertTrainingLoad,
@@ -86,6 +87,8 @@ import {
   type RecipeFavorite, type InsertRecipeFavorite,
   type RecipeCollection, type InsertRecipeCollection,
   type RecipeCollectionItem, type InsertRecipeCollectionItem,
+  type BlockedUser, type InsertBlockedUser,
+  type ContentReport, type InsertContentReport,
   type Coach, type InsertCoach,
   type CoachClientRelationship, type InsertCoachClientRelationship,
   type ClientCheckIn, type InsertClientCheckIn,
@@ -571,6 +574,17 @@ export interface IStorage {
   getProcessedDeposit(transactionSignature: string): Promise<any | undefined>;
   createProcessedDeposit(deposit: any): Promise<any>;
   getProcessedDeposits(userId: string, limit?: number): Promise<any[]>;
+
+  // User Blocking & Safety
+  blockUser(blockerId: string, blockedId: string, reason?: string): Promise<BlockedUser>;
+  unblockUser(blockerId: string, blockedId: string): Promise<void>;
+  getBlockedUsers(userId: string): Promise<BlockedUser[]>;
+  isUserBlocked(blockerId: string, blockedId: string): Promise<boolean>;
+  
+  // Content Reporting
+  reportContent(report: InsertContentReport): Promise<ContentReport>;
+  getReports(status?: string, limit?: number): Promise<ContentReport[]>;
+  updateReportStatus(reportId: string, status: string, reviewedBy: string, reviewNotes?: string): Promise<ContentReport>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -4303,6 +4317,73 @@ export class DatabaseStorage implements IStorage {
         eq(clientCheckIns.id, id),
         eq(clientCheckIns.coachId, coachId)
       ))
+      .returning();
+    return updated;
+  }
+
+  // User Blocking & Safety
+  async blockUser(blockerId: string, blockedId: string, reason?: string): Promise<BlockedUser> {
+    const [blocked] = await db.insert(blockedUsers)
+      .values({ blockerId, blockedId, reason })
+      .returning();
+    return blocked;
+  }
+
+  async unblockUser(blockerId: string, blockedId: string): Promise<void> {
+    await db.delete(blockedUsers)
+      .where(and(
+        eq(blockedUsers.blockerId, blockerId),
+        eq(blockedUsers.blockedId, blockedId)
+      ));
+  }
+
+  async getBlockedUsers(userId: string): Promise<BlockedUser[]> {
+    return db.select()
+      .from(blockedUsers)
+      .where(eq(blockedUsers.blockerId, userId))
+      .orderBy(desc(blockedUsers.createdAt));
+  }
+
+  async isUserBlocked(blockerId: string, blockedId: string): Promise<boolean> {
+    const [result] = await db.select()
+      .from(blockedUsers)
+      .where(and(
+        eq(blockedUsers.blockerId, blockerId),
+        eq(blockedUsers.blockedId, blockedId)
+      ))
+      .limit(1);
+    return !!result;
+  }
+
+  // Content Reporting
+  async reportContent(report: InsertContentReport): Promise<ContentReport> {
+    const [created] = await db.insert(contentReports)
+      .values(report)
+      .returning();
+    return created;
+  }
+
+  async getReports(status?: string, limit: number = 50): Promise<ContentReport[]> {
+    let query = db.select().from(contentReports);
+    
+    if (status) {
+      query = query.where(eq(contentReports.status, status)) as any;
+    }
+    
+    return query
+      .orderBy(desc(contentReports.createdAt))
+      .limit(limit);
+  }
+
+  async updateReportStatus(reportId: string, status: string, reviewedBy: string, reviewNotes?: string): Promise<ContentReport> {
+    const [updated] = await db.update(contentReports)
+      .set({ 
+        status, 
+        reviewedBy, 
+        reviewNotes,
+        reviewedAt: new Date()
+      })
+      .where(eq(contentReports.id, reportId))
       .returning();
     return updated;
   }
