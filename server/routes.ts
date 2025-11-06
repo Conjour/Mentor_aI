@@ -6337,8 +6337,23 @@ User Nutrition Profile:
           "protein": grams,
           "carbs": grams,
           "fats": grams,
-          "ingredients": ["ingredient1", "ingredient2"],
-          "instructions": "Brief cooking instructions"
+          "ingredients": [
+            {
+              "item": "ingredient name",
+              "amount": "quantity with unit (e.g., 2 cups, 100g)"
+            }
+          ],
+          "instructions": "Brief summary of cooking method",
+          "detailedInstructions": [
+            "Step 1 description",
+            "Step 2 description",
+            "Step 3 description"
+          ],
+          "prepTime": minutes,
+          "cookTime": minutes,
+          "servings": number,
+          "difficulty": "easy|medium|hard",
+          "tips": "Optional cooking tips or variations"
         }
       ]
     }
@@ -6346,7 +6361,9 @@ User Nutrition Profile:
   "shoppingList": ["ingredient1", "ingredient2", ...],
   "mealPrepTips": "Tips for preparing meals in advance",
   "nutritionGuidance": "Additional nutrition advice"
-}`
+}
+
+Important: Provide detailed step-by-step cooking instructions in the detailedInstructions array. Make each step clear and actionable.`
           },
           {
             role: "user",
@@ -6354,7 +6371,7 @@ User Nutrition Profile:
           }
         ],
         temperature: 0.8,
-        max_tokens: 3000
+        max_tokens: 4000
       });
 
       const responseText = completion.choices[0]?.message?.content;
