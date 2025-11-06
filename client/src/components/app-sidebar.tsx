@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode, Sparkles, Book, Flame, Snowflake, Droplet, Crown, Trophy, Wind, Moon, ShieldAlert, Brain, Move, Coins, ShoppingCart, Stethoscope, Waves, LineChart, Share2 } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode, Sparkles, Book, Flame, Snowflake, Droplet, Crown, Trophy, Wind, Moon, ShieldAlert, Brain, Move, Coins, ShoppingCart, Stethoscope, Waves, LineChart, Share2, Ban } from "lucide-react";
 import { Link, useLocation } from "wouter";
 // N+ICE Token features disabled - marked as "coming soon"
 // import { CurrencyDisplay } from "./CurrencyDisplay";
@@ -106,6 +106,7 @@ const socialTools = [
   { title: "Coach Dashboard", url: "/coach/dashboard", icon: Users },
   { title: "Coaches", url: "/coaches", icon: Crown },
   { title: "Social Feed", url: "/social-feed", icon: Share2 },
+  { title: "Blocked Users", url: "/blocked-users", icon: Ban },
   { title: "Leaderboards", url: "/leaderboards", icon: TrendingUp },
   { title: "Accountability Partners", url: "/accountability", icon: Users },
   { title: "Crews", url: "/crews", icon: Users2 },

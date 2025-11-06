@@ -75,6 +75,12 @@ export default function SocialFeed() {
       setBlockUserId(null);
       setBlockReason("");
       toast({ description: "User blocked successfully. You will no longer see their posts." });
+    },
+    onError: () => {
+      toast({
+        variant: "destructive",
+        description: "Failed to block user. Please try again."
+      });
     }
   });
 
@@ -86,6 +92,12 @@ export default function SocialFeed() {
       setReportReason("");
       setReportDescription("");
       toast({ description: "Content reported. Our team will review it shortly." });
+    },
+    onError: () => {
+      toast({
+        variant: "destructive",
+        description: "Failed to submit report. Please try again."
+      });
     }
   });
 

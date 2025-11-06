@@ -4351,11 +4351,21 @@ export class DatabaseStorage implements IStorage {
       ));
   }
 
-  async getBlockedUsers(userId: string): Promise<BlockedUser[]> {
-    return db.select()
+  async getBlockedUsers(userId: string): Promise<any[]> {
+    const blocked = await db
+      .select({
+        id: blockedUsers.id,
+        blockerId: blockedUsers.blockerId,
+        blockedId: blockedUsers.blockedId,
+        reason: blockedUsers.reason,
+        createdAt: blockedUsers.createdAt,
+        blockedUsername: users.username
+      })
       .from(blockedUsers)
+      .leftJoin(users, eq(users.id, blockedUsers.blockedId))
       .where(eq(blockedUsers.blockerId, userId))
       .orderBy(desc(blockedUsers.createdAt));
+    return blocked;
   }
 
   async isUserBlocked(blockerId: string, blockedId: string): Promise<boolean> {

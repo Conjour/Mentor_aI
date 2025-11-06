@@ -91,6 +91,7 @@ import LifetimeCredits from "@/pages/LifetimeCredits";
 import Physiotherapy from "@/pages/Physiotherapy";
 import Hydrotherapy from "@/pages/Hydrotherapy";
 import SocialFeed from "@/pages/SocialFeed";
+import BlockedUsers from "@/pages/BlockedUsers";
 import CoachesDashboard from "@/pages/CoachesDashboard";
 import Coaches from "@/pages/Coaches";
 import ClientCheckIns from "@/pages/ClientCheckIns";
@@ -274,6 +275,9 @@ function Router() {
       </Route>
       <Route path="/social-feed">
         <ProtectedRouteWrapper component={SocialFeed} />
+      </Route>
+      <Route path="/blocked-users">
+        <ProtectedRouteWrapper component={BlockedUsers} />
       </Route>
       <Route path="/coach/dashboard">
         <ProtectedRouteWrapper component={CoachesDashboard} />
