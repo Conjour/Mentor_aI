@@ -53,14 +53,17 @@ Preferred communication style: Simple, everyday language.
 -   **Voice Input for Forms**: Continuous recognition for text areas like reflections, notes, and AI chats.
 -   **Accessibility Standards**: Browser compatibility, `data-testid` attributes, visual feedback, keyboard-accessible fallbacks, screen reader compatibility.
 
-### Blockchain & Token System (N+ICE Token)
+### Blockchain & Token System (N+ICE Token) - **DISABLED / COMING SOON**
+-   **Status**: Currently disabled to simplify initial app store deployment. Will be re-enabled when user base grows.
 -   **Platform**: Solana (devnet/mainnet-ready).
 -   **Token Standard**: SPL Token (N+ICE).
--   **Reward System**: Solana service for wallet operations, reward service for distribution, database schemas for tokenomics.
--   **Tokenomics**: Rewards for workout completion, challenges, fasting, hydration, steps, supplements, mood, habits, therapy, biomarkers, crew challenges, and streaks.
--   **Frontend**: Crypto Wallet page, sidebar integration, real-time balance.
--   **Marketplace**: Token redemption for Premium Features, Wellness Courses, Consultations, Exclusive Content, and Physical Rewards.
--   **External Wallet Integration**: Supports Phantom, Solflare, Backpack with ownership verification, secure withdrawal/deposit.
+-   **Planned Features** (when re-enabled):
+    -   Solana service for wallet operations, reward service for distribution
+    -   Tokenomics: Rewards for workout completion, challenges, fasting, hydration, steps, supplements, mood, habits, therapy, biomarkers, crew challenges, and streaks
+    -   Crypto Wallet page, sidebar integration, real-time balance
+    -   Marketplace: Token redemption for Premium Features, Wellness Courses, Consultations, Exclusive Content, and Physical Rewards
+    -   External Wallet Integration: Phantom, Solflare, Backpack with ownership verification, secure withdrawal/deposit
+-   **Implementation**: Backend services (solana.ts, reward-service.ts, marketplace-service.ts) and database schemas remain in codebase but frontend features are commented out and routes disabled.
 
 ## External Dependencies
 -   **AI Integration**: OpenAI API (GPT-4o-mini, TTS-1).
