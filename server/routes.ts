@@ -13,6 +13,7 @@ import rateLimit from "express-rate-limit";
 import multer from "multer";
 import { checkAndUpdateChallenges } from "./challenge-service";
 import { setupPushNotificationRoutes } from "./push-notifications";
+import { format } from "date-fns";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -8685,6 +8686,89 @@ Respond in this format:
           totalWhoopWorkoutMinutes: totalMinutes,
           totalWhoopCalories: totalCalories
         });
+
+        // Auto-log habits based on WHOOP workouts
+        const userHabits = await storage.getHabits(req.userId!);
+        let habitsLogged = 0;
+        let habitsFailed = 0;
+        
+        // Cache sport variations outside loop for performance
+        const sportVariations: Record<string, string[]> = {
+          'running': ['run', 'running', 'jog', 'jogging'],
+          'swimming': ['swim', 'swimming'],
+          'cycling': ['cycling', 'bike', 'biking', 'bicycle'],
+          'weightlifting': ['weightlifting', 'weight lifting', 'lifting', 'weights', 'strength training'],
+          'walking': ['walk', 'walking'],
+          'yoga': ['yoga'],
+          'pilates': ['pilates'],
+          'hiit': ['hiit', 'high intensity'],
+          'boxing': ['boxing', 'box'],
+          'rowing': ['rowing', 'row'],
+          'climbing': ['climbing', 'climb'],
+          'tennis': ['tennis'],
+          'basketball': ['basketball'],
+          'soccer': ['soccer', 'football'],
+          'golf': ['golf'],
+          'crossfit': ['crossfit', 'cross fit'],
+        };
+        
+        for (const record of results.workout.records) {
+          // Skip workouts without valid timestamps
+          if (!record.start) {
+            console.warn('WHOOP workout missing start timestamp, skipping habit auto-log');
+            continue;
+          }
+          
+          const workoutDate = format(new Date(record.start), "yyyy-MM-dd");
+          const sportName = record.score?.sport_name?.toLowerCase() || '';
+          
+          // Short-circuit if no sport name
+          if (!sportName) continue;
+          
+          // Find matching habits using fuzzy matching
+          const matchingHabits = userHabits.filter(habit => {
+            const habitName = habit.name.toLowerCase();
+            
+            // Direct match
+            if (habitName === sportName) return true;
+            
+            // Check if sport or habit matches any variation
+            for (const [key, variations] of Object.entries(sportVariations)) {
+              if (variations.some(v => sportName.includes(v)) && 
+                  variations.some(v => habitName.includes(v))) {
+                return true;
+              }
+            }
+            
+            // Partial match (sport name contains habit or vice versa)
+            return sportName.includes(habitName) || habitName.includes(sportName);
+          });
+          
+          // Log habits for this workout
+          for (const habit of matchingHabits) {
+            try {
+              const logged = await storage.logHabit({
+                habitId: habit.id,
+                userId: req.userId!,
+                date: workoutDate,
+                completed: true,
+              });
+              
+              // Only update streak once per habit per workout
+              if (logged) {
+                await storage.updateHabitStreak(habit.id, req.userId!, workoutDate);
+                habitsLogged++;
+              }
+            } catch (error) {
+              habitsFailed++;
+              console.error(`Failed to auto-log habit "${habit.name}" for workout "${sportName}":`, error);
+            }
+          }
+        }
+        
+        if (habitsLogged > 0 || habitsFailed > 0) {
+          console.log(`Auto-logged ${habitsLogged} habits from ${results.workout.records.length} WHOOP workouts (${habitsFailed} failed)`);
+        }
       }
 
       if (results.cycle?.records) {
@@ -8800,6 +8884,8 @@ Respond in this format:
           cycles: results.cycle?.records?.length || 0,
           biomarkersCreated,
           biomarkersUpdated,
+          habitsLogged: results.workout?.records ? habitsLogged : 0,
+          habitsFailed: results.workout?.records ? habitsFailed : 0,
         }
       });
     } catch (error) {
@@ -8928,6 +9014,71 @@ Respond in this format:
             rawData: workout,
           });
           console.log(`Updated workout ${id} for user ${token.userId}`);
+
+          // Auto-log matching habits (webhook)
+          if (workout.start) {
+            const userHabits = await storage.getHabits(token.userId);
+            const workoutDate = format(new Date(workout.start), "yyyy-MM-dd");
+            const sportName = workout.score?.sport_name?.toLowerCase() || '';
+            
+            if (sportName && userHabits.length > 0) {
+              const sportVariations: Record<string, string[]> = {
+                'running': ['run', 'running', 'jog', 'jogging'],
+                'swimming': ['swim', 'swimming'],
+                'cycling': ['cycling', 'bike', 'biking', 'bicycle'],
+                'weightlifting': ['weightlifting', 'weight lifting', 'lifting', 'weights', 'strength training'],
+                'walking': ['walk', 'walking'],
+                'yoga': ['yoga'],
+                'pilates': ['pilates'],
+                'hiit': ['hiit', 'high intensity'],
+                'boxing': ['boxing', 'box'],
+                'rowing': ['rowing', 'row'],
+                'climbing': ['climbing', 'climb'],
+                'tennis': ['tennis'],
+                'basketball': ['basketball'],
+                'soccer': ['soccer', 'football'],
+                'golf': ['golf'],
+                'crossfit': ['crossfit', 'cross fit'],
+              };
+              
+              const matchingHabits = userHabits.filter(habit => {
+                const habitName = habit.name.toLowerCase();
+                if (habitName === sportName) return true;
+                
+                for (const [key, variations] of Object.entries(sportVariations)) {
+                  if (variations.some(v => sportName.includes(v)) && 
+                      variations.some(v => habitName.includes(v))) {
+                    return true;
+                  }
+                }
+                
+                return sportName.includes(habitName) || habitName.includes(sportName);
+              });
+              
+              let habitsLogged = 0;
+              for (const habit of matchingHabits) {
+                try {
+                  const logged = await storage.logHabit({
+                    habitId: habit.id,
+                    userId: token.userId,
+                    date: workoutDate,
+                    completed: true,
+                  });
+                  
+                  if (logged) {
+                    await storage.updateHabitStreak(habit.id, token.userId, workoutDate);
+                    habitsLogged++;
+                  }
+                } catch (error) {
+                  console.error(`Webhook: Failed to auto-log habit "${habit.name}" for workout "${sportName}":`, error);
+                }
+              }
+              
+              if (habitsLogged > 0) {
+                console.log(`Webhook: Auto-logged ${habitsLogged} habits for WHOOP workout "${sportName}"`);
+              }
+            }
+          }
         }
       } else if (type === 'recovery.updated') {
         // For v2 webhooks, id is the sleep_id associated with the recovery
