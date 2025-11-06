@@ -599,21 +599,21 @@ export default function RecoveryScience() {
                   data-testid={`card-modality-${modality.id}`}
                 >
                   <div className="flex items-start gap-3">
-                    <Icon className={`h-5 w-5 ${modality.color}`} />
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="font-semibold">{modality.name}</h3>
-                        <Badge className={getEffectivenessColor(modality.effectiveness)}>
+                    <Icon className={`h-5 w-5 ${modality.color} flex-shrink-0`} />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <h3 className="font-semibold text-sm sm:text-base break-words flex-1 min-w-0">{modality.name}</h3>
+                        <Badge className={`${getEffectivenessColor(modality.effectiveness)} text-xs flex-shrink-0`}>
                           {modality.effectiveness}
                         </Badge>
                       </div>
                       <Badge variant="outline" className={`text-xs mb-2 ${getCategoryBadgeColor(modality.category)}`}>
                         {modality.category}
                       </Badge>
-                      <p className="text-sm text-muted-foreground mb-2">{modality.purpose}</p>
+                      <p className="text-xs sm:text-sm text-muted-foreground mb-2 break-words">{modality.purpose}</p>
                       <div className="text-xs space-y-1">
-                        <div><strong>Frequency:</strong> {modality.frequency}</div>
-                        <div><strong>Duration:</strong> {modality.duration}</div>
+                        <div className="break-words"><strong>Frequency:</strong> {modality.frequency}</div>
+                        <div className="break-words"><strong>Duration:</strong> {modality.duration}</div>
                       </div>
                     </div>
                   </div>
@@ -640,20 +640,20 @@ export default function RecoveryScience() {
                 data-testid={`card-indicator-${indicator.id}`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1">
-                    <h3 className="font-semibold mb-3">{indicator.indicator}</h3>
-                    <div className="grid grid-cols-3 gap-3 mb-3">
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold mb-3 text-sm sm:text-base break-words">{indicator.indicator}</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
                       <div className="text-sm">
-                        <Badge className="bg-green-500 mb-1">Optimal</Badge>
-                        <p className="text-xs">{indicator.optimal}</p>
+                        <Badge className="bg-green-500 mb-1 text-xs">Optimal</Badge>
+                        <p className="text-xs break-words">{indicator.optimal}</p>
                       </div>
                       <div className="text-sm">
-                        <Badge className="bg-yellow-500 mb-1">Suboptimal</Badge>
-                        <p className="text-xs">{indicator.suboptimal}</p>
+                        <Badge className="bg-yellow-500 mb-1 text-xs">Suboptimal</Badge>
+                        <p className="text-xs break-words">{indicator.suboptimal}</p>
                       </div>
                       <div className="text-sm">
-                        <Badge className="bg-red-500 mb-1">Warning</Badge>
-                        <p className="text-xs">{indicator.warning}</p>
+                        <Badge className="bg-red-500 mb-1 text-xs">Warning</Badge>
+                        <p className="text-xs break-words">{indicator.warning}</p>
                       </div>
                     </div>
                     <p className="text-xs text-muted-foreground">Click for measurement and action guidance</p>

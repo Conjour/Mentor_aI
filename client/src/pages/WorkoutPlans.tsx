@@ -1190,13 +1190,13 @@ export default function WorkoutPlans() {
                       {exerciseLibrary.map((exercise) => (
                         <Card key={exercise.id} className="p-3 hover-elevate active-elevate-2" data-testid={`card-exercise-${exercise.id}`}>
                           <div className="flex items-start gap-3">
-                            <div className="flex-1">
-                              <div className="flex items-start justify-between gap-2 flex-wrap">
-                                <div>
-                                  <h4 className="font-semibold">{exercise.name}</h4>
-                                  <p className="text-xs text-muted-foreground mt-1">{exercise.description}</p>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex-1 min-w-0">
+                                  <h4 className="font-semibold text-sm sm:text-base break-words">{exercise.name}</h4>
+                                  <p className="text-xs text-muted-foreground mt-1 break-words">{exercise.description}</p>
                                 </div>
-                                <div className="flex gap-2">
+                                <div className="flex gap-1 flex-shrink-0">
                                   <Button
                                     size="sm"
                                     variant="ghost"
@@ -1224,7 +1224,7 @@ export default function WorkoutPlans() {
                                   </Button>
                                 </div>
                               </div>
-                              <div className="flex gap-2 mt-2 flex-wrap">
+                              <div className="flex gap-1 sm:gap-2 mt-2 flex-wrap">
                                 <Badge variant="outline" className="text-xs">{exercise.category}</Badge>
                                 <Badge variant="outline" className="text-xs">{exercise.difficulty}</Badge>
                                 <Badge variant="outline" className="text-xs">{exercise.equipment}</Badge>

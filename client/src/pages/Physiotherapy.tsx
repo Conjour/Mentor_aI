@@ -740,24 +740,24 @@ export default function Physiotherapy() {
         tabIndex={0}
       >
         <div className="flex items-start gap-3">
-          <Icon className={`h-6 w-6 ${technique.color} flex-shrink-0`} />
-          <div className="flex-1">
+          <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${technique.color} flex-shrink-0`} />
+          <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2 mb-2">
-              <h3 className="font-semibold text-lg">{technique.name}</h3>
-              <Badge className={getEffectivenessColor(technique.effectiveness)}>
+              <h3 className="font-semibold text-sm sm:text-base md:text-lg break-words flex-1 min-w-0">{technique.name}</h3>
+              <Badge className={`${getEffectivenessColor(technique.effectiveness)} text-xs flex-shrink-0`}>
                 {technique.effectiveness}
               </Badge>
             </div>
-            <p className="text-sm text-muted-foreground mb-3">{technique.description}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground mb-3 break-words">{technique.description}</p>
             
             <div className="grid grid-cols-2 gap-2 text-xs mb-3">
               <div>
                 <span className="text-muted-foreground">Duration:</span>
-                <div className="font-medium">{technique.duration}</div>
+                <div className="font-medium break-words">{technique.duration}</div>
               </div>
               <div>
                 <span className="text-muted-foreground">Frequency:</span>
-                <div className="font-medium">{technique.frequency}</div>
+                <div className="font-medium break-words">{technique.frequency}</div>
               </div>
             </div>
 
@@ -788,17 +788,17 @@ export default function Physiotherapy() {
         tabIndex={0}
       >
         <div className="flex items-start gap-3">
-          <Icon className="h-6 w-6 text-primary flex-shrink-0" />
-          <div className="flex-1">
+          <Icon className="h-5 w-5 sm:h-6 sm:w-6 text-primary flex-shrink-0" />
+          <div className="flex-1 min-w-0">
             <div className="mb-2">
               <Badge variant="secondary" className="text-xs mb-2">
                 {application.category}
               </Badge>
-              <h3 className="font-semibold text-lg">{application.condition}</h3>
+              <h3 className="font-semibold text-sm sm:text-base md:text-lg break-words">{application.condition}</h3>
             </div>
-            <p className="text-sm text-muted-foreground mb-3">{application.description}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground mb-3 break-words">{application.description}</p>
             
-            <div className="text-xs text-muted-foreground">
+            <div className="text-xs text-muted-foreground break-words">
               <strong>Recommended techniques:</strong> {application.recommendedTechniques.slice(0, 2).join(', ')}
               {application.recommendedTechniques.length > 2 && ` +${application.recommendedTechniques.length - 2} more`}
             </div>
@@ -819,17 +819,17 @@ export default function Physiotherapy() {
         tabIndex={0}
       >
         <div className="flex items-start gap-3">
-          <Icon className="h-6 w-6 text-destructive flex-shrink-0" />
-          <div className="flex-1">
+          <Icon className="h-5 w-5 sm:h-6 sm:w-6 text-destructive flex-shrink-0" />
+          <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2 mb-2">
-              <h3 className="font-semibold text-lg">{safety.title}</h3>
-              <Badge className={getSeverityColor(safety.severity)}>
+              <h3 className="font-semibold text-sm sm:text-base md:text-lg break-words flex-1 min-w-0">{safety.title}</h3>
+              <Badge className={`${getSeverityColor(safety.severity)} text-xs flex-shrink-0`}>
                 {safety.severity}
               </Badge>
             </div>
-            <p className="text-sm text-muted-foreground mb-3">{safety.description}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground mb-3 break-words">{safety.description}</p>
             
-            <div className="text-xs text-muted-foreground">
+            <div className="text-xs text-muted-foreground break-words">
               <strong>Key considerations:</strong> {safety.conditions.slice(0, 2).join(', ')}
               {safety.conditions.length > 2 && ` +${safety.conditions.length - 2} more`}
             </div>
