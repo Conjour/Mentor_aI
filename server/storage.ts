@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { 
-  users, webAuthnCredentials, healthMetrics, nutritionPlans, foodLogs, supplementLogs, 
+  users, webAuthnCredentials, healthMetrics, nutritionPlans, aiMealPlans, foodLogs, supplementLogs, 
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
   priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
   notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
@@ -18,7 +18,7 @@ import {
   type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type TrainingLoad, type InsertTrainingLoad,
   type HealthMetrics, type InsertHealthMetrics,
-  type NutritionPlan, type InsertNutritionPlan, type FoodLog, type InsertFoodLog,
+  type NutritionPlan, type InsertNutritionPlan, type AiMealPlan, type InsertAiMealPlan, type FoodLog, type InsertFoodLog,
   type SupplementLog, type InsertSupplementLog, type Challenge, type InsertChallenge,
   type Task, type InsertTask, type Reflection, type InsertReflection,
   type UserStats, type Achievement, type WaterLog, type InsertWaterLog,
@@ -121,6 +121,13 @@ export interface IStorage {
   // Nutrition Plans
   getNutritionPlans(userId: string, limit?: number): Promise<NutritionPlan[]>;
   createNutritionPlan(plan: InsertNutritionPlan): Promise<NutritionPlan>;
+  
+  // AI Meal Plans
+  getAiMealPlans(userId: string, limit?: number): Promise<AiMealPlan[]>;
+  getAiMealPlan(id: string, userId: string): Promise<AiMealPlan | undefined>;
+  createAiMealPlan(plan: InsertAiMealPlan): Promise<AiMealPlan>;
+  deleteAiMealPlan(id: string, userId: string): Promise<void>;
+  updateAiMealPlanName(id: string, userId: string, planName: string): Promise<AiMealPlan>;
   
   // Food Logs
   getFoodLogs(userId: string, date: string): Promise<FoodLog[]>;
@@ -681,6 +688,36 @@ export class DatabaseStorage implements IStorage {
   async createNutritionPlan(plan: InsertNutritionPlan): Promise<NutritionPlan> {
     const [created] = await db.insert(nutritionPlans).values(plan).returning();
     return created;
+  }
+
+  async getAiMealPlans(userId: string, limit = 10): Promise<AiMealPlan[]> {
+    return db.select().from(aiMealPlans)
+      .where(eq(aiMealPlans.userId, userId))
+      .orderBy(desc(aiMealPlans.createdAt))
+      .limit(limit);
+  }
+
+  async getAiMealPlan(id: string, userId: string): Promise<AiMealPlan | undefined> {
+    const [plan] = await db.select().from(aiMealPlans)
+      .where(and(eq(aiMealPlans.id, id), eq(aiMealPlans.userId, userId)));
+    return plan;
+  }
+
+  async createAiMealPlan(plan: InsertAiMealPlan): Promise<AiMealPlan> {
+    const [created] = await db.insert(aiMealPlans).values(plan).returning();
+    return created;
+  }
+
+  async deleteAiMealPlan(id: string, userId: string): Promise<void> {
+    await db.delete(aiMealPlans).where(and(eq(aiMealPlans.id, id), eq(aiMealPlans.userId, userId)));
+  }
+
+  async updateAiMealPlanName(id: string, userId: string, planName: string): Promise<AiMealPlan> {
+    const [updated] = await db.update(aiMealPlans)
+      .set({ planName })
+      .where(and(eq(aiMealPlans.id, id), eq(aiMealPlans.userId, userId)))
+      .returning();
+    return updated;
   }
 
   async getFoodLogs(userId: string, date: string): Promise<FoodLog[]> {

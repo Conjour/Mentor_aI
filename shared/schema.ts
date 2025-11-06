@@ -117,6 +117,22 @@ export const nutritionPlans = pgTable("nutrition_plans", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const aiMealPlans = pgTable("ai_meal_plans", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  planName: text("plan_name"),
+  goals: text("goals").notNull(),
+  dietaryPreference: text("dietary_preference"),
+  allergies: text("allergies").array(),
+  mealsPerDay: integer("meals_per_day").notNull(),
+  daysToGenerate: integer("days_to_generate").notNull(),
+  calorieTarget: integer("calorie_target"),
+  macroSplit: jsonb("macro_split"), // { protein: number, carbs: number, fats: number }
+  mealPlanData: jsonb("meal_plan_data").notNull(), // The full generated meal plan
+  metadata: jsonb("metadata"), // AI generation metadata
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const foodLogs = pgTable("food_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -722,6 +738,11 @@ export const insertNutritionPlanSchema = createInsertSchema(nutritionPlans).omit
   createdAt: true,
 });
 
+export const insertAiMealPlanSchema = createInsertSchema(aiMealPlans).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertFoodLogSchema = createInsertSchema(foodLogs).omit({
   id: true,
   loggedAt: true,
@@ -987,6 +1008,9 @@ export type HealthMetrics = typeof healthMetrics.$inferSelect;
 
 export type InsertNutritionPlan = z.infer<typeof insertNutritionPlanSchema>;
 export type NutritionPlan = typeof nutritionPlans.$inferSelect;
+
+export type InsertAiMealPlan = z.infer<typeof insertAiMealPlanSchema>;
+export type AiMealPlan = typeof aiMealPlans.$inferSelect;
 
 export type InsertFoodLog = z.infer<typeof insertFoodLogSchema>;
 export type FoodLog = typeof foodLogs.$inferSelect;
