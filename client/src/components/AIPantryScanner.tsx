@@ -183,14 +183,13 @@ export default function AIPantryScanner({ userId, onItemsAdded, targetType }: AI
       
       for (const item of detectedItems) {
         await apiRequest("POST", `/api/users/${userId}/${endpoint}`, {
+          userId: userId,
           name: item.name,
           quantity: item.quantity,
           unit: item.unit,
           category: item.category,
-          expiryDate: "",
           notes: `AI detected (${item.confidence} confidence)`,
           aiGenerated: true,
-          imageUrl: imagePreview,
         });
       }
 
@@ -204,9 +203,10 @@ export default function AIPantryScanner({ userId, onItemsAdded, targetType }: AI
       setDetectedItems([]);
       setImagePreview(null);
     } catch (error) {
+      console.error('Error adding items:', error);
       toast({
         title: "Error",
-        description: "Failed to add items. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to add items. Please try again.",
         variant: "destructive",
       });
     }
