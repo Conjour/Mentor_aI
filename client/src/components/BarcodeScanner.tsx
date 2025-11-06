@@ -38,9 +38,20 @@ export function BarcodeScanner({ onScanSuccess, onClose }: BarcodeScannerProps) 
         { facingMode: "environment" },
         {
           fps: 10,
-          qrbox: { width: 250, height: 250 },
+          qrbox: { width: 300, height: 150 },
+          formatsToSupport: [
+            0,  // QR_CODE
+            8,  // EAN_13 (most common grocery barcode)
+            9,  // EAN_8
+            13, // UPC_A
+            14, // UPC_E
+            7,  // CODE_128
+            6,  // CODE_39
+          ],
+          aspectRatio: 2.0,
         },
         (decodedText) => {
+          console.log("Barcode scanned:", decodedText);
           onScanSuccess(decodedText);
           stopScanner();
         },
