@@ -62,7 +62,6 @@ const mentalTools = [
 
 const nutritionTools = [
   { title: "AI Meal Planner", url: "/ai-meal-planner", icon: Sparkles },
-  { title: "Nutrition", url: "/nutrition", icon: UtensilsCrossed },
   { title: "Nutrition Tracker", url: "/nutrition-tracker", icon: ScanBarcode },
   { title: "Nutrition Fundamentals", url: "/nutrition-fundamentals", icon: UtensilsCrossed },
   { title: "Supplementation Guide", url: "/supplementation-guide", icon: Pill },
