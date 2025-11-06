@@ -1,18 +1,35 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, boolean, jsonb, date, real } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, boolean, jsonb, date, real, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  username: text("username").unique(),
+  password: text("password"),
   email: text("email"),
+  emailVerified: boolean("email_verified").default(false),
+  verificationToken: text("verification_token"),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  profileImageUrl: text("profile_image_url"),
+  authProvider: text("auth_provider").default('local'),
   stripeCustomerId: text("stripe_customer_id"),
   stripeSubscriptionId: text("stripe_subscription_id"),
-  subscriptionTier: text("subscription_tier").default('free'), // 'free' or 'premium'
-  subscriptionStatus: text("subscription_status"), // 'active', 'canceled', 'past_due', etc.
+  subscriptionTier: text("subscription_tier").default('free'),
+  subscriptionStatus: text("subscription_status"),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const userPreferences = pgTable("user_preferences", {
@@ -735,6 +752,16 @@ export const insertUserSchema = createInsertSchema(users).pick({
   password: true,
 });
 
+export const upsertUserSchema = createInsertSchema(users).pick({
+  id: true,
+  email: true,
+  firstName: true,
+  lastName: true,
+  profileImageUrl: true,
+}).extend({
+  id: z.string(),
+});
+
 export const insertHealthMetricsSchema = createInsertSchema(healthMetrics).omit({
   id: true,
   updatedAt: true,
@@ -1017,6 +1044,7 @@ export const insertCoachProfileSchema = createInsertSchema(coachProfiles).omit({
 
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
+export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
 
 export type InsertWebAuthnCredential = z.infer<typeof insertWebAuthnCredentialSchema>;

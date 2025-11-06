@@ -16,7 +16,7 @@ import {
   crewEvents, crewEventAttendees, recipeReviews, recipeFavorites, recipeCollections, recipeCollectionItems,
   blockedUsers, contentReports, bugReports,
   coaches, coachClientRelationships, clientCheckIns, clientProfiles, bodyMetricsHistory, clientExperienceLogs, bodyCompositionScans,
-  type User, type InsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
+  type User, type InsertUser, type UpsertUser, type WebAuthnCredential, type InsertWebAuthnCredential,
   type TrainingLoad, type InsertTrainingLoad,
   type HealthMetrics, type InsertHealthMetrics,
   type NutritionPlan, type InsertNutritionPlan, type AiMealPlan, type InsertAiMealPlan, type FoodLog, type InsertFoodLog,
@@ -104,10 +104,14 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  upsertUser(user: UpsertUser): Promise<User>;
   verifyPassword(user: User, password: string): Promise<boolean>;
   deleteUser(id: string): Promise<void>;
   updateUserStripeInfo(userId: string, stripeCustomerId: string, stripeSubscriptionId: string): Promise<User>;
   updateUserSubscription(userId: string, tier: string, status: string): Promise<User>;
+  updateUserEmail(userId: string, email: string): Promise<User>;
+  createVerificationToken(userId: string): Promise<string>;
+  verifyEmailToken(token: string): Promise<User | undefined>;
 
   // WebAuthn
   createWebAuthnCredential(credential: InsertWebAuthnCredential): Promise<WebAuthnCredential>;
@@ -591,6 +595,46 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values({
+        ...userData,
+        authProvider: 'oauth',
+        emailVerified: true,
+        updatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          email: userData.email,
+          firstName: userData.firstName,
+          lastName: userData.lastName,
+          profileImageUrl: userData.profileImageUrl,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    
+    const existingStats = await db.select().from(userStats).where(eq(userStats.userId, user.id));
+    if (existingStats.length === 0) {
+      await db.insert(userStats).values({ userId: user.id });
+    }
+    
+    const existingAchievements = await db.select().from(achievements).where(eq(achievements.userId, user.id));
+    if (existingAchievements.length === 0) {
+      const defaultAchievements = [
+        { userId: user.id, name: "Week Warrior", description: "7-day streak", icon: "Flame" },
+        { userId: user.id, name: "Challenge Master", description: "10 challenges", icon: "Trophy" },
+        { userId: user.id, name: "Goal Crusher", description: "Hit all goals", icon: "Target" },
+        { userId: user.id, name: "Consistency King", description: "30-day streak", icon: "Star" },
+      ];
+      await db.insert(achievements).values(defaultAchievements);
+    }
+    
+    return user;
+  }
+
   async verifyPassword(user: User, password: string): Promise<boolean> {
     return bcrypt.compare(password, user.password);
   }
@@ -614,6 +658,50 @@ export class DatabaseStorage implements IStorage {
       .set({ subscriptionTier: tier, subscriptionStatus: status })
       .where(eq(users.id, userId))
       .returning();
+    return updated;
+  }
+
+  async updateUserEmail(userId: string, email: string): Promise<User> {
+    const [updated] = await db
+      .update(users)
+      .set({ email, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return updated;
+  }
+
+  async createVerificationToken(userId: string): Promise<string> {
+    const crypto = await import('crypto');
+    const token = crypto.randomBytes(32).toString('hex');
+    
+    await db
+      .update(users)
+      .set({ verificationToken: token, updatedAt: new Date() })
+      .where(eq(users.id, userId));
+    
+    return token;
+  }
+
+  async verifyEmailToken(token: string): Promise<User | undefined> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.verificationToken, token));
+    
+    if (!user) {
+      return undefined;
+    }
+    
+    const [updated] = await db
+      .update(users)
+      .set({
+        emailVerified: true,
+        verificationToken: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, user.id))
+      .returning();
+    
     return updated;
   }
 
