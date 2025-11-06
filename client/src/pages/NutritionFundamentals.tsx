@@ -414,7 +414,7 @@ export default function NutritionFundamentals() {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <div className="mb-6">
-        <div className="flex items-center justify-between gap-2 mb-2">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
           <h1 className="text-3xl font-bold">Nutrition Fundamentals</h1>
           <SpeakButton 
             text="Nutrition Fundamentals. Master the building blocks of nutrition for optimal health, performance, and body composition."

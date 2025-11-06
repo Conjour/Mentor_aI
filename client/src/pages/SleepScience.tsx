@@ -576,7 +576,7 @@ export default function SleepScience() {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <div className="mb-6">
-        <div className="flex items-center justify-between gap-2 mb-2">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
           <h1 className="text-3xl font-bold">Sleep Science & Optimization</h1>
           <SpeakButton 
             text="Sleep Science and Optimization. Master the science of sleep to optimize recovery, performance, and well-being."

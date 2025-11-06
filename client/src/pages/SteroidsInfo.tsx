@@ -9,7 +9,7 @@ export default function SteroidsInfo() {
     <div className="h-full overflow-auto p-4 md:p-6">
       <div className="max-w-6xl mx-auto space-y-6">
         <div>
-          <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
             <h1 className="text-3xl font-bold">Steroids & Performance Enhancing Drugs</h1>
             <SpeakButton 
               text="Steroids and Performance Enhancing Drugs. Educational Information Only. Always consult a licensed physician before taking any steroids or performance-enhancing drugs."
