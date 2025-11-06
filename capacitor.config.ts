@@ -71,6 +71,9 @@ const config: CapacitorConfig = {
       smallIcon: "ic_stat_notify",
       iconColor: "#14b8a6",
     },
+    PushNotifications: {
+      presentationOptions: ["badge", "sound", "alert"]
+    },
     // Keyboard behavior optimization
     Keyboard: {
       resize: 'body',

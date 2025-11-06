@@ -12,6 +12,7 @@ import { requireAuth, validateUserAccess, type AuthRequest } from "./auth";
 import rateLimit from "express-rate-limit";
 import multer from "multer";
 import { checkAndUpdateChallenges } from "./challenge-service";
+import { setupPushNotificationRoutes } from "./push-notifications";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -12712,6 +12713,9 @@ Respond in this format:
       res.status(500).json({ error: "Failed to review check-in" });
     }
   });
+
+  // Setup push notification routes
+  setupPushNotificationRoutes(app);
 
   const httpServer = createServer(app);
   return httpServer;
