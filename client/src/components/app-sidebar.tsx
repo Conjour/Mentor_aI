@@ -12,7 +12,8 @@ import {
 } from "@/components/ui/sidebar";
 import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode, Sparkles, Book, Flame, Snowflake, Droplet, Crown, Trophy, Wind, Moon, ShieldAlert, Brain, Move, Coins, ShoppingCart, Stethoscope, Waves, LineChart, Share2 } from "lucide-react";
 import { Link, useLocation } from "wouter";
-import { CurrencyDisplay } from "./CurrencyDisplay";
+// N+ICE Token features disabled - marked as "coming soon"
+// import { CurrencyDisplay } from "./CurrencyDisplay";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery } from "@tanstack/react-query";
 import type { UserStats } from "@shared/schema";
@@ -92,8 +93,9 @@ const trackingTools = [
 ];
 
 const activitiesTools = [
-  { title: "N+ICE Wallet", url: "/crypto-wallet", icon: Coins },
-  { title: "Token Marketplace", url: "/marketplace", icon: ShoppingCart },
+  // N+ICE Token features disabled - marked as "coming soon"
+  // { title: "N+ICE Wallet", url: "/crypto-wallet", icon: Coins },
+  // { title: "Token Marketplace", url: "/marketplace", icon: ShoppingCart },
   { title: "Financial Journal", url: "/financial-journal", icon: Wallet },
   { title: "Financial Transactions", url: "/financial-transactions", icon: TrendingUp },
   { title: "Life bill", url: "/lifetime-credits", icon: Trophy },
@@ -486,9 +488,10 @@ export function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-        <div className="mt-4">
+        {/* N+ICE Token features disabled - marked as "coming soon" */}
+        {/* <div className="mt-4">
           <CurrencyDisplay />
-        </div>
+        </div> */}
       </SidebarFooter>
     </Sidebar>
   );

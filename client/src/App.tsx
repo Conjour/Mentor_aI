@@ -85,8 +85,9 @@ import AIMealPlanner from "@/pages/AIMealPlanner";
 import InjuryPreventionAlerts from "@/pages/InjuryPreventionAlerts";
 import Subscription from "@/pages/Subscription";
 import LifetimeCredits from "@/pages/LifetimeCredits";
-import CryptoWallet from "@/pages/CryptoWallet";
-import Marketplace from "@/pages/Marketplace";
+// N+ICE Token features disabled - marked as "coming soon"
+// import CryptoWallet from "@/pages/CryptoWallet";
+// import Marketplace from "@/pages/Marketplace";
 import Physiotherapy from "@/pages/Physiotherapy";
 import Hydrotherapy from "@/pages/Hydrotherapy";
 import SocialFeed from "@/pages/SocialFeed";
@@ -168,12 +169,13 @@ function Router() {
       <Route path="/markets">
         <ProtectedRouteWrapper component={Markets} />
       </Route>
-      <Route path="/crypto-wallet">
+      {/* N+ICE Token features disabled - marked as "coming soon" */}
+      {/* <Route path="/crypto-wallet">
         <ProtectedRouteWrapper component={CryptoWallet} />
       </Route>
       <Route path="/marketplace">
         <ProtectedRouteWrapper component={Marketplace} />
-      </Route>
+      </Route> */}
       <Route path="/tips">
         <ProtectedRouteWrapper component={Tips} />
       </Route>
