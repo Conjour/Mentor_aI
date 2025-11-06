@@ -6977,17 +6977,6 @@ Important: Provide detailed step-by-step cooking instructions in the detailedIns
     res.json({ success: true });
   });
 
-  // Lifetime Statistics (Life bill)
-  app.get("/api/users/:userId/lifetime-statistics", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
-    try {
-      const stats = await storage.getLifetimeStatistics(req.params.userId);
-      res.json(stats);
-    } catch (error) {
-      console.error("Get lifetime statistics error:", error);
-      res.status(500).json({ error: "Failed to fetch lifetime statistics" });
-    }
-  });
-
   // AI Weakness Recommendations
   app.post("/api/users/:userId/ai-weakness-recommendations", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
@@ -7354,9 +7343,7 @@ Respond in JSON format as an array of objects with this structure:
         notes,
         habits,
         reminders,
-        moodEnergyLogs,
-        priceAlerts,
-        favoriteAssets
+        moodEnergyLogs
       ] = await Promise.all([
         storage.getUser(userId),
         storage.getHealthMetrics(userId),
@@ -7374,9 +7361,7 @@ Respond in JSON format as an array of objects with this structure:
         storage.getNotes(userId),
         storage.getHabits(userId),
         storage.getReminders(userId),
-        storage.getMoodEnergyLogs(userId, '1900-01-01', new Date().toISOString().split('T')[0]),
-        storage.getPriceAlerts(userId),
-        storage.getFavoriteAssets(userId)
+        storage.getMoodEnergyLogs(userId, '1900-01-01', new Date().toISOString().split('T')[0])
       ]);
 
       const exportData = {
@@ -7397,9 +7382,7 @@ Respond in JSON format as an array of objects with this structure:
         notes,
         habits,
         reminders,
-        moodEnergyLogs,
-        priceAlerts,
-        favoriteAssets
+        moodEnergyLogs
       };
 
       if (format === 'json') {

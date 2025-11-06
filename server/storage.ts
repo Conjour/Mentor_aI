@@ -2,13 +2,13 @@ import { db } from "./db";
 import { 
   users, webAuthnCredentials, healthMetrics, nutritionPlans, aiMealPlans, foodLogs, supplementLogs, 
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
-  priceAlerts, favoriteAssets, nutritionistConversations, nutritionistMessages, workoutPlans,
+  nutritionistConversations, nutritionistMessages, workoutPlans,
   notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
   userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems, drugLibrary, skinConditions,
   wellnessTips, wellnessTipLikes,
   crews, crewMembers, crewChallenges, crewActivities, accountabilityPairs, personalExperiments, experimentLogs,
   recipes, recipeIngredients, recipeInstructions, runningCircuits, runningCircuitLogs, trails, savedTrails,
-  financialTransactions, exerciseCompletions, exercisePerformance, workoutSessions,
+  exerciseCompletions, exercisePerformance, workoutSessions,
   nonNegotiables, nonNegotiableCompletions,
   whoopTokens, whoopRecovery, whoopSleep, whoopWorkouts, whoopCycles, whoopBodyMeasurements,
   stravaTokens, stravaActivities, moodLogs, trainingLoad, terraUsers, terraData, terraHeartRate, terraSleep, terraGlucose, terraActivity, notificationPreferences,
@@ -24,7 +24,6 @@ import {
   type Task, type InsertTask, type Reflection, type InsertReflection,
   type UserStats, type Achievement, type WaterLog, type InsertWaterLog,
   type StepsLog, type InsertStepsLog,
-  type PriceAlert, type InsertPriceAlert, type FavoriteAsset, type InsertFavoriteAsset,
   type NutritionistConversation, type InsertNutritionistConversation,
   type NutritionistMessage, type InsertNutritionistMessage,
   type WorkoutPlan, type InsertWorkoutPlan,
@@ -55,7 +54,6 @@ import {
   type RecipeInstruction, type InsertRecipeInstruction,
   type RunningCircuit, type InsertRunningCircuit, type RunningCircuitLog, type InsertRunningCircuitLog,
   type Trail, type InsertTrail, type SavedTrail, type InsertSavedTrail,
-  type FinancialTransaction, type InsertFinancialTransaction,
   type WhoopToken, type InsertWhoopToken,
   type WhoopRecovery, type InsertWhoopRecovery,
   type WhoopSleep, type InsertWhoopSleep,
@@ -176,17 +174,6 @@ export interface IStorage {
   getStepsLog(userId: string, date: string): Promise<StepsLog | undefined>;
   updateStepsLog(userId: string, date: string, steps: number): Promise<StepsLog>;
   
-  // Price Alerts
-  getPriceAlerts(userId: string): Promise<PriceAlert[]>;
-  createPriceAlert(alert: InsertPriceAlert): Promise<PriceAlert>;
-  deletePriceAlert(id: string, userId: string): Promise<void>;
-  updatePriceAlertStatus(id: string, userId: string, isActive: boolean): Promise<PriceAlert>;
-  
-  // Favorite Assets
-  getFavoriteAssets(userId: string): Promise<FavoriteAsset[]>;
-  addFavoriteAsset(favorite: InsertFavoriteAsset): Promise<FavoriteAsset>;
-  removeFavoriteAsset(id: string, userId: string): Promise<void>;
-  
   // Nutritionist Chat
   getConversations(userId: string): Promise<NutritionistConversation[]>;
   getConversation(id: string, userId: string): Promise<NutritionistConversation | undefined>;
@@ -236,22 +223,6 @@ export interface IStorage {
   createNote(note: InsertNote): Promise<Note>;
   updateNote(id: string, userId: string, data: Partial<InsertNote>): Promise<Note>;
   deleteNote(id: string, userId: string): Promise<void>;
-  getLifetimeStatistics(userId: string): Promise<{
-    totalSteps: number;
-    totalDistanceKm: number;
-    totalBeers: number;
-    totalSpirits: number;
-    totalCiders: number;
-    totalWineGlasses: number;
-    totalAlcoholSpent: number;
-    totalGamblingLoss: number;
-    totalGamblingWin: number;
-    netGambling: number;
-    allSkills: string[];
-    allWeaknesses: string[];
-    allPracticeAreas: string[];
-    journalEntryCount: number;
-  }>;
   
   // Habits
   getHabits(userId: string): Promise<Habit[]>;
@@ -411,14 +382,6 @@ export interface IStorage {
   saveTrail(savedTrail: InsertSavedTrail): Promise<SavedTrail>;
   removeSavedTrail(id: string, userId: string): Promise<void>;
   updateSavedTrail(id: string, userId: string, data: Partial<InsertSavedTrail>): Promise<SavedTrail>;
-
-  // Financial Tracking
-  getFinancialTransactions(userId: string, startDate?: string, endDate?: string): Promise<FinancialTransaction[]>;
-  getFinancialTransaction(id: string, userId: string): Promise<FinancialTransaction | undefined>;
-  createFinancialTransaction(transaction: InsertFinancialTransaction): Promise<FinancialTransaction>;
-  updateFinancialTransaction(id: string, userId: string, data: Partial<InsertFinancialTransaction>): Promise<FinancialTransaction>;
-  deleteFinancialTransaction(id: string, userId: string): Promise<void>;
-  getMonthlyFinancialSummary(userId: string, month: string): Promise<{ category: string; total: number; count: number }[]>;
 
   // WHOOP Integration
   getWhoopToken(userId: string): Promise<WhoopToken | undefined>;
@@ -973,45 +936,6 @@ export class DatabaseStorage implements IStorage {
     return created;
   }
 
-  async getPriceAlerts(userId: string): Promise<PriceAlert[]> {
-    return db.select().from(priceAlerts)
-      .where(eq(priceAlerts.userId, userId))
-      .orderBy(desc(priceAlerts.createdAt));
-  }
-
-  async createPriceAlert(alert: InsertPriceAlert): Promise<PriceAlert> {
-    const [created] = await db.insert(priceAlerts).values(alert).returning();
-    return created;
-  }
-
-  async deletePriceAlert(id: string, userId: string): Promise<void> {
-    await db.delete(priceAlerts).where(and(eq(priceAlerts.id, id), eq(priceAlerts.userId, userId)));
-  }
-
-  async updatePriceAlertStatus(id: string, userId: string, isActive: boolean): Promise<PriceAlert> {
-    const [updated] = await db
-      .update(priceAlerts)
-      .set({ isActive })
-      .where(and(eq(priceAlerts.id, id), eq(priceAlerts.userId, userId)))
-      .returning();
-    return updated;
-  }
-
-  async getFavoriteAssets(userId: string): Promise<FavoriteAsset[]> {
-    return db.select().from(favoriteAssets)
-      .where(eq(favoriteAssets.userId, userId))
-      .orderBy(desc(favoriteAssets.addedAt));
-  }
-
-  async addFavoriteAsset(favorite: InsertFavoriteAsset): Promise<FavoriteAsset> {
-    const [created] = await db.insert(favoriteAssets).values(favorite).returning();
-    return created;
-  }
-
-  async removeFavoriteAsset(id: string, userId: string): Promise<void> {
-    await db.delete(favoriteAssets).where(and(eq(favoriteAssets.id, id), eq(favoriteAssets.userId, userId)));
-  }
-
   async getConversations(userId: string): Promise<NutritionistConversation[]> {
     return db.select().from(nutritionistConversations)
       .where(eq(nutritionistConversations.userId, userId))
@@ -1301,82 +1225,6 @@ export class DatabaseStorage implements IStorage {
   async deleteNote(id: string, userId: string): Promise<void> {
     await db.delete(notes)
       .where(and(eq(notes.id, id), eq(notes.userId, userId)));
-  }
-
-  async getLifetimeStatistics(userId: string): Promise<{
-    totalSteps: number;
-    totalDistanceKm: number;
-    totalGymMinutes: number;
-    totalBeers: number;
-    totalSpirits: number;
-    totalCiders: number;
-    totalWineGlasses: number;
-    totalAlcoholSpent: number;
-    totalGamblingLoss: number;
-    totalGamblingWin: number;
-    netGambling: number;
-    totalCigarettesPacks: number;
-    allSkills: string[];
-    allWeaknesses: string[];
-    allPracticeAreas: string[];
-    journalEntryCount: number;
-  }> {
-    const userNotes = await db.select().from(notes)
-      .where(eq(notes.userId, userId));
-
-    const stats = {
-      totalSteps: 0,
-      totalDistanceKm: 0,
-      totalGymMinutes: 0,
-      totalBeers: 0,
-      totalSpirits: 0,
-      totalCiders: 0,
-      totalWineGlasses: 0,
-      totalAlcoholSpent: 0,
-      totalGamblingLoss: 0,
-      totalGamblingWin: 0,
-      netGambling: 0,
-      totalCigarettesPacks: 0,
-      allSkills: [] as string[],
-      allWeaknesses: [] as string[],
-      allPracticeAreas: [] as string[],
-      journalEntryCount: userNotes.length,
-    };
-
-    const skillsSet = new Set<string>();
-    const weaknessesSet = new Set<string>();
-    const practiceAreasSet = new Set<string>();
-
-    for (const note of userNotes) {
-      stats.totalSteps += note.stepsCount || 0;
-      stats.totalDistanceKm += note.distanceKm || 0;
-      stats.totalGymMinutes += note.gymMinutes || 0;
-      stats.totalBeers += note.beersCount || 0;
-      stats.totalSpirits += note.spiritsCount || 0;
-      stats.totalCiders += note.cidersCount || 0;
-      stats.totalWineGlasses += note.wineGlasses || 0;
-      stats.totalAlcoholSpent += note.alcoholSpent || 0;
-      stats.totalGamblingLoss += note.gamblingLoss || 0;
-      stats.totalGamblingWin += note.gamblingWin || 0;
-      stats.totalCigarettesPacks += note.cigarettesPacks || 0;
-
-      if (note.skillsLearned) {
-        note.skillsLearned.forEach(skill => skillsSet.add(skill));
-      }
-      if (note.weaknessesIdentified) {
-        note.weaknessesIdentified.forEach(weakness => weaknessesSet.add(weakness));
-      }
-      if (note.practiceAreas) {
-        note.practiceAreas.forEach(area => practiceAreasSet.add(area));
-      }
-    }
-
-    stats.netGambling = stats.totalGamblingWin - stats.totalGamblingLoss;
-    stats.allSkills = Array.from(skillsSet);
-    stats.allWeaknesses = Array.from(weaknessesSet);
-    stats.allPracticeAreas = Array.from(practiceAreasSet);
-
-    return stats;
   }
 
   async getHabits(userId: string): Promise<Habit[]> {
@@ -2854,70 +2702,6 @@ export class DatabaseStorage implements IStorage {
       .where(and(eq(savedTrails.id, id), eq(savedTrails.userId, userId)))
       .returning();
     return updated;
-  }
-
-  // Financial Tracking
-  async getFinancialTransactions(userId: string, startDate?: string, endDate?: string): Promise<FinancialTransaction[]> {
-    let query = db.select().from(financialTransactions)
-      .where(eq(financialTransactions.userId, userId))
-      .$dynamic();
-
-    if (startDate && endDate) {
-      query = query.where(and(
-        gte(financialTransactions.date, startDate),
-        lte(financialTransactions.date, endDate)
-      ));
-    } else if (startDate) {
-      query = query.where(gte(financialTransactions.date, startDate));
-    } else if (endDate) {
-      query = query.where(lte(financialTransactions.date, endDate));
-    }
-
-    return query.orderBy(desc(financialTransactions.date));
-  }
-
-  async getFinancialTransaction(id: string, userId: string): Promise<FinancialTransaction | undefined> {
-    const [transaction] = await db.select().from(financialTransactions)
-      .where(and(eq(financialTransactions.id, id), eq(financialTransactions.userId, userId)));
-    return transaction;
-  }
-
-  async createFinancialTransaction(transaction: InsertFinancialTransaction): Promise<FinancialTransaction> {
-    const [created] = await db.insert(financialTransactions).values(transaction).returning();
-    return created;
-  }
-
-  async updateFinancialTransaction(id: string, userId: string, data: Partial<InsertFinancialTransaction>): Promise<FinancialTransaction> {
-    const [updated] = await db.update(financialTransactions)
-      .set(data)
-      .where(and(eq(financialTransactions.id, id), eq(financialTransactions.userId, userId)))
-      .returning();
-    return updated;
-  }
-
-  async deleteFinancialTransaction(id: string, userId: string): Promise<void> {
-    await db.delete(financialTransactions)
-      .where(and(eq(financialTransactions.id, id), eq(financialTransactions.userId, userId)));
-  }
-
-  async getMonthlyFinancialSummary(userId: string, month: string): Promise<{ category: string; total: number; count: number }[]> {
-    const startDate = `${month}-01`;
-    const endDate = `${month}-31`;
-    
-    const result = await db.select({
-      category: financialTransactions.category,
-      total: sql<number>`SUM(${financialTransactions.amount})::int`,
-      count: sql<number>`COUNT(*)::int`,
-    })
-      .from(financialTransactions)
-      .where(and(
-        eq(financialTransactions.userId, userId),
-        gte(financialTransactions.date, startDate),
-        lte(financialTransactions.date, endDate)
-      ))
-      .groupBy(financialTransactions.category);
-
-    return result;
   }
 
   // WHOOP Integration
