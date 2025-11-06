@@ -96,10 +96,6 @@ const activitiesTools = [
   // N+ICE Token features disabled - marked as "coming soon"
   // { title: "N+ICE Wallet", url: "/crypto-wallet", icon: Coins },
   // { title: "Token Marketplace", url: "/marketplace", icon: ShoppingCart },
-  { title: "Financial Journal", url: "/financial-journal", icon: Wallet },
-  { title: "Financial Transactions", url: "/financial-transactions", icon: TrendingUp },
-  { title: "Life bill", url: "/lifetime-credits", icon: Trophy },
-  { title: "Crypto Markets", url: "/markets", icon: TrendingUp },
 ];
 
 const socialTools = [

@@ -22,7 +22,6 @@ import Track from "@/pages/Track";
 import Challenges from "@/pages/Challenges";
 import Planner from "@/pages/Planner";
 import Calendar from "@/pages/Calendar";
-import Markets from "@/pages/Markets";
 import Tips from "@/pages/Tips";
 import WellnessTips from "@/pages/WellnessTips";
 import Reflection from "@/pages/Reflection";
@@ -61,8 +60,6 @@ import RecipeBuilder from "@/pages/RecipeBuilder";
 import RecipeLibrary from "@/pages/RecipeLibrary";
 import RunningCircuits from "@/pages/RunningCircuits";
 import TrailDiscovery from "@/pages/TrailDiscovery";
-import FinancialJournal from "@/pages/FinancialJournal";
-import FinancialTransactions from "@/pages/FinancialTransactions";
 import Whoop from "@/pages/Whoop";
 import WhoopLive from "@/pages/WhoopLive";
 import Terra from "@/pages/Terra";
@@ -84,7 +81,6 @@ import AIWorkoutGenerator from "@/pages/AIWorkoutGenerator";
 import AIMealPlanner from "@/pages/AIMealPlanner";
 import InjuryPreventionAlerts from "@/pages/InjuryPreventionAlerts";
 import Subscription from "@/pages/Subscription";
-import LifetimeCredits from "@/pages/LifetimeCredits";
 // N+ICE Token features disabled - marked as "coming soon"
 // import CryptoWallet from "@/pages/CryptoWallet";
 // import Marketplace from "@/pages/Marketplace";
@@ -166,9 +162,6 @@ function Router() {
       </Route>
       <Route path="/calendar">
         <ProtectedRouteWrapper component={Calendar} />
-      </Route>
-      <Route path="/markets">
-        <ProtectedRouteWrapper component={Markets} />
       </Route>
       {/* N+ICE Token features disabled - marked as "coming soon" */}
       {/* <Route path="/crypto-wallet">
@@ -306,12 +299,6 @@ function Router() {
       <Route path="/trails">
         <ProtectedRouteWrapper component={TrailDiscovery} />
       </Route>
-      <Route path="/financial-journal">
-        <ProtectedRouteWrapper component={FinancialJournal} />
-      </Route>
-      <Route path="/financial-transactions">
-        <ProtectedRouteWrapper component={FinancialTransactions} />
-      </Route>
       <Route path="/whoop">
         <ProtectedRouteWrapper component={Whoop} />
       </Route>
@@ -368,9 +355,6 @@ function Router() {
       </Route>
       <Route path="/injury-prevention-alerts">
         <ProtectedRouteWrapper component={InjuryPreventionAlerts} />
-      </Route>
-      <Route path="/lifetime-credits">
-        <ProtectedRouteWrapper component={LifetimeCredits} />
       </Route>
     </Switch>
   );
