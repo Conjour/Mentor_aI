@@ -119,6 +119,19 @@ export default function AIMealPlanner() {
       
       const todayDate = new Date().toISOString().split('T')[0];
       
+      // Format ingredients - handle both old (string) and new (object) formats
+      let servingDescription: string | undefined;
+      if (meal.ingredients && meal.ingredients.length > 0) {
+        servingDescription = meal.ingredients.map((ing: any) => {
+          if (typeof ing === 'string') {
+            return ing;
+          } else if (ing.item && ing.amount) {
+            return `${ing.amount} ${ing.item}`;
+          }
+          return String(ing);
+        }).join(', ');
+      }
+      
       return await apiRequest("POST", `/api/users/${user.id}/food-logs`, {
         userId: user.id,
         name: meal.name,
@@ -128,7 +141,7 @@ export default function AIMealPlanner() {
         fat: meal.fats,
         date: todayDate,
         mealType: meal.type,
-        servingDescription: meal.ingredients ? meal.ingredients.join(', ') : undefined
+        servingDescription
       });
     },
     onSuccess: () => {
