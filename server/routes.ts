@@ -4707,6 +4707,24 @@ Return the response as a JSON object with this structure:
   });
 
   // Workout Session routes
+  app.get("/api/users/:userId/workout-sessions", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const status = req.query.status as 'in_progress' | 'completed' | 'abandoned' | undefined;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      
+      const sessions = await storage.getWorkoutSessions(req.params.userId, {
+        status,
+        limit,
+        offset
+      });
+      res.json(sessions);
+    } catch (error) {
+      console.error("Get workout sessions error:", error);
+      res.status(500).json({ error: "Failed to fetch workout sessions" });
+    }
+  });
+
   app.get("/api/users/:userId/workout-sessions/active", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
       const date = req.query.date as string || new Date().toISOString().split('T')[0];
@@ -4715,6 +4733,20 @@ Return the response as a JSON object with this structure:
     } catch (error) {
       console.error("Get active workout session error:", error);
       res.status(500).json({ error: "Failed to fetch active workout session" });
+    }
+  });
+
+  app.get("/api/users/:userId/workout-sessions/:sessionId", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
+    try {
+      const { sessionId } = req.params;
+      const session = await storage.getWorkoutSessionById(sessionId, req.params.userId);
+      if (!session) {
+        return res.status(404).json({ error: "Workout session not found" });
+      }
+      res.json(session);
+    } catch (error) {
+      console.error("Get workout session error:", error);
+      res.status(500).json({ error: "Failed to fetch workout session" });
     }
   });
 

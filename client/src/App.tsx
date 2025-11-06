@@ -18,6 +18,7 @@ import { useState } from "react";
 import Dashboard from "@/pages/Dashboard";
 import Nutrition from "@/pages/Nutrition";
 import WorkoutPlans from "@/pages/WorkoutPlans";
+import WorkoutHistory from "@/pages/WorkoutHistory";
 import Track from "@/pages/Track";
 import Challenges from "@/pages/Challenges";
 import Planner from "@/pages/Planner";
@@ -145,6 +146,9 @@ function Router() {
       </Route>
       <Route path="/workout-tracking">
         <ProtectedRouteWrapper component={WorkoutTracking} />
+      </Route>
+      <Route path="/workout-history">
+        <ProtectedRouteWrapper component={WorkoutHistory} />
       </Route>
       <Route path="/track">
         <ProtectedRouteWrapper component={Track} />

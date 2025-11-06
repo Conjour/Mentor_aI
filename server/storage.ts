@@ -1124,6 +1124,45 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
+  async getWorkoutSessions(
+    userId: string, 
+    options?: { 
+      status?: 'in_progress' | 'completed' | 'abandoned';
+      limit?: number;
+      offset?: number;
+    }
+  ): Promise<WorkoutSession[]> {
+    let query = db.select().from(workoutSessions)
+      .where(eq(workoutSessions.userId, userId))
+      .$dynamic();
+    
+    if (options?.status) {
+      query = query.where(eq(workoutSessions.status, options.status));
+    }
+    
+    query = query.orderBy(desc(workoutSessions.date), desc(workoutSessions.startedAt));
+    
+    if (options?.limit) {
+      query = query.limit(options.limit);
+    }
+    
+    if (options?.offset) {
+      query = query.offset(options.offset);
+    }
+    
+    return await query;
+  }
+
+  async getWorkoutSessionById(sessionId: string, userId: string): Promise<WorkoutSession | undefined> {
+    const [session] = await db.select().from(workoutSessions)
+      .where(and(
+        eq(workoutSessions.id, sessionId),
+        eq(workoutSessions.userId, userId)
+      ))
+      .limit(1);
+    return session;
+  }
+
   async getNonNegotiables(userId: string): Promise<NonNegotiable[]> {
     return db.select().from(nonNegotiables)
       .where(eq(nonNegotiables.userId, userId))
@@ -1837,14 +1876,14 @@ export class DatabaseStorage implements IStorage {
         .select({
           userId: users.id,
           username: users.username,
-          score: sql<number>`COUNT(DISTINCT ${tasks.workoutPlanId})`.as('score')
+          score: sql<number>`COUNT(${workoutSessions.id})`.as('score')
         })
         .from(users)
-        .leftJoin(tasks, and(eq(tasks.userId, users.id), eq(tasks.completed, true)))
+        .leftJoin(workoutSessions, and(eq(workoutSessions.userId, users.id), eq(workoutSessions.status, 'completed')))
         .$dynamic();
 
       if (startDate) {
-        results = await query.where(gte(tasks.date, startDate)).groupBy(users.id, users.username).orderBy(desc(sql`score`));
+        results = await query.where(gte(workoutSessions.date, startDate)).groupBy(users.id, users.username).orderBy(desc(sql`score`));
       } else {
         results = await query.groupBy(users.id, users.username).orderBy(desc(sql`score`));
       }
