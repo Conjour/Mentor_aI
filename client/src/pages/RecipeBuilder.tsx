@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ChefHat, Plus, X, Share2, CheckCircle2, XCircle, Clock, Users, AlertTriangle, Info } from "lucide-react";
+import { ChefHat, Plus, X, Share2, CheckCircle2, XCircle, Clock, Users, AlertTriangle, Info, Search } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -24,6 +24,9 @@ export default function RecipeBuilder() {
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
   const [selectedRecipe, setSelectedRecipe] = useState<any>(null);
   const [editingRecipeId, setEditingRecipeId] = useState<string | null>(null);
+  const [isNutritionSearchOpen, setIsNutritionSearchOpen] = useState(false);
+  const [searchingIngredientIndex, setSearchingIngredientIndex] = useState<number | null>(null);
+  const [nutritionSearchQuery, setNutritionSearchQuery] = useState("");
   
   const [newRecipe, setNewRecipe] = useState({
     title: "",
@@ -40,6 +43,12 @@ export default function RecipeBuilder() {
   const [ingredients, setIngredients] = useState([{ name: "", amount: "", unit: "", calories: "", protein: "", carbs: "", fat: "" }]);
   const [instructions, setInstructions] = useState([{ stepNumber: 1, instruction: "" }]);
   const [rejectionReason, setRejectionReason] = useState<string | null>(null);
+  
+  // Nutrition search query
+  const { data: nutritionSearchResults, isLoading: isSearchingNutrition } = useQuery<any[]>({
+    queryKey: ['/api/nutrition/search', nutritionSearchQuery],
+    enabled: nutritionSearchQuery.length > 2
+  });
   
   // Real-time macro validation
   const macroValidation = useMemo(() => {
@@ -279,6 +288,59 @@ export default function RecipeBuilder() {
     setInstructions([...instructions, { stepNumber: instructions.length + 1, instruction: "" }]);
   };
 
+  const openNutritionSearch = (index: number) => {
+    const ingredient = ingredients[index];
+    setSearchingIngredientIndex(index);
+    setNutritionSearchQuery(ingredient.name || "");
+    setIsNutritionSearchOpen(true);
+  };
+
+  const selectNutritionData = async (food: any) => {
+    if (searchingIngredientIndex === null) return;
+
+    try {
+      const foodDetail = await fetch(`/api/nutrition/food/${food.food_id}`).then(res => res.json());
+      
+      if (foodDetail.servings && foodDetail.servings.serving) {
+        const serving = Array.isArray(foodDetail.servings.serving) 
+          ? foodDetail.servings.serving[0] 
+          : foodDetail.servings.serving;
+        
+        const updatedIngredients = [...ingredients];
+        const ingredient = updatedIngredients[searchingIngredientIndex];
+        
+        // Auto-populate macros from first serving
+        ingredient.calories = Math.round(parseFloat(serving.calories) || 0).toString();
+        ingredient.protein = Math.round(parseFloat(serving.protein || 0)).toString();
+        ingredient.carbs = Math.round(parseFloat(serving.carbohydrate || 0)).toString();
+        ingredient.fat = Math.round(parseFloat(serving.fat || 0)).toString();
+        
+        // Set amount and unit if not already set
+        if (!ingredient.amount && serving.metric_serving_amount) {
+          ingredient.amount = serving.metric_serving_amount;
+        }
+        if (!ingredient.unit && serving.metric_serving_unit) {
+          ingredient.unit = serving.metric_serving_unit;
+        }
+        
+        setIngredients(updatedIngredients);
+        setIsNutritionSearchOpen(false);
+        
+        toast({
+          title: "Nutrition data added",
+          description: `Macros for ${food.food_name} have been populated`
+        });
+      }
+    } catch (error) {
+      console.error("Error fetching food details:", error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch nutrition data",
+        variant: "destructive"
+      });
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     const variants: Record<string, { color: string; icon: any }> = {
       pending: { color: "bg-yellow-500/20 text-yellow-700 dark:text-yellow-400", icon: Clock },
@@ -384,62 +446,107 @@ export default function RecipeBuilder() {
                     <Plus className="w-4 h-4" />
                   </Button>
                 </Label>
-                <ScrollArea className="h-48">
+                <ScrollArea className="h-64">
                   {ingredients.map((ing, idx) => (
-                    <div key={idx} className="grid grid-cols-6 gap-2 mb-2">
-                      <Input
-                        data-testid={`input-ingredient-name-${idx}`}
-                        placeholder="Name"
-                        value={ing.name}
-                        onChange={(e) => {
-                          const newIngs = [...ingredients];
-                          newIngs[idx].name = e.target.value;
+                    <div key={idx} className="flex gap-2 mb-2">
+                      <div className="grid grid-cols-8 gap-2 flex-1">
+                        <Input
+                          data-testid={`input-ingredient-name-${idx}`}
+                          placeholder="Name"
+                          value={ing.name}
+                          onChange={(e) => {
+                            const newIngs = [...ingredients];
+                            newIngs[idx].name = e.target.value;
+                            setIngredients(newIngs);
+                          }}
+                          className="col-span-2"
+                        />
+                        <Input
+                          data-testid={`input-ingredient-amount-${idx}`}
+                          placeholder="Amount"
+                          value={ing.amount}
+                          onChange={(e) => {
+                            const newIngs = [...ingredients];
+                            newIngs[idx].amount = e.target.value;
+                            setIngredients(newIngs);
+                          }}
+                        />
+                        <Input
+                          data-testid={`input-ingredient-unit-${idx}`}
+                          placeholder="Unit"
+                          value={ing.unit}
+                          onChange={(e) => {
+                            const newIngs = [...ingredients];
+                            newIngs[idx].unit = e.target.value;
+                            setIngredients(newIngs);
+                          }}
+                        />
+                        <Input
+                          data-testid={`input-ingredient-calories-${idx}`}
+                          placeholder="Cal"
+                          type="number"
+                          value={ing.calories}
+                          onChange={(e) => {
+                            const newIngs = [...ingredients];
+                            newIngs[idx].calories = e.target.value;
+                            setIngredients(newIngs);
+                          }}
+                        />
+                        <Input
+                          data-testid={`input-ingredient-protein-${idx}`}
+                          placeholder="Pro"
+                          type="number"
+                          value={ing.protein}
+                          onChange={(e) => {
+                            const newIngs = [...ingredients];
+                            newIngs[idx].protein = e.target.value;
+                            setIngredients(newIngs);
+                          }}
+                        />
+                        <Input
+                          data-testid={`input-ingredient-carbs-${idx}`}
+                          placeholder="Carbs"
+                          type="number"
+                          value={ing.carbs}
+                          onChange={(e) => {
+                            const newIngs = [...ingredients];
+                            newIngs[idx].carbs = e.target.value;
+                            setIngredients(newIngs);
+                          }}
+                        />
+                        <Input
+                          data-testid={`input-ingredient-fat-${idx}`}
+                          placeholder="Fat"
+                          type="number"
+                          value={ing.fat}
+                          onChange={(e) => {
+                            const newIngs = [...ingredients];
+                            newIngs[idx].fat = e.target.value;
+                            setIngredients(newIngs);
+                          }}
+                        />
+                      </div>
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        onClick={() => openNutritionSearch(idx)}
+                        data-testid={`button-search-nutrition-${idx}`}
+                        type="button"
+                      >
+                        <Search className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => {
+                          const newIngs = ingredients.filter((_, i) => i !== idx);
                           setIngredients(newIngs);
                         }}
-                        className="col-span-2"
-                      />
-                      <Input
-                        data-testid={`input-ingredient-amount-${idx}`}
-                        placeholder="Amount"
-                        value={ing.amount}
-                        onChange={(e) => {
-                          const newIngs = [...ingredients];
-                          newIngs[idx].amount = e.target.value;
-                          setIngredients(newIngs);
-                        }}
-                      />
-                      <Input
-                        data-testid={`input-ingredient-unit-${idx}`}
-                        placeholder="Unit"
-                        value={ing.unit}
-                        onChange={(e) => {
-                          const newIngs = [...ingredients];
-                          newIngs[idx].unit = e.target.value;
-                          setIngredients(newIngs);
-                        }}
-                      />
-                      <Input
-                        data-testid={`input-ingredient-calories-${idx}`}
-                        placeholder="Cal"
-                        type="number"
-                        value={ing.calories}
-                        onChange={(e) => {
-                          const newIngs = [...ingredients];
-                          newIngs[idx].calories = e.target.value;
-                          setIngredients(newIngs);
-                        }}
-                      />
-                      <Input
-                        data-testid={`input-ingredient-protein-${idx}`}
-                        placeholder="Pro"
-                        type="number"
-                        value={ing.protein}
-                        onChange={(e) => {
-                          const newIngs = [...ingredients];
-                          newIngs[idx].protein = e.target.value;
-                          setIngredients(newIngs);
-                        }}
-                      />
+                        data-testid={`button-remove-ingredient-${idx}`}
+                        type="button"
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
                     </div>
                   ))}
                 </ScrollArea>
@@ -781,6 +888,75 @@ export default function RecipeBuilder() {
               )}
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Nutrition Search Dialog */}
+      <Dialog open={isNutritionSearchOpen} onOpenChange={setIsNutritionSearchOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Search Nutrition Database</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Input
+                placeholder="Search for ingredient..."
+                value={nutritionSearchQuery}
+                onChange={(e) => setNutritionSearchQuery(e.target.value)}
+                data-testid="input-nutrition-search"
+                autoFocus
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Search for foods to automatically populate nutrition data
+              </p>
+            </div>
+
+            {isSearchingNutrition ? (
+              <div className="text-center py-8 text-muted-foreground">
+                Searching nutrition database...
+              </div>
+            ) : nutritionSearchResults && nutritionSearchResults.length > 0 ? (
+              <ScrollArea className="h-96">
+                <div className="space-y-2">
+                  {nutritionSearchResults.map((food: any) => (
+                    <Card 
+                      key={food.food_id} 
+                      className="hover-elevate cursor-pointer"
+                      onClick={() => selectNutritionData(food)}
+                      data-testid={`nutrition-result-${food.food_id}`}
+                    >
+                      <CardContent className="p-4">
+                        <div className="flex justify-between items-start">
+                          <div className="flex-1">
+                            <p className="font-semibold">{food.food_name}</p>
+                            {food.brand_name && (
+                              <p className="text-xs text-muted-foreground">{food.brand_name}</p>
+                            )}
+                            {food.food_description && (
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {food.food_description.substring(0, 100)}...
+                              </p>
+                            )}
+                          </div>
+                          <Button size="sm" variant="outline">
+                            Select
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </ScrollArea>
+            ) : nutritionSearchQuery.length > 2 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                No foods found. Try a different search term.
+              </div>
+            ) : (
+              <div className="text-center py-8 text-muted-foreground">
+                Type at least 3 characters to search
+              </div>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

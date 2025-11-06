@@ -7884,6 +7884,37 @@ Respond in this format:
     }
   });
 
+  // Nutrition Data API Routes (FatSecret)
+  app.get("/api/nutrition/search", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const query = req.query.query as string;
+      if (!query) {
+        return res.status(400).json({ error: "Query parameter is required" });
+      }
+
+      const { fatSecretClient } = await import('./fatsecret');
+      const foods = await fatSecretClient.searchFoods(query, 10);
+      res.json(foods);
+    } catch (error) {
+      console.error("Nutrition search error:", error);
+      res.status(500).json({ error: "Failed to search nutrition data" });
+    }
+  });
+
+  app.get("/api/nutrition/food/:foodId", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const { fatSecretClient } = await import('./fatsecret');
+      const food = await fatSecretClient.getFoodById(req.params.foodId);
+      if (!food) {
+        return res.status(404).json({ error: "Food not found" });
+      }
+      res.json(food);
+    } catch (error) {
+      console.error("Get food detail error:", error);
+      res.status(500).json({ error: "Failed to fetch food details" });
+    }
+  });
+
   // Running Circuit Tracker Routes
   app.get("/api/users/:userId/running-circuits", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
