@@ -45,7 +45,7 @@ export default function WorkoutTracking() {
   const [completedExercises, setCompletedExercises] = useState<Set<string>>(new Set());
 
   const { data: workoutPlan, isLoading: planLoading } = useQuery<WorkoutPlan>({
-    queryKey: ['/api/users', user?.id, 'workout-plans', workoutPlanId],
+    queryKey: ['/api/users', user?.id, 'workout-plans', workoutPlanId, 'day', dayIndex],
     queryFn: async () => {
       const response = await fetch(`/api/users/${user?.id}/workout-plans/${workoutPlanId}`);
       if (!response.ok) throw new Error('Failed to fetch workout plan');
