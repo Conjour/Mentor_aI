@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { db } from "./db";
 import { users, workoutSessions, whoopRecovery, workoutPlans, calendarEvents } from "@shared/schema";
 import { eq, and, sql, desc } from "drizzle-orm";
-import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertMoodLogSchema, insertCoachSchema, insertCoachClientRelationshipSchema, insertClientCheckInSchema, insertClientProfileSchema, insertBodyMetricsHistorySchema, insertClientExperienceLogSchema, insertContentReportSchema, insertBugReportSchema } from "@shared/schema";
+import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertTemplateSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertMoodLogSchema, insertCoachSchema, insertCoachClientRelationshipSchema, insertClientCheckInSchema, insertClientProfileSchema, insertBodyMetricsHistorySchema, insertClientExperienceLogSchema, insertContentReportSchema, insertBugReportSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import Stripe from "stripe";
@@ -7262,6 +7262,79 @@ Respond in JSON format as an array of objects with this structure:
       console.error("AI recommendations error:", error);
       res.status(500).json({ error: "Failed to generate AI recommendations" });
     }
+  });
+
+  // Template routes
+  app.get("/api/templates", async (req: AuthRequest, res) => {
+    const userId = req.user?.id;
+    const category = req.query.category as string | undefined;
+    const templates = await storage.getTemplates(userId, category);
+    res.json(templates);
+  });
+
+  app.get("/api/templates/:templateId", requireAuth, async (req: AuthRequest, res) => {
+    const template = await storage.getTemplate(req.params.templateId);
+    if (!template) {
+      return res.status(404).json({ error: "Template not found" });
+    }
+    
+    // Only allow access to system templates or user's own templates
+    if (!template.isSystem && template.userId !== req.user!.id) {
+      return res.status(403).json({ error: "Access denied" });
+    }
+    
+    res.json(template);
+  });
+
+  app.post("/api/templates", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const data = insertTemplateSchema.parse({
+        ...req.body,
+        userId: req.user!.id,
+        isSystem: false
+      });
+      const template = await storage.createTemplate(data);
+      res.json(template);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.patch("/api/templates/:templateId", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const data = z.object({
+        name: z.string().optional(),
+        description: z.string().optional(),
+        content: z.any().optional(),
+        tags: z.array(z.string()).optional()
+      }).parse(req.body);
+      
+      const template = await storage.updateTemplate(req.params.templateId, req.user!.id, data);
+      res.json(template);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid input" });
+    }
+  });
+
+  app.delete("/api/templates/:templateId", requireAuth, async (req: AuthRequest, res) => {
+    await storage.deleteTemplate(req.params.templateId, req.user!.id);
+    res.json({ success: true });
+  });
+
+  app.post("/api/templates/:templateId/use", requireAuth, async (req: AuthRequest, res) => {
+    // Verify user can access this template before incrementing usage
+    const template = await storage.getTemplate(req.params.templateId);
+    if (!template) {
+      return res.status(404).json({ error: "Template not found" });
+    }
+    
+    // Only allow incrementing usage for system templates or user's own templates
+    if (!template.isSystem && template.userId !== req.user!.id) {
+      return res.status(403).json({ error: "Access denied" });
+    }
+    
+    await storage.incrementTemplateUsage(req.params.templateId);
+    res.json({ success: true });
   });
 
   // Habits routes
