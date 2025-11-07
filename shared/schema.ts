@@ -673,6 +673,12 @@ export const notes = pgTable("notes", {
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
   content: text("content").notNull(),
+  audioUrl: text("audio_url"), // URL to audio recording
+  audioTimestamps: jsonb("audio_timestamps"), // [{time: number, label: string}] - marked moments
+  audioDuration: integer("audio_duration"), // duration in seconds
+  tags: text("tags").array(), // for organization
+  template: text("template"), // template type if created from template
+  color: text("color"), // color coding for visual organization
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

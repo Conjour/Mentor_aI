@@ -11,10 +11,11 @@ import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { VoiceControl } from "@/components/VoiceControl";
 import { GlobalVoiceControl } from "@/components/GlobalVoiceControl";
 import { EmailVerificationBanner } from "@/components/EmailVerificationBanner";
+import { QuickNoteDialog } from "@/components/QuickNoteDialog";
 import { useNotifications } from "@/hooks/useNotifications";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { Mic } from "lucide-react";
+import { Mic, StickyNote } from "lucide-react";
 import { useState } from "react";
 import Dashboard from "@/pages/Dashboard";
 import Nutrition from "@/pages/Nutrition";
@@ -390,6 +391,7 @@ function AuthenticatedApp({ isVoiceOpen, setIsVoiceOpen, style }: {
 }) {
   useNotifications(); // Enable browser notifications for reminders
   const [showFloatingVoice, setShowFloatingVoice] = useState(true);
+  const [quickNoteOpen, setQuickNoteOpen] = useState(false);
 
   return (
     <SidebarProvider style={style as React.CSSProperties}>
@@ -399,6 +401,15 @@ function AuthenticatedApp({ isVoiceOpen, setIsVoiceOpen, style }: {
           <header className="flex items-center justify-between p-4 border-b gap-2">
             <SidebarTrigger data-testid="button-sidebar-toggle" />
             <div className="flex items-center gap-2">
+              <Button 
+                size="icon" 
+                variant="ghost"
+                onClick={() => setQuickNoteOpen(true)}
+                title="Quick Note (Ctrl+N)"
+                data-testid="button-quick-note"
+              >
+                <StickyNote className="w-4 h-4" />
+              </Button>
               <Popover open={isVoiceOpen} onOpenChange={setIsVoiceOpen}>
                 <PopoverTrigger asChild>
                   <Button size="icon" variant="ghost" data-testid="button-voice-control">
@@ -418,6 +429,7 @@ function AuthenticatedApp({ isVoiceOpen, setIsVoiceOpen, style }: {
           </main>
         </div>
         {showFloatingVoice && <GlobalVoiceControl />}
+        <QuickNoteDialog open={quickNoteOpen} onOpenChange={setQuickNoteOpen} />
       </div>
     </SidebarProvider>
   );

@@ -7,10 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { StickyNote, Plus, Trash2, Edit, Check, X, Trophy } from "lucide-react";
+import { StickyNote, Plus, Trash2, Edit, Check, X, Trophy, Tag } from "lucide-react";
 import { VoiceInput } from "@/components/VoiceInput";
+import { AudioRecorder } from "@/components/AudioRecorder";
 import type { Note } from "@shared/schema";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Badge } from "@/components/ui/badge";
 
 export default function Notes() {
   const { user } = useAuth();
@@ -36,6 +38,15 @@ export default function Notes() {
   const [skillsLearned, setSkillsLearned] = useState<string>("");
   const [weaknessesIdentified, setWeaknessesIdentified] = useState<string>("");
   const [practiceAreas, setPracticeAreas] = useState<string>("");
+
+  // Audio recording state
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [audioDuration, setAudioDuration] = useState<number>(0);
+  const [audioTimestamps, setAudioTimestamps] = useState<any[]>([]);
+
+  // Tags state
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState<string>("");
 
   const { data: notes = [], isLoading } = useQuery<Note[]>({
     queryKey: [`/api/users/${user?.id}/notes`],
@@ -64,6 +75,14 @@ export default function Notes() {
       setSkillsLearned("");
       setWeaknessesIdentified("");
       setPracticeAreas("");
+      
+      // Reset audio and tags state
+      setAudioUrl(null);
+      setAudioDuration(0);
+      setAudioTimestamps([]);
+      setTags([]);
+      setTagInput("");
+      
       toast({
         title: "Note Created",
         description: "Your note has been saved successfully!",
@@ -126,6 +145,18 @@ export default function Notes() {
         content: newContent,
       };
       
+      // Add audio recording data if available
+      if (audioUrl) {
+        data.audioUrl = audioUrl;
+        data.audioDuration = audioDuration;
+        data.audioTimestamps = audioTimestamps;
+      }
+
+      // Add tags if provided
+      if (tags.length > 0) {
+        data.tags = tags;
+      }
+      
       // Add optional life statistics if provided
       if (stepsCount) data.stepsCount = parseInt(stepsCount);
       if (distanceKm) data.distanceKm = parseFloat(distanceKm);
@@ -163,6 +194,23 @@ export default function Notes() {
     setEditingId(null);
     setEditTitle("");
     setEditContent("");
+  };
+
+  const handleAudioRecordingComplete = (url: string, duration: number, timestamps: any[]) => {
+    setAudioUrl(url);
+    setAudioDuration(duration);
+    setAudioTimestamps(timestamps);
+  };
+
+  const addTag = () => {
+    if (tagInput.trim() && !tags.includes(tagInput.trim())) {
+      setTags([...tags, tagInput.trim()]);
+      setTagInput("");
+    }
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    setTags(tags.filter(t => t !== tagToRemove));
   };
 
   if (isLoading) {
@@ -239,6 +287,39 @@ export default function Notes() {
                   testId="voice-input-content"
                 />
               </div>
+            </div>
+
+            {/* Audio Recording */}
+            <AudioRecorder onRecordingComplete={handleAudioRecordingComplete} />
+
+            {/* Tags */}
+            <div>
+              <label className="text-sm font-medium mb-2 block">Tags</label>
+              <div className="flex gap-2 mb-2">
+                <Input
+                  placeholder="Add tag..."
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && addTag()}
+                  data-testid="input-tag"
+                />
+                <Button onClick={addTag} size="icon" variant="outline" data-testid="button-add-tag">
+                  <Tag className="h-4 w-4" />
+                </Button>
+              </div>
+              {tags.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {tags.map((tag, index) => (
+                    <Badge key={index} variant="secondary" className="gap-1" data-testid={`tag-${index}`}>
+                      {tag}
+                      <X
+                        className="h-3 w-3 cursor-pointer"
+                        onClick={() => removeTag(tag)}
+                      />
+                    </Badge>
+                  ))}
+                </div>
+              )}
             </div>
             
             {/* Optional Life Statistics for End of Life Credits */}
@@ -499,10 +580,31 @@ export default function Notes() {
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-4">
                   <p className="whitespace-pre-wrap text-muted-foreground" data-testid={`text-note-content-${note.id}`}>
                     {note.content}
                   </p>
+
+                  {/* Display Tags */}
+                  {note.tags && note.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {note.tags.map((tag, index) => (
+                        <Badge key={index} variant="outline" className="gap-1" data-testid={`note-tag-${note.id}-${index}`}>
+                          <Tag className="h-3 w-3" />
+                          {tag}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Display Audio Recording */}
+                  {note.audioUrl && (
+                    <AudioRecorder
+                      existingAudioUrl={note.audioUrl}
+                      existingDuration={note.audioDuration ?? undefined}
+                      existingTimestamps={note.audioTimestamps as any}
+                    />
+                  )}
                 </CardContent>
               </>
             )}
