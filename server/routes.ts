@@ -7617,10 +7617,9 @@ Respond in JSON format as an array of objects with this structure:
   });
 
   // Accountability Partners routes
-  app.get("/api/users/:userId/accountability-pairs", requireAuth, async (req: AuthRequest, res) => {
+  app.get("/api/users/:userId/accountability-pairs", requireAuth, validateUserAccess, async (req: AuthRequest, res) => {
     try {
       const userId = req.userId!;
-      await validateUserAccess(req, res, req.params.userId);
       const pairs = await storage.getAccountabilityPairs(userId);
       res.json(pairs);
     } catch (error) {

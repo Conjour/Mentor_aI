@@ -132,10 +132,10 @@ export default function AccountabilityPartners() {
                   {activePairs.map((pair: any) => (
                     <div key={pair.id} className="flex items-center gap-4 p-4 rounded-lg border hover-elevate" data-testid={`partner-${pair.partner.id}`}>
                       <Avatar>
-                        <AvatarFallback>{pair.partner.username.slice(0, 2).toUpperCase()}</AvatarFallback>
+                        <AvatarFallback>{(pair.partner.username || pair.partner.email || 'User').slice(0, 2).toUpperCase()}</AvatarFallback>
                       </Avatar>
                       <div className="flex-1">
-                        <p className="font-semibold" data-testid={`partner-name-${pair.partner.id}`}>{pair.partner.username}</p>
+                        <p className="font-semibold" data-testid={`partner-name-${pair.partner.id}`}>{pair.partner.username || pair.partner.email || 'User'}</p>
                         <p className="text-sm text-muted-foreground">Accountability partner</p>
                       </div>
                       <Button
@@ -206,10 +206,10 @@ export default function AccountabilityPartners() {
                   {allUsers.map((u: any) => (
                     <div key={u.id} className="flex items-center gap-4 p-4 rounded-lg border hover-elevate" data-testid={`user-${u.id}`}>
                       <Avatar>
-                        <AvatarFallback>{u.username.slice(0, 2).toUpperCase()}</AvatarFallback>
+                        <AvatarFallback>{(u.username || u.email || 'User').slice(0, 2).toUpperCase()}</AvatarFallback>
                       </Avatar>
                       <div className="flex-1">
-                        <p className="font-semibold" data-testid={`user-name-${u.id}`}>{u.username}</p>
+                        <p className="font-semibold" data-testid={`user-name-${u.id}`}>{u.username || u.email || 'User'}</p>
                       </div>
                       <Button
                         size="sm"
@@ -251,10 +251,10 @@ export default function AccountabilityPartners() {
                   {pendingPairs.map((pair: any) => (
                     <div key={pair.id} className="flex items-center gap-4 p-4 rounded-lg border hover-elevate" data-testid={`request-${pair.id}`}>
                       <Avatar>
-                        <AvatarFallback>{pair.partner.username.slice(0, 2).toUpperCase()}</AvatarFallback>
+                        <AvatarFallback>{(pair.partner.username || pair.partner.email || 'User').slice(0, 2).toUpperCase()}</AvatarFallback>
                       </Avatar>
                       <div className="flex-1">
-                        <p className="font-semibold">{pair.partner.username}</p>
+                        <p className="font-semibold">{pair.partner.username || pair.partner.email || 'User'}</p>
                         <p className="text-sm text-muted-foreground">Wants to be your accountability partner</p>
                       </div>
                       <Button
@@ -293,9 +293,9 @@ export default function AccountabilityPartners() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Avatar className="h-8 w-8">
-                <AvatarFallback>{selectedPartner?.partner?.username.slice(0, 2).toUpperCase()}</AvatarFallback>
+                <AvatarFallback>{(selectedPartner?.partner?.username || selectedPartner?.partner?.email || 'User').slice(0, 2).toUpperCase()}</AvatarFallback>
               </Avatar>
-              {selectedPartner?.partner?.username}'s Progress
+              {selectedPartner?.partner?.username || selectedPartner?.partner?.email || 'User'}'s Progress
             </DialogTitle>
             <DialogDescription>Recent activity (last 7 days)</DialogDescription>
           </DialogHeader>
