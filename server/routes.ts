@@ -8649,16 +8649,38 @@ Respond in this format:
       const tokenData = await tokenResponse.json();
       const expiresAt = new Date(Date.now() + (tokenData.expires_in * 1000));
 
-      console.log("WHOOP callback: saving token for user", userId);
+      // Fetch WHOOP user profile to get whoopUserId
+      console.log("WHOOP callback: fetching user profile to get whoopUserId");
+      const profileResponse = await fetch('https://api.prod.whoop.com/developer/v2/user/profile', {
+        headers: {
+          'Authorization': `Bearer ${tokenData.access_token}`
+        }
+      });
+
+      if (!profileResponse.ok) {
+        console.error("Failed to fetch WHOOP user profile");
+        return res.redirect('/?whoop_error=profile_fetch');
+      }
+
+      const profileData = await profileResponse.json();
+      const whoopUserId = profileData.user_id?.toString();
+
+      if (!whoopUserId) {
+        console.error("WHOOP callback: No user_id in profile response");
+        return res.redirect('/?whoop_error=no_user_id');
+      }
+
+      console.log("WHOOP callback: saving token for user", userId, "whoopUserId:", whoopUserId);
       await storage.upsertWhoopToken({
         userId,
+        whoopUserId,
         accessToken: tokenData.access_token,
         refreshToken: tokenData.refresh_token,
         expiresAt,
         scope: tokenData.scope,
       });
 
-      console.log("WHOOP callback: token saved successfully");
+      console.log("WHOOP callback: token saved successfully with whoopUserId");
       res.redirect('/whoop?connected=true');
     } catch (error) {
       console.error("WHOOP callback error:", error);
