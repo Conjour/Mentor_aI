@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useTemplateNavigation } from "@/lib/template-service";
 
 type TemplateCategory = "workout_log" | "meal_plan" | "reflection" | "goal_setting" | "note";
 
@@ -31,6 +32,7 @@ const CATEGORIES: { value: TemplateCategory; label: string; description: string 
 export default function TemplateLibrary() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { navigateWithTemplate } = useTemplateNavigation();
   const [selectedCategory, setSelectedCategory] = useState<TemplateCategory>("workout_log");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -165,10 +167,12 @@ export default function TemplateLibrary() {
   };
 
   const handleUseTemplate = (template: Template) => {
-    useTemplateMutation.mutate(template.id);
+    // Navigate to the appropriate form with template data
+    // Usage count will be incremented when the user actually submits the form
+    navigateWithTemplate(template);
     toast({
-      title: "Template Applied",
-      description: `The ${template.name} template has been marked as used.`,
+      title: "Template Loaded",
+      description: `Opening ${template.name} in the creation form...`,
     });
   };
 

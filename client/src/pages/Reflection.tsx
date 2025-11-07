@@ -10,15 +10,18 @@ import { useToast } from "@/hooks/use-toast";
 import type { Reflection } from "@shared/schema";
 import { format, startOfWeek } from "date-fns";
 import { VoiceInput } from "@/components/VoiceInput";
+import { useTemplateNavigation } from "@/lib/template-service";
 
 export default function Reflection() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { getPendingTemplate, clearPendingTemplate } = useTemplateNavigation();
   const [wentWell, setWentWell] = useState("");
   const [challenges, setChallenges] = useState("");
   const [learnings, setLearnings] = useState("");
   const [goals, setGoals] = useState("");
   const [viewingReflection, setViewingReflection] = useState<Reflection | null>(null);
+  const [appliedTemplateId, setAppliedTemplateId] = useState<string | null>(null);
   
   const today = new Date();
   const currentWeekStart = startOfWeek(today, { weekStartsOn: 1 });
@@ -33,6 +36,46 @@ export default function Reflection() {
     queryKey: ['/api/users', user?.id, 'reflections', weekOfDate],
     enabled: !!user?.id && !viewingReflection,
   });
+
+  // Load pending template if navigating from template library
+  useEffect(() => {
+    const pendingTemplate = getPendingTemplate();
+    if (pendingTemplate && pendingTemplate.category === 'reflection') {
+      try {
+        // Try to parse as JSON first (structured template)
+        const content = typeof pendingTemplate.content === 'string' 
+          ? JSON.parse(pendingTemplate.content)
+          : pendingTemplate.content;
+        
+        if (content.wentWell) setWentWell(content.wentWell);
+        if (content.challenges) setChallenges(content.challenges);
+        if (content.learnings) setLearnings(content.learnings);
+        if (content.goals) setGoals(content.goals);
+        
+        setAppliedTemplateId(pendingTemplate.id);
+        clearPendingTemplate();
+        
+        toast({
+          title: "Template Applied",
+          description: `Loaded "${pendingTemplate.name}" template`,
+        });
+      } catch (e) {
+        // If not valid JSON, treat as plain text and put in first field
+        const textContent = typeof pendingTemplate.content === 'string' 
+          ? pendingTemplate.content 
+          : JSON.stringify(pendingTemplate.content);
+        
+        setWentWell(textContent);
+        setAppliedTemplateId(pendingTemplate.id);
+        clearPendingTemplate();
+        
+        toast({
+          title: "Template Applied",
+          description: `Loaded "${pendingTemplate.name}" template`,
+        });
+      }
+    }
+  }, []); // Run only on mount
 
   useEffect(() => {
     if (currentReflection && !viewingReflection) {
@@ -87,7 +130,7 @@ export default function Reflection() {
     },
   });
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const data = {
       weekOf: weekOfDate,
       wentWell: wentWell || undefined,
@@ -95,6 +138,17 @@ export default function Reflection() {
       learnings: learnings || undefined,
       goals: goals || undefined,
     };
+
+    // If a template was applied, increment its usage count
+    if (appliedTemplateId) {
+      try {
+        await apiRequest('POST', `/api/templates/${appliedTemplateId}/use`, {});
+        queryClient.invalidateQueries({ queryKey: [`/api/templates`] });
+      } catch (error) {
+        console.error('Failed to update template usage:', error);
+      }
+      setAppliedTemplateId(null); // Clear after first save
+    }
 
     if (currentReflection) {
       updateReflectionMutation.mutate({ id: currentReflection.id, ...data });
