@@ -149,6 +149,8 @@ export const aiMealPlans = pgTable("ai_meal_plans", {
   macroSplit: jsonb("macro_split"), // { protein: number, carbs: number, fats: number }
   mealPlanData: jsonb("meal_plan_data").notNull(), // The full generated meal plan
   metadata: jsonb("metadata"), // AI generation metadata
+  tags: text("tags").array(),
+  template: text("template"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -180,6 +182,7 @@ export const foodLogs = pgTable("food_logs", {
   fatSecretId: text("fatsecret_id"),
   mealType: text("meal_type"), // breakfast, lunch, dinner, snack
   numberOfServings: real("number_of_servings").default(1),
+  tags: text("tags").array(),
   loggedAt: timestamp("logged_at").defaultNow(),
   date: date("date").notNull(),
 });
@@ -464,6 +467,7 @@ export const challenges = pgTable("challenges", {
   targetValue: integer("target_value"),
   currentProgress: integer("current_progress").default(0),
   rewardAmount: integer("reward_amount").default(50),
+  tags: text("tags").array(),
 });
 
 export const tasks = pgTable("tasks", {
@@ -487,6 +491,8 @@ export const reflections = pgTable("reflections", {
   challenges: text("challenges"),
   learnings: text("learnings"),
   goals: text("goals"),
+  tags: text("tags").array(),
+  template: text("template"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -591,6 +597,8 @@ export const workoutPlans = pgTable("workout_plans", {
   totalDuration: integer("total_duration"),
   difficulty: text("difficulty"),
   focus: text("focus"),
+  tags: text("tags").array(),
+  template: text("template"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -683,6 +691,22 @@ export const notes = pgTable("notes", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const templates = pgTable("templates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }), // null for system templates
+  name: text("name").notNull(),
+  description: text("description"),
+  category: text("category").notNull(), // workout_log, meal_plan, reflection, goal_setting, note, habit, challenge
+  content: jsonb("content").notNull(), // Structured template content
+  icon: text("icon"), // Lucide icon name
+  color: text("color"), // Color theme for visual distinction
+  isSystem: boolean("is_system").default(false), // System templates vs custom user templates
+  usageCount: integer("usage_count").default(0), // Track popularity
+  tags: text("tags").array(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const habits = pgTable("habits", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -694,6 +718,7 @@ export const habits = pgTable("habits", {
   currentStreak: integer("current_streak").default(0),
   longestStreak: integer("longest_streak").default(0),
   active: boolean("active").default(true),
+  tags: text("tags").array(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -885,6 +910,13 @@ export const insertNoteSchema = createInsertSchema(notes).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+});
+
+export const insertTemplateSchema = createInsertSchema(templates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  usageCount: true,
 });
 
 export const insertHabitSchema = createInsertSchema(habits).omit({
@@ -1125,6 +1157,9 @@ export type NonNegotiableCompletion = typeof nonNegotiableCompletions.$inferSele
 
 export type InsertNote = z.infer<typeof insertNoteSchema>;
 export type Note = typeof notes.$inferSelect;
+
+export type InsertTemplate = z.infer<typeof insertTemplateSchema>;
+export type Template = typeof templates.$inferSelect;
 
 export type InsertHabit = z.infer<typeof insertHabitSchema>;
 export type Habit = typeof habits.$inferSelect;
