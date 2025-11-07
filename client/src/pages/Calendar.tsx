@@ -203,7 +203,10 @@ export default function Calendar() {
   const handleBeginWorkout = () => {
     if (selectedWorkoutEvent) {
       if (selectedWorkoutEvent.workoutPlanId) {
-        navigate(`/workout-tracking?workoutPlanId=${selectedWorkoutEvent.workoutPlanId}&date=${selectedWorkoutEvent.date}`);
+        const dayIndexParam = selectedWorkoutEvent.workoutDayIndex !== null && selectedWorkoutEvent.workoutDayIndex !== undefined
+          ? `&dayIndex=${selectedWorkoutEvent.workoutDayIndex}`
+          : '';
+        navigate(`/workout-tracking?workoutPlanId=${selectedWorkoutEvent.workoutPlanId}&date=${selectedWorkoutEvent.date}${dayIndexParam}`);
       } else {
         toast({ 
           title: "No workout plan linked", 

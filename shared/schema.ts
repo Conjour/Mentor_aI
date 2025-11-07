@@ -92,6 +92,7 @@ export const calendarEvents = pgTable("calendar_events", {
   completed: boolean("completed").default(false),
   notes: text("notes"),
   workoutPlanId: varchar("workout_plan_id").references(() => workoutPlans.id, { onDelete: "set null" }),
+  workoutDayIndex: integer("workout_day_index"), // Which day from weeklyPlan to display (0-indexed)
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

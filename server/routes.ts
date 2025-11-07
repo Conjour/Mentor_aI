@@ -6388,6 +6388,7 @@ IMPORTANT:
             endTime: timeSlot?.endTime || (timeSlot?.startTime ? addMinutes(timeSlot.startTime, workout.duration || 60) : '10:00'),
             color: '#14b8a6', // Teal color for workouts
             workoutPlanId: planId,
+            workoutDayIndex: workoutIndex, // Store which day from the weekly plan this is
             completed: false,
           }).returning();
 

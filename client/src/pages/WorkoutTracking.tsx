@@ -37,6 +37,8 @@ export default function WorkoutTracking() {
   const searchParams = new URLSearchParams(useSearch());
   const workoutPlanId = searchParams.get("workoutPlanId");
   const eventDate = searchParams.get("date") || new Date().toISOString().split('T')[0];
+  const dayIndexParam = searchParams.get("dayIndex");
+  const dayIndex = dayIndexParam !== null ? parseInt(dayIndexParam, 10) : null;
 
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
   const [logDialogOpen, setLogDialogOpen] = useState(false);
@@ -47,7 +49,29 @@ export default function WorkoutTracking() {
     queryFn: async () => {
       const response = await fetch(`/api/users/${user?.id}/workout-plans/${workoutPlanId}`);
       if (!response.ok) throw new Error('Failed to fetch workout plan');
-      return response.json();
+      const plan = await response.json();
+      
+      // Handle AI-generated workout plans with weeklyPlan structure
+      if (Array.isArray(plan.exercises) && plan.exercises.length > 0) {
+        const firstItem = plan.exercises[0];
+        // Check if exercises is actually a weeklyPlan (has dayName, day, focus, exercises)
+        if (firstItem && typeof firstItem === 'object' && 'dayName' in firstItem && 'exercises' in firstItem) {
+          // This is a weeklyPlan - extract the specific day's exercises
+          const workoutDay = dayIndex !== null && plan.exercises[dayIndex] 
+            ? plan.exercises[dayIndex] 
+            : plan.exercises[0]; // fallback to first day if index not available
+          
+          return {
+            ...plan,
+            title: workoutDay.dayName || plan.title,
+            focus: workoutDay.focus || plan.focus,
+            totalDuration: workoutDay.duration || plan.totalDuration,
+            exercises: workoutDay.exercises || [] // Extract the actual exercises array
+          };
+        }
+      }
+      
+      return plan;
     },
     enabled: !!user && !!workoutPlanId,
   });
