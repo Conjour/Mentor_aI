@@ -14,6 +14,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
+import { TagInput } from "@/components/ui/tag-input";
+import { TagFilter } from "@/components/ui/tag-filter";
+import { Badge } from "@/components/ui/badge";
 import type { Challenge } from "@shared/schema";
 
 const categoryIcons = {
@@ -35,6 +38,8 @@ export default function Challenges() {
     category: "Wellness",
     difficulty: "medium",
   });
+  const [newChallengeTags, setNewChallengeTags] = useState<string[]>([]);
+  const [filterTags, setFilterTags] = useState<string[]>([]);
   const today = new Date().toISOString().split('T')[0];
 
   const { data: challenges = [], isLoading } = useQuery<Challenge[]>({
@@ -64,11 +69,12 @@ export default function Challenges() {
   });
 
   const createMutation = useMutation({
-    mutationFn: async (data: typeof newChallenge) => {
+    mutationFn: async (data: typeof newChallenge & { tags?: string[] }) => {
       return apiRequest('POST', `/api/users/${user?.id}/challenges`, {
         ...data,
         date: today,
         challengeType: 'custom',
+        tags: newChallengeTags.length > 0 ? newChallengeTags : null,
       });
     },
     onSuccess: () => {
@@ -84,6 +90,7 @@ export default function Challenges() {
         category: "Wellness",
         difficulty: "medium",
       });
+      setNewChallengeTags([]);
     },
     onError: (error: Error) => {
       toast({
@@ -94,9 +101,20 @@ export default function Challenges() {
     },
   });
 
-  const predefinedChallenges = challenges.filter(c => c.challengeType === 'daily');
-  const customChallenges = challenges.filter(c => c.challengeType === 'custom' && !c.completed);
-  const completedChallenges = challenges.filter(c => c.completed);
+  // Get all unique tags from challenges
+  const allTags = Array.from(new Set(challenges.flatMap(c => c.tags || [])));
+
+  // Filter challenges by selected tags
+  const filterByTags = (challengeList: Challenge[]) => {
+    if (filterTags.length === 0) return challengeList;
+    return challengeList.filter(c => 
+      c.tags && filterTags.every(tag => c.tags!.includes(tag))
+    );
+  };
+
+  const predefinedChallenges = filterByTags(challenges.filter(c => c.challengeType === 'daily'));
+  const customChallenges = filterByTags(challenges.filter(c => c.challengeType === 'custom' && !c.completed));
+  const completedChallenges = filterByTags(challenges.filter(c => c.completed));
 
   const getCategoryIcon = (category: string) => {
     return categoryIcons[category as keyof typeof categoryIcons] || Snowflake;
@@ -154,6 +172,16 @@ export default function Challenges() {
                 </p>
               </div>
 
+              {challenge.tags && challenge.tags.length > 0 && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  {challenge.tags.map((tag) => (
+                    <Badge key={tag} variant="outline" className="text-xs" data-testid={`tag-${tag}-${challenge.id}`}>
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+
               {isCompleted && (
                 <div className="flex items-center gap-2 text-sm text-primary">
                   <Trophy className="h-4 w-4" />
@@ -179,6 +207,14 @@ export default function Challenges() {
           New Challenge
         </Button>
       </div>
+
+      {allTags.length > 0 && (
+        <TagFilter
+          availableTags={allTags}
+          selectedTags={filterTags}
+          onChange={setFilterTags}
+        />
+      )}
 
       <Tabs defaultValue="today" className="space-y-4">
         <TabsList>
@@ -237,6 +273,7 @@ export default function Challenges() {
                   difficulty={challenge.difficulty as 'easy' | 'medium' | 'hard'}
                   completed={false}
                   onComplete={() => completeMutation.mutate(challenge.id)}
+                  tags={challenge.tags}
                 />
               ))}
             </div>
@@ -265,6 +302,7 @@ export default function Challenges() {
                     icon={getCategoryIcon(challenge.category)}
                     difficulty={challenge.difficulty as 'easy' | 'medium' | 'hard'}
                     completed={true}
+                    tags={challenge.tags}
                   />
                 );
               })}
@@ -338,6 +376,14 @@ export default function Challenges() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="tags">Tags (optional)</Label>
+              <TagInput
+                tags={newChallengeTags}
+                onChange={setNewChallengeTags}
+                placeholder="Add tags like 'workout', 'health'..."
+              />
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setIsDialogOpen(false)}>

@@ -12,6 +12,7 @@ interface ChallengeCardProps {
   difficulty: "easy" | "medium" | "hard";
   completed?: boolean;
   onComplete?: () => void;
+  tags?: string[] | null;
 }
 
 const difficultyColors = {
@@ -27,7 +28,8 @@ export function ChallengeCard({
   icon: Icon, 
   difficulty,
   completed: initialCompleted = false,
-  onComplete 
+  onComplete,
+  tags
 }: ChallengeCardProps) {
   const [completed, setCompleted] = useState(initialCompleted);
 
@@ -55,6 +57,11 @@ export function ChallengeCard({
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <Badge variant="secondary">{category}</Badge>
+            {tags && tags.length > 0 && tags.map((tag) => (
+              <Badge key={tag} variant="outline" className="text-xs">
+                {tag}
+              </Badge>
+            ))}
             {!completed ? (
               <Button 
                 size="sm" 
