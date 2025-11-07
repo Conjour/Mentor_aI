@@ -8535,9 +8535,14 @@ Respond in this format:
   // Helper to get the correct redirect URI based on environment
   const getWhoopRedirectUri = (req: AuthRequest): string => {
     const host = req.get('host') || '';
-    if (host.includes('nutritionmentor.replit.app')) {
+    
+    // Support both custom domain and Replit domain
+    if (host.includes('mentor-a-i.pro')) {
+      return 'https://mentor-a-i.pro/api/whoop/callback';
+    } else if (host.includes('nutritionmentor.replit.app')) {
       return 'https://nutritionmentor.replit.app/api/whoop/callback';
     } else {
+      // Fallback for development or other domains
       return `https://${host}/api/whoop/callback`;
     }
   };
