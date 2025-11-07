@@ -3,7 +3,7 @@ import {
   users, webAuthnCredentials, healthMetrics, nutritionPlans, aiMealPlans, foodLogs, supplementLogs, 
   challenges, tasks, reflections, userStats, achievements, waterLogs, stepsLogs,
   nutritionistConversations, nutritionistMessages, workoutPlans,
-  notes, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
+  notes, templates, habits, habitLogs, reminders, moodEnergyLogs, menstrualCycles, exerciseLibrary,
   userPreferences, calendarEvents, pantryItems, fridgeItems, groceryListItems, drugLibrary, skinConditions,
   wellnessTips, wellnessTipLikes,
   crews, crewMembers, crewChallenges, crewActivities, accountabilityPairs, personalExperiments, experimentLogs,
@@ -34,6 +34,7 @@ import {
   type NonNegotiable, type InsertNonNegotiable,
   type NonNegotiableCompletion, type InsertNonNegotiableCompletion,
   type Note, type InsertNote,
+  type Template, type InsertTemplate,
   type Habit, type InsertHabit, type HabitLog, type InsertHabitLog,
   type Reminder, type InsertReminder,
   type MoodEnergyLog, type InsertMoodEnergyLog,
@@ -229,6 +230,14 @@ export interface IStorage {
   createNote(note: InsertNote): Promise<Note>;
   updateNote(id: string, userId: string, data: Partial<InsertNote>): Promise<Note>;
   deleteNote(id: string, userId: string): Promise<void>;
+  
+  // Templates
+  getTemplates(userId?: string, category?: string): Promise<Template[]>; // Returns system templates + user's custom templates
+  getTemplate(id: string): Promise<Template | undefined>;
+  createTemplate(template: InsertTemplate): Promise<Template>;
+  updateTemplate(id: string, userId: string, data: Partial<InsertTemplate>): Promise<Template>;
+  deleteTemplate(id: string, userId: string): Promise<void>;
+  incrementTemplateUsage(id: string): Promise<void>;
   
   // Habits
   getHabits(userId: string): Promise<Habit[]>;
@@ -1389,6 +1398,61 @@ export class DatabaseStorage implements IStorage {
   async deleteNote(id: string, userId: string): Promise<void> {
     await db.delete(notes)
       .where(and(eq(notes.id, id), eq(notes.userId, userId)));
+  }
+
+  // Templates
+  async getTemplates(userId?: string, category?: string): Promise<Template[]> {
+    const conditions = [];
+    
+    // Include system templates and optionally user's custom templates
+    if (userId) {
+      conditions.push(or(eq(templates.isSystem, true), eq(templates.userId, userId)));
+    } else {
+      conditions.push(eq(templates.isSystem, true));
+    }
+    
+    if (category) {
+      conditions.push(eq(templates.category, category));
+    }
+    
+    return db.select().from(templates)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(templates.updatedAt), desc(templates.usageCount));
+  }
+
+  async getTemplate(id: string): Promise<Template | undefined> {
+    const [template] = await db.select().from(templates)
+      .where(eq(templates.id, id));
+    return template;
+  }
+
+  async createTemplate(template: InsertTemplate): Promise<Template> {
+    const [created] = await db.insert(templates).values(template).returning();
+    return created;
+  }
+
+  async updateTemplate(id: string, userId: string, data: Partial<InsertTemplate>): Promise<Template> {
+    const [updated] = await db
+      .update(templates)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(eq(templates.id, id), eq(templates.userId, userId)))
+      .returning();
+    return updated;
+  }
+
+  async deleteTemplate(id: string, userId: string): Promise<void> {
+    await db.delete(templates)
+      .where(and(eq(templates.id, id), eq(templates.userId, userId)));
+  }
+
+  async incrementTemplateUsage(id: string): Promise<void> {
+    await db
+      .update(templates)
+      .set({ 
+        usageCount: sql`${templates.usageCount} + 1`,
+        updatedAt: new Date()
+      })
+      .where(eq(templates.id, id));
   }
 
   async getHabits(userId: string): Promise<Habit[]> {
