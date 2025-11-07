@@ -6,8 +6,8 @@ import { useLocation } from "wouter";
  * IMPORTANT: These must match the exact routes defined in App.tsx
  */
 export const TEMPLATE_ROUTE_MAP: Record<string, string> = {
-  workout_log: "/workout-history", // Workout history page with creation form
-  meal_plan: "/nutrition", // Nutrition page with meal planning
+  workout_log: "/workout-plans", // Workout Plans page with Guided Workout Builder
+  meal_plan: "/nutrition-tracker", // Nutrition Tracker page for manual food logging
   reflection: "/reflection", // Weekly reflection page (singular!)
   goal_setting: "/challenges", // Challenges/goals page
   note: "/notes", // Notes page

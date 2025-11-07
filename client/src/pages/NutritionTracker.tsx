@@ -15,6 +15,7 @@ import { Loader2, Search, Plus, X, Utensils, ScanBarcode, Apple, Flame, Activity
 import { useToast } from "@/hooks/use-toast";
 import { Html5Qrcode } from "html5-qrcode";
 import type { FoodLog } from "@shared/schema";
+import { useTemplateNavigation } from "@/lib/template-service";
 
 interface FoodSearchResult {
   food_id: string;
@@ -47,6 +48,9 @@ interface FoodDetail {
 export default function NutritionTracker() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { getPendingTemplate, clearPendingTemplate } = useTemplateNavigation();
+  const [appliedTemplateId, setAppliedTemplateId] = useState<string | null>(null);
+  const [templateFoodData, setTemplateFoodData] = useState<any>(null);
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<FoodSearchResult[]>([]);
@@ -108,8 +112,21 @@ export default function NutritionTracker() {
     mutationFn: async (foodData: any) => {
       return apiRequest('POST', `/api/users/${user?.id}/food-logs`, foodData);
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'food-logs'] });
+      
+      // If a template was applied, increment its usage count AFTER successful save
+      if (appliedTemplateId) {
+        try {
+          await apiRequest('POST', `/api/templates/${appliedTemplateId}/use`, {});
+          queryClient.invalidateQueries({ queryKey: [`/api/templates`] });
+        } catch (error) {
+          console.error('Failed to update template usage:', error);
+        }
+        setAppliedTemplateId(null); // Clear after successful save
+        setTemplateFoodData(null); // Clear template food data
+      }
+      
       setShowAddDialog(false);
       setSelectedFood(null);
       setSearchResults([]);
@@ -226,6 +243,57 @@ export default function NutritionTracker() {
     };
   }, []);
 
+  // Check for pending template on mount
+  useEffect(() => {
+    const pendingTemplate = getPendingTemplate();
+    if (pendingTemplate && pendingTemplate.category === 'meal_plan') {
+      // Template content should be meal/food data
+      const content = pendingTemplate.content;
+      
+      // Open the add dialog
+      setShowAddDialog(true);
+      
+      // Parse template content (can be JSON object or plain text)
+      if (content && typeof content === 'object') {
+        // Structured meal data
+        setTemplateFoodData({
+          name: content.name || '',
+          calories: content.calories || 0,
+          protein: content.protein || 0,
+          carbs: content.carbs || 0,
+          fat: content.fat || 0,
+          mealType: content.mealType || 'breakfast',
+          servingSize: content.servingSize || '1 serving',
+        });
+        
+        if (content.mealType) {
+          setMealType(content.mealType);
+        }
+        
+        setAppliedTemplateId(pendingTemplate.id);
+        clearPendingTemplate();
+        
+        toast({
+          title: "Template Applied",
+          description: `Loaded "${pendingTemplate.name}" meal template`,
+        });
+      } else if (typeof content === 'string') {
+        // Plain text template - just use as food name
+        setTemplateFoodData({
+          name: content,
+        });
+        
+        setAppliedTemplateId(pendingTemplate.id);
+        clearPendingTemplate();
+        
+        toast({
+          title: "Template Applied",
+          description: `Loaded "${pendingTemplate.name}" template`,
+        });
+      }
+    }
+  }, []); // Run only on mount
+
   const handleSearch = async () => {
     if (!searchQuery.trim()) return;
     setIsSearching(true);
@@ -238,6 +306,33 @@ export default function NutritionTracker() {
   };
 
   const handleAddFood = () => {
+    // If we have template food data, use that instead of selected food
+    if (templateFoodData) {
+      const foodData = {
+        userId: user?.id,
+        name: templateFoodData.name,
+        brandName: null,
+        servingSize: templateFoodData.servingSize || '1 serving',
+        servingDescription: templateFoodData.servingSize || '1 serving',
+        calories: templateFoodData.calories || 0,
+        protein: templateFoodData.protein || null,
+        carbs: templateFoodData.carbs || null,
+        fat: templateFoodData.fat || null,
+        saturatedFat: null,
+        fiber: null,
+        sugar: null,
+        sodium: null,
+        fatSecretId: null,
+        mealType: templateFoodData.mealType || mealType,
+        numberOfServings: 1,
+        date: selectedDate,
+      };
+      
+      addFoodMutation.mutate(foodData);
+      return;
+    }
+    
+    // Otherwise use normal food search flow
     if (!selectedServing || !selectedFood) return;
 
     const multiplier = numberOfServings;

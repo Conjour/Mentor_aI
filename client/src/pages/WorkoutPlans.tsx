@@ -8,6 +8,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useTemplateNavigation } from "@/lib/template-service";
 import type { WorkoutPlan, HealthMetrics, ExerciseLibrary, ExerciseCompletion, UserPreferences } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SpeakButton } from "@/components/SpeakButton";
@@ -75,6 +76,8 @@ const MEDIA_BASE = "https://exercisedb.github.io/exercisedb-api/media";
 export default function WorkoutPlans() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { getPendingTemplate, clearPendingTemplate } = useTemplateNavigation();
+  const [appliedTemplateId, setAppliedTemplateId] = useState<string | null>(null);
   const [currentPlanIndex, setCurrentPlanIndex] = useState(0);
   const [customWorkoutOpen, setCustomWorkoutOpen] = useState(false);
   const [selectedExercises, setSelectedExercises] = useState<CustomExercise[]>([]);
@@ -108,6 +111,72 @@ export default function WorkoutPlans() {
   });
 
   const userLanguage = preferences?.language || 'en';
+
+  // Check for pending template on mount
+  useEffect(() => {
+    const pendingTemplate = getPendingTemplate();
+    if (pendingTemplate && pendingTemplate.category === 'workout_log') {
+      // Template content should be an object or array of exercises
+      const content = pendingTemplate.content;
+      
+      // Open the custom workout dialog
+      setCustomWorkoutOpen(true);
+      
+      // Parse template content and populate workout builder
+      let exercises: any[] = [];
+      let title = pendingTemplate.name;
+      
+      // Handle different content formats
+      if (Array.isArray(content)) {
+        // Content is directly an array of exercises
+        exercises = content;
+      } else if (content && typeof content === 'object') {
+        // Content is an object with exercises property
+        if (content.exercises && Array.isArray(content.exercises)) {
+          exercises = content.exercises;
+        }
+        if (content.title) {
+          title = content.title;
+        }
+      } else if (typeof content === 'string') {
+        // Plain text template - use as title
+        title = content;
+      }
+      
+      // Convert template exercises to CustomExercise format
+      const customExercises: CustomExercise[] = exercises.map((ex: any) => ({
+        exercise: {
+          id: `template-${Math.random()}`, // Temporary ID
+          name: ex.name || ex.exerciseName || 'Exercise',
+          description: ex.description || '',
+          muscleGroups: Array.isArray(ex.muscleGroups) ? ex.muscleGroups : ['Full Body'],
+          muscleSubcategories: ex.muscleSubcategories || [],
+          movementPattern: ex.movementPattern || 'compound',
+          difficulty: ex.difficulty || 'intermediate',
+          equipment: ex.equipment || 'bodyweight',
+          videoUrl: ex.videoUrl || null,
+          createdAt: null,
+        } as ExerciseLibrary,
+        sets: typeof ex.sets === 'number' ? ex.sets : 3,
+        reps: ex.reps ? String(ex.reps) : '10-12',
+      }));
+      
+      // Populate form state
+      if (customExercises.length > 0) {
+        setSelectedExercises(customExercises);
+        setWizardStep(2); // Skip to review step
+      }
+      
+      setWorkoutTitle(title);
+      setAppliedTemplateId(pendingTemplate.id);
+      clearPendingTemplate();
+      
+      toast({
+        title: "Template Applied",
+        description: `Loaded "${pendingTemplate.name}" with ${customExercises.length} exercise${customExercises.length === 1 ? '' : 's'}`,
+      });
+    }
+  }, []); // Run only on mount
 
   // Fetch exercise video from ExerciseDB (API limit is 100) and translate to English if needed
   const { data: exerciseVideo, isLoading: videoLoading } = useQuery<ExerciseDBExercise | null>({
@@ -257,8 +326,20 @@ export default function WorkoutPlans() {
         focus: "custom workout"
       });
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/workout-plans`] });
+      
+      // If a template was applied, increment its usage count AFTER successful save
+      if (appliedTemplateId) {
+        try {
+          await apiRequest('POST', `/api/templates/${appliedTemplateId}/use`, {});
+          queryClient.invalidateQueries({ queryKey: [`/api/templates`] });
+        } catch (error) {
+          console.error('Failed to update template usage:', error);
+        }
+        setAppliedTemplateId(null); // Clear after successful save
+      }
+      
       setCustomWorkoutOpen(false);
       setSelectedExercises([]);
       setCurrentPlanIndex(0);
