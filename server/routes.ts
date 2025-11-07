@@ -14,6 +14,7 @@ import multer from "multer";
 import { checkAndUpdateChallenges } from "./challenge-service";
 import { setupPushNotificationRoutes } from "./push-notifications";
 import { format } from "date-fns";
+import { setupAuth } from "./replitAuth";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -65,6 +66,36 @@ function validatePassword(password: string): { valid: boolean; error?: string } 
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  
+  // Setup OAuth authentication (Replit Auth)
+  await setupAuth(app);
+  
+  // Get current user endpoint (for OAuth and cookie-based auth)
+  app.get("/api/me", async (req, res) => {
+    try {
+      const userId = req.cookies?.userId;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      res.json({
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        emailVerified: user.emailVerified
+      });
+    } catch (error) {
+      console.error('Get current user error:', error);
+      res.status(500).json({ error: "Failed to get user" });
+    }
+  });
   
   // Auth routes
   app.post("/api/register", authLimiter, async (req, res) => {

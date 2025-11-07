@@ -217,44 +217,44 @@ export default function Register() {
 
           <div className="grid grid-cols-2 gap-2">
             <Button
-              type="button"
+              asChild
               variant="outline"
-              onClick={() => window.location.href = "/api/auth/google"}
-              disabled={isLoading}
               data-testid="button-google-register"
             >
-              <SiGoogle className="h-4 w-4 mr-2" />
-              Google
+              <a href="/api/auth/google">
+                <SiGoogle className="h-4 w-4 mr-2" />
+                Google
+              </a>
             </Button>
             <Button
-              type="button"
+              asChild
               variant="outline"
-              onClick={() => window.location.href = "/api/auth/github"}
-              disabled={isLoading}
               data-testid="button-github-register"
             >
-              <SiGithub className="h-4 w-4 mr-2" />
-              GitHub
+              <a href="/api/auth/github">
+                <SiGithub className="h-4 w-4 mr-2" />
+                GitHub
+              </a>
             </Button>
             <Button
-              type="button"
+              asChild
               variant="outline"
-              onClick={() => window.location.href = "/api/auth/apple"}
-              disabled={isLoading}
               data-testid="button-apple-register"
             >
-              <SiApple className="h-4 w-4 mr-2" />
-              Apple
+              <a href="/api/auth/apple">
+                <SiApple className="h-4 w-4 mr-2" />
+                Apple
+              </a>
             </Button>
             <Button
-              type="button"
+              asChild
               variant="outline"
-              onClick={() => window.location.href = "/api/auth/x"}
-              disabled={isLoading}
               data-testid="button-x-register"
             >
-              <SiX className="h-4 w-4 mr-2" />
-              X
+              <a href="/api/auth/x">
+                <SiX className="h-4 w-4 mr-2" />
+                X
+              </a>
             </Button>
           </div>
 

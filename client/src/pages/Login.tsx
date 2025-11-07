@@ -282,44 +282,44 @@ export default function Login() {
 
           <div className="grid grid-cols-2 gap-2 mt-4">
             <Button
-              type="button"
+              asChild
               variant="outline"
-              onClick={() => window.location.href = "/api/auth/google"}
-              disabled={isLoading || isBiometricLoading}
               data-testid="button-google-login"
             >
-              <SiGoogle className="h-4 w-4 mr-2" />
-              Google
+              <a href="/api/auth/google">
+                <SiGoogle className="h-4 w-4 mr-2" />
+                Google
+              </a>
             </Button>
             <Button
-              type="button"
+              asChild
               variant="outline"
-              onClick={() => window.location.href = "/api/auth/github"}
-              disabled={isLoading || isBiometricLoading}
               data-testid="button-github-login"
             >
-              <SiGithub className="h-4 w-4 mr-2" />
-              GitHub
+              <a href="/api/auth/github">
+                <SiGithub className="h-4 w-4 mr-2" />
+                GitHub
+              </a>
             </Button>
             <Button
-              type="button"
+              asChild
               variant="outline"
-              onClick={() => window.location.href = "/api/auth/apple"}
-              disabled={isLoading || isBiometricLoading}
               data-testid="button-apple-login"
             >
-              <SiApple className="h-4 w-4 mr-2" />
-              Apple
+              <a href="/api/auth/apple">
+                <SiApple className="h-4 w-4 mr-2" />
+                Apple
+              </a>
             </Button>
             <Button
-              type="button"
+              asChild
               variant="outline"
-              onClick={() => window.location.href = "/api/auth/x"}
-              disabled={isLoading || isBiometricLoading}
               data-testid="button-x-login"
             >
-              <SiX className="h-4 w-4 mr-2" />
-              X
+              <a href="/api/auth/x">
+                <SiX className="h-4 w-4 mr-2" />
+                X
+              </a>
             </Button>
           </div>
 

@@ -113,7 +113,9 @@ export async function setupAuth(app: Express) {
   // Provider-specific OAuth routes - all redirect to unified Replit Auth
   // which shows a provider selection screen
   app.get("/api/auth/google", (req, res, next) => {
+    console.log("[OAuth] Google OAuth initiated, hostname:", req.hostname);
     ensureStrategy(req.hostname);
+    console.log("[OAuth] Strategy ensured, starting authentication");
     passport.authenticate(`replitauth:${req.hostname}`, {
       prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
@@ -145,10 +147,50 @@ export async function setupAuth(app: Express) {
   });
 
   app.get("/api/callback", (req, res, next) => {
+    console.log("[OAuth] Callback received, hostname:", req.hostname);
     ensureStrategy(req.hostname);
-    passport.authenticate(`replitauth:${req.hostname}`, {
-      successReturnToOrRedirect: "/",
-      failureRedirect: "/api/login",
+    passport.authenticate(`replitauth:${req.hostname}`, async (err: any, user: any) => {
+      console.log("[OAuth] Passport authentication completed, err:", err, "user exists:", !!user);
+      if (err || !user) {
+        console.error("OAuth callback error:", err);
+        return res.redirect("/login?error=oauth_failed");
+      }
+
+      try {
+        // Get the user ID from the claims
+        const claims = user.claims;
+        const userId = claims?.sub;
+        console.log("[OAuth] User claims:", claims ? "present" : "missing", "userId:", userId);
+        
+        if (!userId) {
+          console.error("No user ID in OAuth claims");
+          return res.redirect("/login?error=no_user_id");
+        }
+
+        // Set the userId cookie so the frontend can authenticate
+        res.cookie('userId', userId, { 
+          httpOnly: true, 
+          secure: true,
+          sameSite: 'none',
+          maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
+        });
+        console.log("[OAuth] Set userId cookie:", userId);
+
+        // Log the user in with Passport
+        req.logIn(user, (loginErr) => {
+          if (loginErr) {
+            console.error("Passport login error:", loginErr);
+            return res.redirect("/login?error=login_failed");
+          }
+          
+          console.log("[OAuth] Passport login successful, redirecting to /");
+          // Successfully authenticated - redirect to dashboard
+          res.redirect("/");
+        });
+      } catch (error) {
+        console.error("OAuth callback processing error:", error);
+        res.redirect("/login?error=processing_failed");
+      }
     })(req, res, next);
   });
 

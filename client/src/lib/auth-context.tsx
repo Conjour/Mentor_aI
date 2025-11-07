@@ -25,11 +25,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [, setLocation] = useLocation();
 
   useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
-    setIsLoading(false);
+    const checkAuth = async () => {
+      // First check localStorage for existing user data
+      const storedUser = localStorage.getItem("user");
+      if (storedUser) {
+        setUser(JSON.parse(storedUser));
+        setIsLoading(false);
+        return;
+      }
+
+      // If no localStorage data, check for cookie-based auth (OAuth)
+      try {
+        const res = await fetch("/api/me", {
+          credentials: "include",
+        });
+
+        if (res.ok) {
+          const userData = await res.json();
+          setUser(userData);
+          localStorage.setItem("user", JSON.stringify(userData));
+        }
+      } catch (error) {
+        console.error("Failed to check auth status:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    checkAuth();
 
     const handleUserUpdate = (event: CustomEvent) => {
       setUser(event.detail);
