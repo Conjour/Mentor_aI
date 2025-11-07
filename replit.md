@@ -19,7 +19,7 @@ Preferred communication style: Simple, everyday language.
 -   **Server**: Express.js with TypeScript, RESTful API design.
 -   **Authentication**: Hybrid authentication system supporting:
     -   **Traditional Auth**: Username/password with bcrypt hashing, email verification (lenient mode), WebAuthn biometric authentication
-    -   **OAuth (Replit Auth)**: Google, GitHub, Apple, and X (Twitter) login via Replit Auth integration
+    -   **OAuth (Replit Auth)**: Google, GitHub, Apple, and X (Twitter) login via Replit Auth integration with **automatic username generation** (extracts from email, appends random number if taken, ensures uniqueness)
     -   **Email Verification**: SendGrid-powered verification emails with 24-hour token expiration, lenient mode (users can use app but see banner until verified)
     -   **Session Management**: PostgreSQL-backed sessions (connect-pg-simple) with 7-day TTL for OAuth flows
 -   **Security**: Helmet.js, rate limiting, password complexity, input validation with Zod schemas.
