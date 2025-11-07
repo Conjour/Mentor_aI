@@ -26,15 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const checkAuth = async () => {
-      // First check localStorage for existing user data
-      const storedUser = localStorage.getItem("user");
-      if (storedUser) {
-        setUser(JSON.parse(storedUser));
-        setIsLoading(false);
-        return;
-      }
-
-      // If no localStorage data, check for cookie-based auth (OAuth)
+      // Always validate with server to ensure session is still valid
       try {
         const res = await fetch("/api/me", {
           credentials: "include",
@@ -44,9 +36,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const userData = await res.json();
           setUser(userData);
           localStorage.setItem("user", JSON.stringify(userData));
+        } else {
+          // Session expired or invalid - clear cached data
+          setUser(null);
+          localStorage.removeItem("user");
         }
       } catch (error) {
         console.error("Failed to check auth status:", error);
+        // Clear cached data on error
+        setUser(null);
+        localStorage.removeItem("user");
       } finally {
         setIsLoading(false);
       }

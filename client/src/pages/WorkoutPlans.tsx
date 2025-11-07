@@ -949,6 +949,23 @@ export default function WorkoutPlans() {
     setDifficultyFilter("all");
   };
 
+  // Authentication guard - prevent rendering if not logged in
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Card className="p-6 max-w-md text-center">
+          <h2 className="text-xl font-semibold mb-2">Authentication Required</h2>
+          <p className="text-muted-foreground mb-4">
+            Please log in to access workout plans
+          </p>
+          <Button onClick={() => window.location.href = "/login"} data-testid="button-login">
+            Go to Login
+          </Button>
+        </Card>
+      </div>
+    );
+  }
+
   if (plansLoading) {
     return (
       <div className="space-y-6">
