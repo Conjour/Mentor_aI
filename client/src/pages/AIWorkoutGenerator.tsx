@@ -160,6 +160,15 @@ export default function AIWorkoutGenerator() {
       return;
     }
 
+    if (selectedDays.length === 0) {
+      toast({
+        title: "Select Training Days",
+        description: "Please select at least one training day",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setIsScheduling(true);
     try {
       const response = await apiRequest("POST", "/api/ai/schedule-workout-plan", {

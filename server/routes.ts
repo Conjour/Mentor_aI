@@ -2,8 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { db } from "./db";
-import { users, workoutSessions, whoopRecovery } from "@shared/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { users, workoutSessions, whoopRecovery, workoutPlans, calendarEvents } from "@shared/schema";
+import { eq, and, sql, desc } from "drizzle-orm";
 import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertMoodLogSchema, insertCoachSchema, insertCoachClientRelationshipSchema, insertClientCheckInSchema, insertClientProfileSchema, insertBodyMetricsHistorySchema, insertClientExperienceLogSchema, insertContentReportSchema, insertBugReportSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
@@ -6319,6 +6319,8 @@ IMPORTANT:
       });
     } catch (error) {
       console.error('Save workout plan error:', error);
+      console.error('Error details:', error instanceof Error ? error.message : String(error));
+      console.error('Error stack:', error instanceof Error ? error.stack : 'No stack trace');
       res.status(500).json({ error: "Failed to save workout plan" });
     }
   });
@@ -6359,8 +6361,13 @@ IMPORTANT:
       for (let week = 0; week < weeksToSchedule; week++) {
         for (const dayOfWeek of scheduleDays) {
           // Calculate the date for this workout
+          // First, find the next occurrence of the target day of the week from start date
+          const startDayOfWeek = start.getDay();
+          const daysUntilTarget = (dayOfWeek - startDayOfWeek + 7) % 7;
+          
+          // Add the days until target day plus the weekly offset
           const workoutDate = new Date(start);
-          workoutDate.setDate(start.getDate() + (week * 7) + dayOfWeek);
+          workoutDate.setDate(start.getDate() + daysUntilTarget + (week * 7));
           
           // Get the corresponding workout from the weekly plan (cycle through if needed)
           const workoutIndex = scheduleDays.indexOf(dayOfWeek) % weeklyPlan.length;
