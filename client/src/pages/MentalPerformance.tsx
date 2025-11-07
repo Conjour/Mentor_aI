@@ -684,18 +684,18 @@ export default function MentalPerformance() {
                   data-testid={`card-skill-${skill.id}`}
                 >
                   <div className="flex items-start gap-3">
-                    <Icon className={`h-5 w-5 ${skill.color}`} />
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="font-semibold">{skill.skill}</h3>
-                        <Badge className={getDifficultyColor(skill.difficulty)}>
+                    <Icon className={`h-5 w-5 sm:h-6 sm:w-6 flex-shrink-0 ${skill.color}`} />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <h3 className="font-semibold text-xs sm:text-sm break-words flex-1 min-w-0">{skill.skill}</h3>
+                        <Badge className={`flex-shrink-0 text-xs ${getDifficultyColor(skill.difficulty)}`}>
                           {skill.difficulty}
                         </Badge>
                       </div>
                       <Badge variant="outline" className={`text-xs mb-2 ${getCategoryBadgeColor(skill.category)}`}>
                         {skill.category}
                       </Badge>
-                      <p className="text-sm text-muted-foreground mb-2">{skill.description}</p>
+                      <p className="text-xs sm:text-sm text-muted-foreground mb-2 break-words">{skill.description}</p>
                       <p className="text-xs text-muted-foreground">Click for techniques and practice protocol</p>
                     </div>
                   </div>
@@ -722,20 +722,20 @@ export default function MentalPerformance() {
                 data-testid={`card-stress-${technique.id}`}
               >
                 <div className="flex items-start gap-3">
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="font-semibold">{technique.technique}</h3>
-                      <Badge className={getEffectivenessColor(technique.effectiveness)}>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <h3 className="font-semibold text-xs sm:text-sm break-words flex-1 min-w-0">{technique.technique}</h3>
+                      <Badge className={`flex-shrink-0 text-xs ${getEffectivenessColor(technique.effectiveness)}`}>
                         {technique.effectiveness}
                       </Badge>
                     </div>
-                    <div className="flex items-center gap-2 mb-2">
-                      <Badge variant="outline" className="text-xs capitalize">
+                    <div className="flex items-center gap-2 mb-2 flex-wrap">
+                      <Badge variant="outline" className="text-xs capitalize flex-shrink-0">
                         {technique.type}
                       </Badge>
                       <span className="text-xs text-muted-foreground">{technique.timeRequired}</span>
                     </div>
-                    <p className="text-sm text-muted-foreground mb-2">{technique.description}</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground mb-2 break-words">{technique.description}</p>
                     <p className="text-xs text-muted-foreground">Click for step-by-step and evidence</p>
                   </div>
                 </div>
@@ -761,12 +761,12 @@ export default function MentalPerformance() {
                 data-testid={`card-state-${state.id}`}
               >
                 <div className="flex items-start gap-3">
-                  <div className="flex-1">
-                    <h3 className="font-semibold mb-2">{state.state}</h3>
-                    <p className="text-sm text-muted-foreground mb-3">{state.description}</p>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div><strong>Physiology:</strong> {state.physiology.substring(0, 50)}...</div>
-                      <div><strong>Performance:</strong> {state.performance.substring(0, 50)}...</div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold text-xs sm:text-sm mb-2 break-words">{state.state}</h3>
+                    <p className="text-xs sm:text-sm text-muted-foreground mb-3 break-words">{state.description}</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      <div className="break-words"><strong>Physiology:</strong> {state.physiology.substring(0, 50)}...</div>
+                      <div className="break-words"><strong>Performance:</strong> {state.performance.substring(0, 50)}...</div>
                     </div>
                     <p className="text-xs text-muted-foreground mt-2">Click for full details and how to achieve</p>
                   </div>
@@ -867,15 +867,15 @@ export default function MentalPerformance() {
                   data-testid={`card-myth-${myth.id}`}
                 >
                   <div className="flex items-start gap-3">
-                    <Icon className="h-5 w-5 text-red-500" />
-                    <div className="flex-1">
+                    <Icon className="h-5 w-5 sm:h-6 sm:w-6 flex-shrink-0 text-red-500" />
+                    <div className="flex-1 min-w-0">
                       <div className="mb-2">
                         <Badge variant="outline" className="bg-red-500/10 text-xs mb-2">MYTH</Badge>
-                        <h3 className="font-semibold">{myth.myth}</h3>
+                        <h3 className="font-semibold text-xs sm:text-sm break-words">{myth.myth}</h3>
                       </div>
                       <div className="mb-2">
                         <Badge variant="outline" className="bg-green-500/10 text-xs mb-1">TRUTH</Badge>
-                        <p className="text-sm">{myth.truth}</p>
+                        <p className="text-xs sm:text-sm break-words">{myth.truth}</p>
                       </div>
                       <p className="text-xs text-muted-foreground">Click to read full explanation</p>
                     </div>
