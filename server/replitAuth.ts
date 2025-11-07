@@ -55,12 +55,18 @@ async function upsertUser(
 ) {
   // Generate username from email if not exists
   const email = claims["email"];
-  const existingUser = await storage.getUser(claims["sub"]);
+  const userId = claims["sub"];
+  const existingUser = await storage.getUser(userId);
   
   let username: string | undefined;
-  if (!existingUser?.username && email) {
-    // Extract base username from email (part before @)
-    const baseUsername = email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
+  if (!existingUser?.username) {
+    // Extract base username from email (part before @) and sanitize
+    let baseUsername = email ? email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '') : '';
+    
+    // If sanitization resulted in empty string, use fallback based on user ID
+    if (!baseUsername) {
+      baseUsername = `user_${userId.slice(0, 8)}`;
+    }
     
     // Check if username is already taken, if so append random number
     let candidate = baseUsername;
@@ -74,10 +80,15 @@ async function upsertUser(
       candidate = `${baseUsername}${Math.floor(Math.random() * 10000)}`;
       attempts++;
     }
+    
+    // Guaranteed fallback: if all attempts failed, use user ID portion as unique identifier
+    if (!username) {
+      username = `user_${userId.replace(/-/g, '').slice(0, 12)}`;
+    }
   }
   
   await storage.upsertUser({
-    id: claims["sub"],
+    id: userId,
     email: claims["email"],
     firstName: claims["first_name"],
     lastName: claims["last_name"],
