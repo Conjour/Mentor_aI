@@ -15,7 +15,7 @@ export default function ChooseUsername() {
   const [isAvailable, setIsAvailable] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
@@ -24,6 +24,14 @@ export default function ChooseUsername() {
       setLocation("/");
     }
   }, [user, setLocation]);
+
+  if (isLoading || !user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   useEffect(() => {
     if (!username || username.length < 3) {
@@ -37,7 +45,7 @@ export default function ChooseUsername() {
       setError("");
       
       try {
-        const response = await fetch(`/api/check-username/${username}`);
+        const response = await fetch(`/api/check-username/${encodeURIComponent(username)}`);
         const data = await response.json();
         
         if (data.error) {
@@ -78,10 +86,15 @@ export default function ChooseUsername() {
       return;
     }
 
+    if (!user?.id) {
+      setError("User not authenticated");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      await apiRequest("POST", `/api/users/${user?.id}/username`, { username });
+      await apiRequest("POST", `/api/users/${user.id}/username`, { username });
 
       toast({
         title: "Success!",
