@@ -760,6 +760,7 @@ export const upsertUserSchema = createInsertSchema(users).pick({
   firstName: true,
   lastName: true,
   profileImageUrl: true,
+  username: true,
 }).extend({
   id: z.string(),
 });

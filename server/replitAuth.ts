@@ -53,12 +53,36 @@ function updateUserSession(
 async function upsertUser(
   claims: any,
 ) {
+  // Generate username from email if not exists
+  const email = claims["email"];
+  const existingUser = await storage.getUser(claims["sub"]);
+  
+  let username: string | undefined;
+  if (!existingUser?.username && email) {
+    // Extract base username from email (part before @)
+    const baseUsername = email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
+    
+    // Check if username is already taken, if so append random number
+    let candidate = baseUsername;
+    let attempts = 0;
+    while (attempts < 10) {
+      const userWithUsername = await storage.getUserByUsername(candidate);
+      if (!userWithUsername) {
+        username = candidate;
+        break;
+      }
+      candidate = `${baseUsername}${Math.floor(Math.random() * 10000)}`;
+      attempts++;
+    }
+  }
+  
   await storage.upsertUser({
     id: claims["sub"],
     email: claims["email"],
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
+    username: username || existingUser?.username,
   });
 }
 
