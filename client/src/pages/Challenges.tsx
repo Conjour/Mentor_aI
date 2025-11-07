@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +18,7 @@ import { TagInput } from "@/components/ui/tag-input";
 import { TagFilter } from "@/components/ui/tag-filter";
 import { Badge } from "@/components/ui/badge";
 import type { Challenge } from "@shared/schema";
+import { useTemplateNavigation } from "@/lib/template-service";
 
 const categoryIcons = {
   "Wellness": Snowflake,
@@ -31,6 +32,7 @@ const categoryIcons = {
 export default function Challenges() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { getPendingTemplate, clearPendingTemplate } = useTemplateNavigation();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [newChallenge, setNewChallenge] = useState({
     title: "",
@@ -40,7 +42,55 @@ export default function Challenges() {
   });
   const [newChallengeTags, setNewChallengeTags] = useState<string[]>([]);
   const [filterTags, setFilterTags] = useState<string[]>([]);
+  const [appliedTemplateId, setAppliedTemplateId] = useState<string | null>(null);
   const today = new Date().toISOString().split('T')[0];
+
+  // Load pending template if navigating from template library
+  useEffect(() => {
+    const pendingTemplate = getPendingTemplate();
+    if (pendingTemplate && pendingTemplate.category === 'goal_setting') {
+      try {
+        // Try to parse as JSON first (structured template)
+        const content = typeof pendingTemplate.content === 'string' 
+          ? JSON.parse(pendingTemplate.content)
+          : pendingTemplate.content;
+        
+        if (content.title) setNewChallenge(prev => ({ ...prev, title: content.title }));
+        if (content.description) setNewChallenge(prev => ({ ...prev, description: content.description }));
+        if (content.category) setNewChallenge(prev => ({ ...prev, category: content.category }));
+        if (content.difficulty) setNewChallenge(prev => ({ ...prev, difficulty: content.difficulty }));
+        if (content.tags && Array.isArray(content.tags)) setNewChallengeTags(content.tags);
+        
+        setAppliedTemplateId(pendingTemplate.id);
+        setIsDialogOpen(true); // Open the creation dialog
+        clearPendingTemplate();
+        
+        toast({
+          title: "Template Applied",
+          description: `Loaded "${pendingTemplate.name}" template`,
+        });
+      } catch (e) {
+        // If not valid JSON, treat as plain text for title/description
+        const textContent = typeof pendingTemplate.content === 'string' 
+          ? pendingTemplate.content 
+          : JSON.stringify(pendingTemplate.content);
+        
+        setNewChallenge(prev => ({ 
+          ...prev, 
+          title: pendingTemplate.name,
+          description: textContent 
+        }));
+        setAppliedTemplateId(pendingTemplate.id);
+        setIsDialogOpen(true);
+        clearPendingTemplate();
+        
+        toast({
+          title: "Template Applied",
+          description: `Loaded "${pendingTemplate.name}" template`,
+        });
+      }
+    }
+  }, []); // Run only on mount
 
   const { data: challenges = [], isLoading } = useQuery<Challenge[]>({
     queryKey: ['/api/users', user?.id, 'challenges'],
@@ -77,8 +127,20 @@ export default function Challenges() {
         tags: newChallengeTags.length > 0 ? newChallengeTags : null,
       });
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'challenges'] });
+      
+      // If a template was applied, increment its usage count AFTER successful save
+      if (appliedTemplateId) {
+        try {
+          await apiRequest('POST', `/api/templates/${appliedTemplateId}/use`, {});
+          queryClient.invalidateQueries({ queryKey: [`/api/templates`] });
+        } catch (error) {
+          console.error('Failed to update template usage:', error);
+        }
+        setAppliedTemplateId(null); // Clear after successful save
+      }
+      
       toast({
         title: "Challenge created!",
         description: "Your new challenge has been added.",
@@ -129,6 +191,7 @@ export default function Challenges() {
       });
       return;
     }
+
     createMutation.mutate(newChallenge);
   };
 

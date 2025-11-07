@@ -90,10 +90,22 @@ export default function Reflection() {
     mutationFn: async (data: { weekOf: string; wentWell?: string; challenges?: string; learnings?: string; goals?: string }) => {
       return apiRequest('POST', `/api/users/${user?.id}/reflections`, data);
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'reflections'] });
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'reflections', weekOfDate] });
       queryClient.invalidateQueries({ queryKey: ['/api/users', user?.id, 'stats'] });
+      
+      // If a template was applied, increment its usage count AFTER successful save
+      if (appliedTemplateId) {
+        try {
+          await apiRequest('POST', `/api/templates/${appliedTemplateId}/use`, {});
+          queryClient.invalidateQueries({ queryKey: [`/api/templates`] });
+        } catch (error) {
+          console.error('Failed to update template usage:', error);
+        }
+        setAppliedTemplateId(null); // Clear after successful save
+      }
+      
       toast({
         title: "Reflection saved!",
         description: "You earned 100 MentoraI points!",
@@ -130,7 +142,7 @@ export default function Reflection() {
     },
   });
 
-  const handleSave = async () => {
+  const handleSave = () => {
     const data = {
       weekOf: weekOfDate,
       wentWell: wentWell || undefined,
@@ -138,17 +150,6 @@ export default function Reflection() {
       learnings: learnings || undefined,
       goals: goals || undefined,
     };
-
-    // If a template was applied, increment its usage count
-    if (appliedTemplateId) {
-      try {
-        await apiRequest('POST', `/api/templates/${appliedTemplateId}/use`, {});
-        queryClient.invalidateQueries({ queryKey: [`/api/templates`] });
-      } catch (error) {
-        console.error('Failed to update template usage:', error);
-      }
-      setAppliedTemplateId(null); // Clear after first save
-    }
 
     if (currentReflection) {
       updateReflectionMutation.mutate({ id: currentReflection.id, ...data });

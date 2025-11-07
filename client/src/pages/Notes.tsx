@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,10 +13,12 @@ import { AudioRecorder } from "@/components/AudioRecorder";
 import type { Note } from "@shared/schema";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Badge } from "@/components/ui/badge";
+import { useTemplateNavigation } from "@/lib/template-service";
 
 export default function Notes() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { getPendingTemplate, clearPendingTemplate } = useTemplateNavigation();
   const [isCreating, setIsCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState("");
@@ -24,6 +26,7 @@ export default function Notes() {
   const [editTitle, setEditTitle] = useState("");
   const [editContent, setEditContent] = useState("");
   const [showLifeStats, setShowLifeStats] = useState(false);
+  const [appliedTemplateId, setAppliedTemplateId] = useState<string | null>(null);
   
   // Life statistics optional fields
   const [stepsCount, setStepsCount] = useState<string>("");
@@ -48,6 +51,48 @@ export default function Notes() {
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState<string>("");
 
+  // Load pending template if navigating from template library
+  useEffect(() => {
+    const pendingTemplate = getPendingTemplate();
+    if (pendingTemplate && pendingTemplate.category === 'note') {
+      try {
+        // Try to parse as JSON first (structured template)
+        const content = typeof pendingTemplate.content === 'string' 
+          ? JSON.parse(pendingTemplate.content)
+          : pendingTemplate.content;
+        
+        if (content.title) setNewTitle(content.title);
+        if (content.content) setNewContent(content.content);
+        if (content.tags && Array.isArray(content.tags)) setTags(content.tags);
+        
+        setAppliedTemplateId(pendingTemplate.id);
+        setIsCreating(true); // Open the creation form
+        clearPendingTemplate();
+        
+        toast({
+          title: "Template Applied",
+          description: `Loaded "${pendingTemplate.name}" template`,
+        });
+      } catch (e) {
+        // If not valid JSON, treat as plain text content
+        const textContent = typeof pendingTemplate.content === 'string' 
+          ? pendingTemplate.content 
+          : JSON.stringify(pendingTemplate.content);
+        
+        setNewTitle(pendingTemplate.name); // Use template name as title
+        setNewContent(textContent);
+        setAppliedTemplateId(pendingTemplate.id);
+        setIsCreating(true);
+        clearPendingTemplate();
+        
+        toast({
+          title: "Template Applied",
+          description: `Loaded "${pendingTemplate.name}" template`,
+        });
+      }
+    }
+  }, []); // Run only on mount
+
   const { data: notes = [], isLoading } = useQuery<Note[]>({
     queryKey: [`/api/users/${user?.id}/notes`],
     enabled: !!user,
@@ -57,8 +102,20 @@ export default function Notes() {
     mutationFn: async (data: any) => {
       return apiRequest('POST', `/api/users/${user?.id}/notes`, data);
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/notes`] });
+      
+      // If a template was applied, increment its usage count AFTER successful save
+      if (appliedTemplateId) {
+        try {
+          await apiRequest('POST', `/api/templates/${appliedTemplateId}/use`, {});
+          queryClient.invalidateQueries({ queryKey: [`/api/templates`] });
+        } catch (error) {
+          console.error('Failed to update template usage:', error);
+        }
+        setAppliedTemplateId(null); // Clear after successful save
+      }
+      
       setIsCreating(false);
       setNewTitle("");
       setNewContent("");
