@@ -31,6 +31,7 @@ import Reflection from "@/pages/Reflection";
 import Profile from "@/pages/Profile";
 import Steps from "@/pages/Steps";
 import Notes from "@/pages/Notes";
+import TemplateLibrary from "@/pages/TemplateLibrary";
 import Habits from "@/pages/Habits";
 import Reminders from "@/pages/Reminders";
 import MoodInsights from "@/pages/MoodInsights";
@@ -195,6 +196,9 @@ function Router() {
       </Route>
       <Route path="/notes">
         <ProtectedRouteWrapper component={Notes} />
+      </Route>
+      <Route path="/templates">
+        <ProtectedRouteWrapper component={TemplateLibrary} />
       </Route>
       <Route path="/habits">
         <ProtectedRouteWrapper component={Habits} />

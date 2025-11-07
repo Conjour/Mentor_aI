@@ -10,7 +10,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode, Sparkles, Book, Flame, Snowflake, Droplet, Crown, Trophy, Wind, Moon, ShieldAlert, Brain, Move, Coins, ShoppingCart, Stethoscope, Waves, LineChart, Share2, Ban, History, Bug } from "lucide-react";
+import { Home, UtensilsCrossed, ListTodo, Zap, User, Activity, Lightbulb, Calendar, CalendarDays, TrendingUp, MessageSquare, Dumbbell, Footprints, StickyNote, Repeat, Bell, SmilePlus, Heart, Settings, AlertTriangle, ChefHat, Pill, Users, Users2, Beaker, Mountain, Wallet, Watch, Radio, BookOpen, Bike, BarChart3, ScanBarcode, Sparkles, Book, Flame, Snowflake, Droplet, Crown, Trophy, Wind, Moon, ShieldAlert, Brain, Move, Coins, ShoppingCart, Stethoscope, Waves, LineChart, Share2, Ban, History, Bug, FileText } from "lucide-react";
 import { Link, useLocation } from "wouter";
 // N+ICE Token features disabled - marked as "coming soon"
 // import { CurrencyDisplay } from "./CurrencyDisplay";
@@ -86,6 +86,7 @@ const planningTools = [
   { title: "Monthly Calendar", url: "/calendar", icon: CalendarDays },
   { title: "Smart Reminders", url: "/reminders", icon: Bell },
   { title: "Notes", url: "/notes", icon: StickyNote },
+  { title: "Template Library", url: "/templates", icon: FileText },
 ];
 
 const trackingTools = [
