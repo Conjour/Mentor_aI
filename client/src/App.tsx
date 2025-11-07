@@ -54,6 +54,7 @@ import MentalPerformance from "@/pages/MentalPerformance";
 import HormoneOptimization from "@/pages/HormoneOptimization";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
+import ChooseUsername from "@/pages/ChooseUsername";
 import Leaderboards from "@/pages/Leaderboards";
 import AccountabilityPartners from "@/pages/AccountabilityPartners";
 import Crews from "@/pages/Crews";
@@ -134,6 +135,7 @@ function Router() {
       <Route path="/register">
         <PublicRouteWrapper component={Register} />
       </Route>
+      <Route path="/choose-username" component={ChooseUsername} />
       <Route path="/verify-email" component={VerifyEmail} />
       <Route path="/privacy" component={PrivacyPolicy} />
       <Route path="/">

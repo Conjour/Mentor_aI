@@ -110,6 +110,7 @@ export interface IStorage {
   updateUserStripeInfo(userId: string, stripeCustomerId: string, stripeSubscriptionId: string): Promise<User>;
   updateUserSubscription(userId: string, tier: string, status: string): Promise<User>;
   updateUserEmail(userId: string, email: string): Promise<User>;
+  updateUserUsername(userId: string, username: string): Promise<User>;
   createVerificationToken(userId: string): Promise<string>;
   verifyEmailToken(token: string): Promise<User | undefined>;
 
@@ -674,6 +675,15 @@ export class DatabaseStorage implements IStorage {
     const [updated] = await db
       .update(users)
       .set({ email, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return updated;
+  }
+
+  async updateUserUsername(userId: string, username: string): Promise<User> {
+    const [updated] = await db
+      .update(users)
+      .set({ username, updatedAt: new Date() })
       .where(eq(users.id, userId))
       .returning();
     return updated;

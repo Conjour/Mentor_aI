@@ -53,39 +53,7 @@ function updateUserSession(
 async function upsertUser(
   claims: any,
 ) {
-  // Generate username from email if not exists
-  const email = claims["email"];
   const userId = claims["sub"];
-  const existingUser = await storage.getUser(userId);
-  
-  let username: string | undefined;
-  if (!existingUser?.username) {
-    // Extract base username from email (part before @) and sanitize
-    let baseUsername = email ? email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '') : '';
-    
-    // If sanitization resulted in empty string, use fallback based on user ID
-    if (!baseUsername) {
-      baseUsername = `user_${userId.slice(0, 8)}`;
-    }
-    
-    // Check if username is already taken, if so append random number
-    let candidate = baseUsername;
-    let attempts = 0;
-    while (attempts < 10) {
-      const userWithUsername = await storage.getUserByUsername(candidate);
-      if (!userWithUsername) {
-        username = candidate;
-        break;
-      }
-      candidate = `${baseUsername}${Math.floor(Math.random() * 10000)}`;
-      attempts++;
-    }
-    
-    // Guaranteed fallback: if all attempts failed, use user ID portion as unique identifier
-    if (!username) {
-      username = `user_${userId.replace(/-/g, '').slice(0, 12)}`;
-    }
-  }
   
   await storage.upsertUser({
     id: userId,
@@ -93,7 +61,6 @@ async function upsertUser(
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
-    username: username || existingUser?.username,
   });
 }
 
@@ -212,14 +179,20 @@ export async function setupAuth(app: Express) {
         console.log("[OAuth] Set userId cookie:", userId);
 
         // Log the user in with Passport
-        req.logIn(user, (loginErr) => {
+        req.logIn(user, async (loginErr) => {
           if (loginErr) {
             console.error("Passport login error:", loginErr);
             return res.redirect("/login?error=login_failed");
           }
           
+          // Check if user has a username, redirect to username selection if not
+          const dbUser = await storage.getUser(userId);
+          if (!dbUser?.username) {
+            console.log("[OAuth] User has no username, redirecting to choose-username");
+            return res.redirect("/choose-username");
+          }
+          
           console.log("[OAuth] Passport login successful, redirecting to /");
-          // Successfully authenticated - redirect to dashboard
           res.redirect("/");
         });
       } catch (error) {

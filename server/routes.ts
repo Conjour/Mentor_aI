@@ -97,6 +97,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Check username availability
+  app.get("/api/check-username/:username", async (req, res) => {
+    try {
+      const { username } = req.params;
+      
+      if (!username || username.length < 3) {
+        return res.json({ available: false, error: "Username must be at least 3 characters" });
+      }
+      
+      if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+        return res.json({ available: false, error: "Username can only contain letters, numbers, and underscores" });
+      }
+      
+      const existing = await storage.getUserByUsername(username);
+      res.json({ available: !existing });
+    } catch (error) {
+      console.error('Check username error:', error);
+      res.status(500).json({ error: "Failed to check username" });
+    }
+  });
+  
+  // Set username for OAuth users
+  app.post("/api/users/:userId/username", async (req, res) => {
+    try {
+      const userId = req.cookies?.userId;
+      const { userId: paramUserId } = req.params;
+      const { username } = req.body;
+      
+      if (!userId || userId !== paramUserId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      
+      if (!username || username.length < 3) {
+        return res.status(400).json({ error: "Username must be at least 3 characters" });
+      }
+      
+      if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+        return res.status(400).json({ error: "Username can only contain letters, numbers, and underscores" });
+      }
+      
+      const existing = await storage.getUserByUsername(username);
+      if (existing) {
+        return res.status(400).json({ error: "Username already taken" });
+      }
+      
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      if (user.username) {
+        return res.status(400).json({ error: "Username already set" });
+      }
+      
+      await storage.updateUserUsername(userId, username);
+      
+      res.json({ success: true, username });
+    } catch (error) {
+      console.error('Set username error:', error);
+      res.status(500).json({ error: "Failed to set username" });
+    }
+  });
+  
   // Auth routes
   app.post("/api/register", authLimiter, async (req, res) => {
     try {
