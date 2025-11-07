@@ -6358,6 +6358,9 @@ IMPORTANT:
       // Create calendar events for the next 4 weeks
       const weeksToSchedule = 4;
       
+      // Track which workout day we're on (increments sequentially across all weeks)
+      let workoutCounter = 0;
+      
       for (let week = 0; week < weeksToSchedule; week++) {
         for (const dayOfWeek of scheduleDays) {
           // Calculate the date for this workout
@@ -6370,8 +6373,11 @@ IMPORTANT:
           workoutDate.setDate(start.getDate() + daysUntilTarget + (week * 7));
           
           // Get the corresponding workout from the weekly plan (cycle through if needed)
-          const workoutIndex = scheduleDays.indexOf(dayOfWeek) % weeklyPlan.length;
+          const workoutIndex = workoutCounter % weeklyPlan.length;
           const workout = weeklyPlan[workoutIndex];
+          
+          // Increment counter for next workout
+          workoutCounter++;
           
           if (!workout) continue;
 
