@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -9,7 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { Camera, Upload, Scan, Scale, Ruler, User, Activity, TrendingUp, AlertCircle, CheckCircle2, XCircle } from "lucide-react";
+import { Camera, Upload, Scan, Scale, Ruler, User, Activity, TrendingUp, AlertCircle, CheckCircle2, XCircle, X } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface BMIScannerProps {
@@ -62,6 +62,12 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
   const [bodyComposition, setBodyComposition] = useState<any>(null);
   const [gender, setGender] = useState<'male' | 'female' | 'other'>('male');
   const [age, setAge] = useState<number>(25);
+  
+  // Live camera state
+  const [showingCamera, setShowingCamera] = useState(false);
+  const [cameraPhotoType, setCameraPhotoType] = useState<PhotoType | null>(null);
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   
   const { toast } = useToast();
 
@@ -120,6 +126,105 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
       toast({ title: "Camera access denied", variant: "destructive" });
     }
   };
+
+  const startLiveCamera = async (photoType: PhotoType) => {
+    setCameraPhotoType(photoType);
+    setShowingCamera(true);
+    
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { 
+          facingMode: 'user',
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        }
+      });
+      
+      setCameraStream(stream);
+    } catch (error) {
+      console.error('Camera access error:', error);
+      toast({ 
+        title: "Camera access denied", 
+        description: "Please allow camera access to capture photos",
+        variant: "destructive" 
+      });
+      setShowingCamera(false);
+      setCameraPhotoType(null);
+    }
+  };
+
+  const stopLiveCamera = () => {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+      setCameraStream(null);
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setShowingCamera(false);
+    setCameraPhotoType(null);
+  };
+
+  const captureFromLiveCamera = () => {
+    if (!videoRef.current || !cameraPhotoType) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = videoRef.current.videoWidth;
+    canvas.height = videoRef.current.videoHeight;
+    const ctx = canvas.getContext('2d');
+    
+    if (!ctx) return;
+
+    ctx.drawImage(videoRef.current, 0, 0);
+
+    canvas.toBlob((blob) => {
+      if (blob) {
+        const file = new File([blob], `${cameraPhotoType}-capture.jpg`, { type: 'image/jpeg' });
+        setPhotos(prev => ({ ...prev, [cameraPhotoType]: file }));
+        setPhotoPreviews(prev => ({ ...prev, [cameraPhotoType]: URL.createObjectURL(file) }));
+        toast({ title: `${cameraPhotoType} photo captured!` });
+        stopLiveCamera();
+      }
+    }, 'image/jpeg', 0.95);
+  };
+
+  // Connect stream to video element when both are available
+  useEffect(() => {
+    if (cameraStream && videoRef.current) {
+      const video = videoRef.current;
+      video.srcObject = cameraStream;
+      
+      // Wait for metadata to load before playing
+      const handleLoadedMetadata = () => {
+        video.play().catch(err => {
+          console.error('Error playing video:', err);
+          toast({ 
+            title: "Error starting camera preview", 
+            variant: "destructive" 
+          });
+        });
+      };
+      
+      video.addEventListener('loadedmetadata', handleLoadedMetadata);
+      
+      return () => {
+        video.removeEventListener('loadedmetadata', handleLoadedMetadata);
+      };
+    }
+  }, [cameraStream]);
+
+  // Cleanup camera on unmount or dialog close
+  useEffect(() => {
+    if (!isOpen) {
+      stopLiveCamera();
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      stopLiveCamera();
+    };
+  }, []);
 
   const handleQuickScan = async () => {
     if (!image) {
@@ -514,120 +619,169 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
               <TabsContent value="body_composition" className="space-y-4 mt-4">
                 {!bodyComposition ? (
                   <>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <Label>Gender</Label>
-                        <Select value={gender} onValueChange={(v: any) => setGender(v)}>
-                          <SelectTrigger data-testid="select-gender">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="male">Male</SelectItem>
-                            <SelectItem value="female">Female</SelectItem>
-                            <SelectItem value="other">Other</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div>
-                        <Label>Age</Label>
-                        <Input 
-                          type="number" 
-                          value={age} 
-                          onChange={(e) => setAge(parseInt(e.target.value) || 25)}
-                          data-testid="input-age"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <Label>Weight ({weightUnit})</Label>
-                        <Input 
-                          type="number" 
-                          value={scannedWeight || ''} 
-                          onChange={(e) => setScannedWeight(parseFloat(e.target.value) || null)}
-                          placeholder="Enter weight"
-                          data-testid="input-weight-comprehensive"
-                        />
-                      </div>
-                      <div>
-                        <Label>Height ({heightUnit})</Label>
-                        <Input 
-                          type="number" 
-                          value={scannedHeight || ''} 
-                          onChange={(e) => setScannedHeight(parseFloat(e.target.value) || null)}
-                          placeholder="Enter height"
-                          data-testid="input-height-comprehensive"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between items-center mb-2">
-                        <Label>Body Photos</Label>
-                        <div className="flex gap-1">
-                          <Progress value={(photoCompleteness / 3) * 100} className="w-24 h-2" />
-                          <span className="text-xs text-muted-foreground">{photoCompleteness}/3</span>
+                    {showingCamera ? (
+                      <div className="space-y-4">
+                        <div className="relative border-2 border-primary rounded-md overflow-hidden aspect-[3/4] bg-black">
+                          <video 
+                            ref={videoRef}
+                            autoPlay 
+                            playsInline
+                            muted
+                            className="w-full h-full object-cover"
+                            data-testid="video-live-camera"
+                          />
+                          <div className="absolute top-2 left-2 right-2 flex justify-between items-center">
+                            <Badge variant="default" className="bg-primary/90">
+                              <Camera className="h-3 w-3 mr-1" />
+                              {cameraPhotoType?.toUpperCase()} Photo
+                            </Badge>
+                            <Button 
+                              size="icon"
+                              variant="destructive"
+                              className="h-8 w-8"
+                              onClick={stopLiveCamera}
+                              data-testid="button-close-camera"
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button 
+                            onClick={captureFromLiveCamera}
+                            className="flex-1"
+                            data-testid="button-capture-photo"
+                          >
+                            <Camera className="h-4 w-4 mr-2" />
+                            Capture Photo
+                          </Button>
+                          <Button 
+                            variant="outline"
+                            onClick={stopLiveCamera}
+                            data-testid="button-cancel-camera"
+                          >
+                            Cancel
+                          </Button>
                         </div>
                       </div>
-                      
-                      <div className="grid grid-cols-3 gap-2">
-                        {(['front', 'side', 'back'] as PhotoType[]).map((type) => (
-                          <div key={type} className="space-y-2">
-                            <div 
-                              className={`relative border-2 rounded-md overflow-hidden aspect-[3/4] ${
-                                photos[type] ? 'border-primary' : 'border-dashed border-muted-foreground'
-                              }`}
-                            >
-                              {photoPreviews[type] ? (
-                                <img src={photoPreviews[type]} alt={`${type} view`} className="w-full h-full object-cover" />
-                              ) : (
-                                <div className="w-full h-full flex flex-col items-center justify-center bg-muted">
-                                  <User className="h-8 w-8 text-muted-foreground mb-2" />
-                                  <span className="text-xs text-muted-foreground capitalize">{type}</span>
-                                </div>
-                              )}
-                            </div>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <Label>Gender</Label>
+                            <Select value={gender} onValueChange={(v: any) => setGender(v)}>
+                              <SelectTrigger data-testid="select-gender">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="male">Male</SelectItem>
+                                <SelectItem value="female">Female</SelectItem>
+                                <SelectItem value="other">Other</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div>
+                            <Label>Age</Label>
+                            <Input 
+                              type="number" 
+                              value={age} 
+                              onChange={(e) => setAge(parseInt(e.target.value) || 25)}
+                              data-testid="input-age"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <Label>Weight ({weightUnit})</Label>
+                            <Input 
+                              type="number" 
+                              value={scannedWeight || ''} 
+                              onChange={(e) => setScannedWeight(parseFloat(e.target.value) || null)}
+                              placeholder="Enter weight"
+                              data-testid="input-weight-comprehensive"
+                            />
+                          </div>
+                          <div>
+                            <Label>Height ({heightUnit})</Label>
+                            <Input 
+                              type="number" 
+                              value={scannedHeight || ''} 
+                              onChange={(e) => setScannedHeight(parseFloat(e.target.value) || null)}
+                              placeholder="Enter height"
+                              data-testid="input-height-comprehensive"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between items-center mb-2">
+                            <Label>Body Photos</Label>
                             <div className="flex gap-1">
-                              <Button 
-                                size="sm" 
-                                variant="outline" 
-                                className="flex-1 h-8" 
-                                onClick={() => handleCameraCapture(type)}
-                                data-testid={`button-camera-${type}`}
-                              >
-                                <Camera className="h-3 w-3" />
-                              </Button>
-                              <Button 
-                                size="sm" 
-                                variant="outline" 
-                                className="flex-1 h-8" 
-                                onClick={() => document.getElementById(`${type}-file-input`)?.click()}
-                                data-testid={`button-upload-${type}`}
-                              >
-                                <Upload className="h-3 w-3" />
-                              </Button>
-                              <input
-                                id={`${type}-file-input`}
-                                type="file"
-                                accept="image/*"
-                                onChange={(e) => handleFileSelect(e, type)}
-                                className="hidden"
-                              />
+                              <Progress value={(photoCompleteness / 3) * 100} className="w-24 h-2" />
+                              <span className="text-xs text-muted-foreground">{photoCompleteness}/3</span>
                             </div>
                           </div>
-                        ))}
-                      </div>
-                    </div>
+                          
+                          <div className="grid grid-cols-3 gap-2">
+                            {(['front', 'side', 'back'] as PhotoType[]).map((type) => (
+                              <div key={type} className="space-y-2">
+                                <div 
+                                  className={`relative border-2 rounded-md overflow-hidden aspect-[3/4] ${
+                                    photos[type] ? 'border-primary' : 'border-dashed border-muted-foreground'
+                                  }`}
+                                >
+                                  {photoPreviews[type] ? (
+                                    <img src={photoPreviews[type]} alt={`${type} view`} className="w-full h-full object-cover" />
+                                  ) : (
+                                    <div className="w-full h-full flex flex-col items-center justify-center bg-muted">
+                                      <User className="h-8 w-8 text-muted-foreground mb-2" />
+                                      <span className="text-xs text-muted-foreground capitalize">{type}</span>
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="flex gap-1">
+                                  <Button 
+                                    size="sm" 
+                                    variant="outline" 
+                                    className="flex-1 h-8" 
+                                    onClick={() => startLiveCamera(type)}
+                                    data-testid={`button-camera-${type}`}
+                                  >
+                                    <Camera className="h-3 w-3" />
+                                  </Button>
+                                  <Button 
+                                    size="sm" 
+                                    variant="outline" 
+                                    className="flex-1 h-8" 
+                                    onClick={() => document.getElementById(`${type}-file-input`)?.click()}
+                                    data-testid={`button-upload-${type}`}
+                                  >
+                                    <Upload className="h-3 w-3" />
+                                  </Button>
+                                  <input
+                                    id={`${type}-file-input`}
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={(e) => handleFileSelect(e, type)}
+                                    className="hidden"
+                                  />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
 
-                    <Button 
-                      onClick={handleComprehensiveScan} 
-                      disabled={isAnalyzing || photoCompleteness === 0 || !scannedWeight || !scannedHeight}
-                      className="w-full"
-                      data-testid="button-analyze-body-composition"
-                    >
-                      {isAnalyzing ? "Analyzing..." : "Analyze Body Composition"}
-                    </Button>
+                        <Button 
+                          onClick={handleComprehensiveScan} 
+                          disabled={isAnalyzing || photoCompleteness === 0 || !scannedWeight || !scannedHeight}
+                          className="w-full"
+                          data-testid="button-analyze-body-composition"
+                        >
+                          {isAnalyzing ? "Analyzing..." : "Analyze Body Composition"}
+                        </Button>
+                      </>
+                    )}
                   </>
                 ) : (
                   <div className="space-y-4">
