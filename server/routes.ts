@@ -5,6 +5,7 @@ import { db } from "./db";
 import { users, workoutSessions, whoopRecovery, workoutPlans, calendarEvents, foodLogs, healthMetrics, moodLogs, weeklySummaries } from "@shared/schema";
 import { eq, and, sql, desc } from "drizzle-orm";
 import { insertUserSchema, insertHealthMetricsSchema, insertNutritionPlanSchema, insertFoodLogSchema, insertSupplementLogSchema, insertChallengeSchema, insertTaskSchema, insertReflectionSchema, insertWaterLogSchema, insertStepsLogSchema, insertNutritionistConversationSchema, insertNutritionistMessageSchema, insertWorkoutPlanSchema, insertExercisePerformanceSchema, insertWorkoutSessionSchema, insertNonNegotiableSchema, insertNonNegotiableCompletionSchema, insertNoteSchema, insertTemplateSchema, insertHabitSchema, insertHabitLogSchema, insertReminderSchema, insertMoodEnergyLogSchema, insertMenstrualCycleSchema, insertCalendarEventSchema, insertPantryItemSchema, insertFridgeItemSchema, insertGroceryListItemSchema, insertWellnessTipSchema, insertPersonalExperimentSchema, insertExperimentLogSchema, insertRecipeSchema, insertRecipeIngredientSchema, insertRecipeInstructionSchema, insertRunningCircuitSchema, insertRunningCircuitLogSchema, insertSavedTrailSchema, insertMoodLogSchema, insertCoachSchema, insertCoachClientRelationshipSchema, insertClientCheckInSchema, insertClientProfileSchema, insertBodyMetricsHistorySchema, insertClientExperienceLogSchema, insertContentReportSchema, insertBugReportSchema } from "@shared/schema";
+import { aiWorkoutProgramSchema, aiMealPlanSchema, aiProgressSummarySchema } from "@shared/ai-schemas";
 import { z } from "zod";
 import OpenAI from "openai";
 import Stripe from "stripe";
@@ -6337,8 +6338,9 @@ IMPORTANT:
         throw new Error('No response from AI');
       }
 
-      // Parse the AI response
-      const workoutProgram = JSON.parse(responseText);
+      // Parse and validate the AI response
+      const parsedProgram = JSON.parse(responseText);
+      const workoutProgram = aiWorkoutProgramSchema.parse(parsedProgram);
 
       res.json({
         success: true,
@@ -6351,6 +6353,9 @@ IMPORTANT:
       });
     } catch (error) {
       console.error('AI Workout Generator error:', error);
+      if (error instanceof z.ZodError) {
+        return res.status(500).json({ error: "AI generated invalid workout structure. Please try again." });
+      }
       res.status(500).json({ error: "Failed to generate workout program" });
     }
   });
@@ -6359,19 +6364,7 @@ IMPORTANT:
   app.post("/api/ai/save-workout-plan", requireAuth, async (req: AuthRequest, res) => {
     try {
       const { program } = z.object({
-        program: z.object({
-          title: z.string(),
-          description: z.string().optional(),
-          difficulty: z.string(),
-          focus: z.string(),
-          daysPerWeek: z.number(),
-          durationWeeks: z.number().optional(),
-          weeklyPlan: z.array(z.any()),
-          progressionPlan: z.string().optional(),
-          recoveryGuidance: z.string().optional(),
-          nutritionGuidance: z.string().optional(),
-          notes: z.string().optional(),
-        })
+        program: aiWorkoutProgramSchema
       }).parse(req.body);
 
       const userId = req.user!.id;
@@ -6629,8 +6622,9 @@ Important: Provide detailed step-by-step cooking instructions in the detailedIns
         throw new Error('No response from AI');
       }
 
-      // Parse the AI response
-      const mealPlan = JSON.parse(responseText);
+      // Parse and validate the AI response
+      const parsedPlan = JSON.parse(responseText);
+      const mealPlan = aiMealPlanSchema.parse(parsedPlan);
 
       // Save the generated plan to database
       const savedPlan = await storage.createAiMealPlan({
@@ -6936,8 +6930,9 @@ Return ONLY valid JSON in this exact format:
         throw new Error('No response from AI');
       }
 
-      // Parse AI response
-      const parsed = JSON.parse(aiResponse);
+      // Parse and validate AI response
+      const parsedResponse = JSON.parse(aiResponse);
+      const parsed = aiProgressSummarySchema.parse(parsedResponse);
 
       // Save summary to database
       const [savedSummary] = await db.insert(weeklySummaries).values({

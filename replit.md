@@ -16,8 +16,8 @@ Preferred communication style: Simple, everyday language.
 
 ### Backend
 -   **Server**: Express.js with TypeScript, RESTful API.
--   **Authentication**: Hybrid system supporting traditional username/password (bcrypt, email verification via SendGrid) and OAuth (Replit Auth for Google, GitHub, Apple, X) with user-chosen usernames. PostgreSQL-backed sessions.
--   **Security**: Helmet.js, rate limiting, password complexity, Zod for input validation.
+-   **Authentication**: Hybrid system supporting traditional username/password (bcrypt, email verification via SendGrid) and OAuth (Replit Auth for Google, GitHub, Apple, X) with user-chosen usernames. PostgreSQL-backed sessions. All auth routes use Zod validation schemas with consistent error handling (400 for validation errors, 500 for server errors).
+-   **Security**: Helmet.js, rate limiting, password complexity, comprehensive Zod input validation across all authentication endpoints.
 
 ### Data Storage
 -   **Database**: PostgreSQL (Neon serverless) with WebSocket support.
@@ -36,6 +36,11 @@ Preferred communication style: Simple, everyday language.
 -   **Coaching System**: Coach Dashboard for client management, profiles, body metrics history, experience logs, and authorization. Client Check-In System with progress tracking, photo comparison, and delta visualization.
 -   **System Features**: In-app Bug Reporting with auto-captured environment data and severity levels. Universal Tags & Templates System for content organization and reusability across challenges, reflections, habits, workout plans, and meal plans.
 -   **Voice Control & Accessibility**: "Mentor" wake word activation, voice navigation (30+ commands), OpenAI-powered Text-to-Speech across educational content, voice input for forms, and adherence to accessibility standards.
+
+## Recent Technical Improvements
+-   **Authentication Validation (Nov 2025)**: Implemented comprehensive Zod schemas for all auth endpoints (register, login, password reset, username selection, email verification). Eliminated ~50 lines of redundant manual validation code. Improved type safety and reduced TypeScript warnings from 452 to 450. All auth routes now provide clear validation error messages to users while properly handling server errors.
+-   **AI Progress Reports (Nov 2025)**: Completed weekly/monthly summary feature with OpenAI integration, aggregating workout, nutrition, and recovery data. Fixed date calculation bugs to properly analyze completed periods.
+-   **Database Schema Updates (Nov 2025)**: Added weeklySummaries table for AI-generated progress reports. Fixed missing imports for foodLogs, healthMetrics, and moodLogs tables.
 
 ## External Dependencies
 -   **AI Integration**: OpenAI API (GPT-4o-mini, TTS-1).

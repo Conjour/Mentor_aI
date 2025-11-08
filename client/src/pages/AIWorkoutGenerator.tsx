@@ -14,6 +14,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { aiWorkoutProgramSchema, type AIWorkoutProgram } from "@shared/ai-schemas";
 
 const equipmentOptions = [
   "Dumbbells", "Barbell", "Resistance Bands", "Pull-up Bar", 
@@ -37,8 +38,8 @@ export default function AIWorkoutGenerator() {
   const [focusAreas, setFocusAreas] = useState<string[]>([]);
   const [restrictions, setRestrictions] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
-  const [generatedProgram, setGeneratedProgram] = useState<any>(null);
-  const [metadata, setMetadata] = useState<any>(null);
+  const [generatedProgram, setGeneratedProgram] = useState<AIWorkoutProgram | null>(null);
+  const [metadata, setMetadata] = useState<{ avgRecovery: number | null; avgHRV: number | null; recentWorkoutCount: number } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isScheduling, setIsScheduling] = useState(false);
   const [savedPlanId, setSavedPlanId] = useState<string | null>(null);
@@ -99,7 +100,8 @@ export default function AIWorkoutGenerator() {
       const data = await response.json();
       
       if (data.success) {
-        setGeneratedProgram(data.program);
+        const validatedProgram = aiWorkoutProgramSchema.parse(data.program);
+        setGeneratedProgram(validatedProgram);
         setMetadata(data.metadata);
         toast({
           title: "Program Generated!",

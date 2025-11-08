@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { aiMealPlanSchema, type AIMealPlan, type AIMeal } from "@shared/ai-schemas";
 
 const commonAllergies = [
   "Peanuts", "Tree Nuts", "Dairy", "Eggs", "Soy", 
@@ -37,9 +38,9 @@ export default function AIMealPlanner() {
   const [carbs, setCarbs] = useState(40);
   const [fats, setFats] = useState(30);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [generatedPlan, setGeneratedPlan] = useState<any>(null);
-  const [metadata, setMetadata] = useState<any>(null);
-  const [selectedMeal, setSelectedMeal] = useState<any>(null);
+  const [generatedPlan, setGeneratedPlan] = useState<AIMealPlan | null>(null);
+  const [metadata, setMetadata] = useState<{ targetCalories: number; dietaryPreference: string; generatedAt: string } | null>(null);
+  const [selectedMeal, setSelectedMeal] = useState<AIMeal | null>(null);
   const [mealDetailOpen, setMealDetailOpen] = useState(false);
 
   const toggleAllergy = (allergy: string) => {
@@ -86,7 +87,8 @@ export default function AIMealPlanner() {
       const data = await response.json();
       
       if (data.success) {
-        setGeneratedPlan(data.mealPlan);
+        const validatedPlan = aiMealPlanSchema.parse(data.mealPlan);
+        setGeneratedPlan(validatedPlan);
         setMetadata(data.metadata);
         
         // Invalidate meal plans query to show newly saved plan in history
@@ -747,7 +749,6 @@ export default function AIMealPlanner() {
                 </DialogTitle>
                 <div className="flex gap-2 mt-2">
                   <Badge variant="default">{selectedMeal.type}</Badge>
-                  <Badge variant="outline">{selectedMeal.day}</Badge>
                   {selectedMeal.difficulty && (
                     <Badge 
                       variant={selectedMeal.difficulty === 'easy' ? 'default' : selectedMeal.difficulty === 'medium' ? 'outline' : 'secondary'}
