@@ -123,18 +123,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.cookies?.userId;
       const { userId: paramUserId } = req.params;
-      const { username } = req.body;
+      const { username } = setUsernameSchema.parse(req.body);
       
       if (!userId || userId !== paramUserId) {
         return res.status(401).json({ error: "Unauthorized" });
-      }
-      
-      if (!username || username.length < 3) {
-        return res.status(400).json({ error: "Username must be at least 3 characters" });
-      }
-      
-      if (!/^[a-zA-Z0-9_]+$/.test(username)) {
-        return res.status(400).json({ error: "Username can only contain letters, numbers, and underscores" });
       }
       
       const existing = await storage.getUserByUsername(username);
@@ -156,22 +148,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true, username });
     } catch (error) {
       console.error('Set username error:', error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
       res.status(500).json({ error: "Failed to set username" });
     }
+  });
+  
+  // Auth validation schemas
+  const registerSchema = z.object({
+    username: z.string().min(3, "Username must be at least 3 characters").max(30, "Username must be less than 30 characters").regex(/^[a-zA-Z0-9_]+$/, "Username can only contain letters, numbers, and underscores"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
+    email: z.string().email("Invalid email address"),
+  });
+
+  const loginSchema = z.object({
+    username: z.string().min(1, "Username is required"),
+    password: z.string().min(1, "Password is required"),
+  });
+
+  const resetPasswordSchema = z.object({
+    username: z.string().min(1, "Username is required"),
+    newPassword: z.string().min(8, "Password must be at least 8 characters"),
+  });
+
+  const setUsernameSchema = z.object({
+    username: z.string().min(3, "Username must be at least 3 characters").max(30, "Username must be less than 30 characters").regex(/^[a-zA-Z0-9_]+$/, "Username can only contain letters, numbers, and underscores"),
+  });
+
+  const verifyEmailSchema = z.object({
+    token: z.string().min(1, "Verification token is required"),
   });
   
   // Auth routes
   app.post("/api/register", authLimiter, async (req, res) => {
     try {
-      const { username, password, email } = req.body;
-      
-      if (!username || !password) {
-        return res.status(400).json({ error: "Username and password are required" });
-      }
-      
-      if (!email) {
-        return res.status(400).json({ error: "Email is required" });
-      }
+      const { username, password, email } = registerSchema.parse(req.body);
       
       const passwordCheck = validatePassword(password);
       if (!passwordCheck.valid) {
@@ -208,13 +220,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error('Registration error:', error);
-      res.status(400).json({ error: "Invalid input" });
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      res.status(500).json({ error: "Registration failed" });
     }
   });
 
   app.post("/api/login", authLimiter, async (req, res) => {
     try {
-      const { username, password } = insertUserSchema.parse(req.body);
+      const { username, password } = loginSchema.parse(req.body);
       
       const user = await storage.getUserByUsername(username);
       if (!user) {
@@ -242,7 +257,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error('Login error:', error);
-      res.status(400).json({ error: "Invalid input" });
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      res.status(500).json({ error: "Login failed" });
     }
   });
 
@@ -257,11 +275,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/auth/reset-password", passwordResetLimiter, async (req, res) => {
     try {
-      const { username, newPassword } = req.body;
-
-      if (!username || !newPassword) {
-        return res.status(400).json({ error: "Username and new password are required" });
-      }
+      const { username, newPassword } = resetPasswordSchema.parse(req.body);
 
       const passwordCheck = validatePassword(newPassword);
       if (!passwordCheck.valid) {
@@ -285,17 +299,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true, message: "Password reset successfully" });
     } catch (error) {
       console.error("Password reset error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
       res.status(500).json({ error: "Failed to reset password" });
     }
   });
 
   app.get("/api/auth/verify-email", async (req, res) => {
     try {
-      const { token } = req.query;
-      
-      if (!token || typeof token !== 'string') {
-        return res.status(400).json({ error: "Verification token is required" });
-      }
+      const { token } = verifyEmailSchema.parse(req.query);
       
       const user = await storage.verifyEmailToken(token);
       
@@ -310,6 +323,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Email verification error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
       res.status(500).json({ error: "Failed to verify email" });
     }
   });
