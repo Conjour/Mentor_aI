@@ -10,15 +10,16 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { Camera, Upload, Scan, Scale, Ruler, User, Activity, TrendingUp, AlertCircle, CheckCircle2, XCircle, X } from "lucide-react";
+import { Camera, Upload, Scan, Scale, Ruler, User, Activity, TrendingUp, AlertCircle, CheckCircle2, XCircle, X, History, Calendar } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { format } from "date-fns";
 
 interface BMIScannerProps {
   userId: string;
   onComplete: () => void;
 }
 
-type ScanMode = 'weight' | 'height' | 'body_composition' | 'smart_scale' | 'professional_upload';
+type ScanMode = 'weight' | 'height' | 'body_composition' | 'smart_scale' | 'professional_upload' | 'history';
 type PhotoType = 'front' | 'side' | 'back';
 
 interface PhotoState {
@@ -78,6 +79,12 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
   // Fetch user's health metrics to auto-populate height and weight
   const { data: healthMetrics } = useQuery<any>({
     queryKey: ['/api/users', userId, 'health-metrics'],
+    enabled: !!userId && isOpen,
+  });
+
+  // Fetch scan history
+  const { data: scanHistory = [], refetch: refetchHistory } = useQuery<any[]>({
+    queryKey: ['/api/users', userId, 'body-composition-scans'],
     enabled: !!userId && isOpen,
   });
 
@@ -502,7 +509,7 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
             if (newMode === 'weight') setScanType('weight');
             if (newMode === 'height') setScanType('height');
           }}>
-            <TabsList className="grid w-full grid-cols-5 gap-1">
+            <TabsList className="grid w-full grid-cols-6 gap-1">
               <TabsTrigger value="weight" data-testid="tab-weight-scan" className="text-xs">
                 <Scale className="h-3 w-3 mr-1" />
                 Weight
@@ -522,6 +529,10 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
               <TabsTrigger value="professional_upload" data-testid="tab-professional-upload-scan" className="text-xs">
                 <Upload className="h-3 w-3 mr-1" />
                 Pro Upload
+              </TabsTrigger>
+              <TabsTrigger value="history" data-testid="tab-history" className="text-xs">
+                <History className="h-3 w-3 mr-1" />
+                History
               </TabsTrigger>
             </TabsList>
 
@@ -1040,6 +1051,193 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                       </div>
                     </div>
                   </div>
+                </div>
+              </TabsContent>
+
+              {/* History Tab */}
+              <TabsContent value="history" className="space-y-4 mt-4">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-semibold">Scan History</h3>
+                    <Badge variant="secondary" data-testid="badge-scan-count">
+                      {scanHistory.length} Scans
+                    </Badge>
+                  </div>
+
+                  {scanHistory.length === 0 ? (
+                    <div className="text-center py-12 space-y-3">
+                      <History className="h-12 w-12 mx-auto text-muted-foreground opacity-50" />
+                      <div>
+                        <div className="font-semibold text-muted-foreground">No scans yet</div>
+                        <div className="text-sm text-muted-foreground">
+                          Complete a body composition scan to start tracking your progress
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {scanHistory.map((scan: any, index: number) => {
+                        const isLatest = index === 0;
+                        const photos = scan.photos || {};
+                        
+                        return (
+                          <div 
+                            key={scan.id} 
+                            className={`border rounded-lg p-4 space-y-3 ${isLatest ? 'border-primary bg-primary/5' : ''}`}
+                            data-testid={`scan-history-${scan.id}`}
+                          >
+                            {/* Header */}
+                            <div className="flex items-start justify-between">
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <Calendar className="h-4 w-4 text-muted-foreground" />
+                                  <span className="font-semibold">
+                                    {scan.scanDate ? format(new Date(scan.scanDate), 'PPP') : 'Unknown Date'}
+                                  </span>
+                                  {isLatest && (
+                                    <Badge variant="default" className="text-xs">Latest</Badge>
+                                  )}
+                                </div>
+                                <div className="text-xs text-muted-foreground">
+                                  {scan.scanMode?.replace('_', ' ').toUpperCase() || 'SCAN'}
+                                </div>
+                              </div>
+                              {scan.bmi && (
+                                <div className="text-right">
+                                  <div className="text-2xl font-bold text-primary" data-testid={`bmi-${scan.id}`}>
+                                    {scan.bmi.toFixed(1)}
+                                  </div>
+                                  <div className="text-xs text-muted-foreground">BMI</div>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Photos */}
+                            {(photos.front || photos.side || photos.back) && (
+                              <div className="grid grid-cols-3 gap-2">
+                                {photos.front && (
+                                  <div className="space-y-1">
+                                    <img 
+                                      src={photos.front} 
+                                      alt="Front" 
+                                      className="w-full h-32 object-cover rounded-md border"
+                                      data-testid={`photo-front-${scan.id}`}
+                                    />
+                                    <div className="text-xs text-center text-muted-foreground">Front</div>
+                                  </div>
+                                )}
+                                {photos.side && (
+                                  <div className="space-y-1">
+                                    <img 
+                                      src={photos.side} 
+                                      alt="Side" 
+                                      className="w-full h-32 object-cover rounded-md border"
+                                      data-testid={`photo-side-${scan.id}`}
+                                    />
+                                    <div className="text-xs text-center text-muted-foreground">Side</div>
+                                  </div>
+                                )}
+                                {photos.back && (
+                                  <div className="space-y-1">
+                                    <img 
+                                      src={photos.back} 
+                                      alt="Back" 
+                                      className="w-full h-32 object-cover rounded-md border"
+                                      data-testid={`photo-back-${scan.id}`}
+                                    />
+                                    <div className="text-xs text-center text-muted-foreground">Back</div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Metrics Grid */}
+                            <div className="grid grid-cols-2 gap-3 pt-2 border-t">
+                              {scan.weight && (
+                                <div className="space-y-1">
+                                  <div className="text-xs text-muted-foreground">Weight</div>
+                                  <div className="font-semibold" data-testid={`weight-${scan.id}`}>
+                                    {scan.weight} {scan.weightUnit || 'kg'}
+                                  </div>
+                                </div>
+                              )}
+                              {scan.height && (
+                                <div className="space-y-1">
+                                  <div className="text-xs text-muted-foreground">Height</div>
+                                  <div className="font-semibold" data-testid={`height-${scan.id}`}>
+                                    {scan.height} {scan.heightUnit || 'cm'}
+                                  </div>
+                                </div>
+                              )}
+                              {scan.bodyFatPercentage && (
+                                <div className="space-y-1">
+                                  <div className="text-xs text-muted-foreground">Body Fat</div>
+                                  <div className="font-semibold" data-testid={`bodyfat-${scan.id}`}>
+                                    {scan.bodyFatPercentage}%
+                                  </div>
+                                </div>
+                              )}
+                              {scan.leanBodyMass && (
+                                <div className="space-y-1">
+                                  <div className="text-xs text-muted-foreground">Lean Mass</div>
+                                  <div className="font-semibold" data-testid={`leanmass-${scan.id}`}>
+                                    {scan.leanBodyMass} kg
+                                  </div>
+                                </div>
+                              )}
+                              {scan.skeletalMuscleMass && (
+                                <div className="space-y-1">
+                                  <div className="text-xs text-muted-foreground">Muscle Mass</div>
+                                  <div className="font-semibold" data-testid={`muscle-${scan.id}`}>
+                                    {scan.skeletalMuscleMass} kg
+                                  </div>
+                                </div>
+                              )}
+                              {scan.visceralFatLevel && (
+                                <div className="space-y-1">
+                                  <div className="text-xs text-muted-foreground">Visceral Fat</div>
+                                  <div className="font-semibold" data-testid={`visceral-${scan.id}`}>
+                                    Level {scan.visceralFatLevel}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Progress vs Previous */}
+                            {index < scanHistory.length - 1 && (
+                              <div className="pt-2 border-t">
+                                <div className="text-xs font-semibold text-muted-foreground mb-2">Progress Since Last Scan</div>
+                                <div className="grid grid-cols-3 gap-2 text-xs">
+                                  {scan.weight && scanHistory[index + 1].weight && (
+                                    <div className={`flex items-center gap-1 ${
+                                      scan.weight < scanHistory[index + 1].weight ? 'text-green-600' : 'text-red-600'
+                                    }`}>
+                                      <TrendingUp className={`h-3 w-3 ${scan.weight < scanHistory[index + 1].weight ? '' : 'rotate-180'}`} />
+                                      <span>{Math.abs(scan.weight - scanHistory[index + 1].weight).toFixed(1)} kg</span>
+                                    </div>
+                                  )}
+                                  {scan.bmi && scanHistory[index + 1].bmi && (
+                                    <div className={`flex items-center gap-1 ${
+                                      scan.bmi < scanHistory[index + 1].bmi ? 'text-green-600' : 'text-red-600'
+                                    }`}>
+                                      <span>BMI: {(scan.bmi - scanHistory[index + 1].bmi).toFixed(1)}</span>
+                                    </div>
+                                  )}
+                                  {scan.bodyFatPercentage && scanHistory[index + 1].bodyFatPercentage && (
+                                    <div className={`flex items-center gap-1 ${
+                                      scan.bodyFatPercentage < scanHistory[index + 1].bodyFatPercentage ? 'text-green-600' : 'text-red-600'
+                                    }`}>
+                                      <span>BF: {(scan.bodyFatPercentage - scanHistory[index + 1].bodyFatPercentage).toFixed(1)}%</span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </TabsContent>
             </ScrollArea>
