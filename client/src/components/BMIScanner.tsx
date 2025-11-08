@@ -67,7 +67,10 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
   const [showingCamera, setShowingCamera] = useState(false);
   const [cameraPhotoType, setCameraPhotoType] = useState<PhotoType | null>(null);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [isCountingDown, setIsCountingDown] = useState(false);
+  const [countdownSeconds, setCountdownSeconds] = useState(8);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
   
   const { toast } = useToast();
 
@@ -161,11 +164,38 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
+    }
     setShowingCamera(false);
     setCameraPhotoType(null);
+    setIsCountingDown(false);
+    setCountdownSeconds(8);
   };
 
-  const captureFromLiveCamera = () => {
+  const startCountdown = () => {
+    if (isCountingDown) return;
+    
+    setIsCountingDown(true);
+    setCountdownSeconds(8);
+    
+    countdownIntervalRef.current = setInterval(() => {
+      setCountdownSeconds((prev) => {
+        if (prev <= 1) {
+          if (countdownIntervalRef.current) {
+            clearInterval(countdownIntervalRef.current);
+          }
+          setIsCountingDown(false);
+          capturePhoto();
+          return 8;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  };
+
+  const capturePhoto = () => {
     if (!videoRef.current || !cameraPhotoType) return;
 
     const canvas = document.createElement('canvas');
@@ -186,6 +216,10 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
         stopLiveCamera();
       }
     }, 'image/jpeg', 0.95);
+  };
+
+  const captureFromLiveCamera = () => {
+    startCountdown();
   };
 
   // Connect stream to video element when both are available
@@ -650,10 +684,11 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                           <Button 
                             onClick={captureFromLiveCamera}
                             className="flex-1"
+                            disabled={isCountingDown}
                             data-testid="button-capture-photo"
                           >
                             <Camera className="h-4 w-4 mr-2" />
-                            Capture Photo
+                            {isCountingDown ? `${countdownSeconds}s` : 'Capture Photo'}
                           </Button>
                           <Button 
                             variant="outline"
