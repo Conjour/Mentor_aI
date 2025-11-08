@@ -181,11 +181,15 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
     setShowingCamera(true);
     
     try {
+      // Adjust camera resolution based on screen size for better mobile experience
+      const isMobile = window.innerWidth < 768;
+      
       const stream = await navigator.mediaDevices.getUserMedia({ 
         video: { 
           facingMode: 'user',
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
+          width: { ideal: isMobile ? 720 : 1280 },
+          height: { ideal: isMobile ? 1280 : 720 },
+          aspectRatio: { ideal: isMobile ? 0.75 : 1.333 } // 3:4 for mobile, 4:3 for desktop
         }
       });
       
@@ -514,7 +518,7 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
       </Button>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh]">
+        <DialogContent className="max-w-4xl max-h-[95vh] w-[95vw] md:w-auto overflow-hidden">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Activity className="h-5 w-5 text-primary" />
@@ -707,7 +711,7 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                   <>
                     {showingCamera ? (
                       <div className="space-y-4">
-                        <div className="relative border-2 border-primary rounded-md overflow-hidden aspect-[3/4] bg-black">
+                        <div className="relative border-2 border-primary rounded-md overflow-hidden bg-black w-full max-h-[60vh] md:max-h-[50vh] aspect-[3/4] md:aspect-[4/3]">
                           <video 
                             ref={videoRef}
                             autoPlay 
@@ -716,7 +720,7 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                             className="w-full h-full object-cover"
                             data-testid="video-live-camera"
                           />
-                          <div className="absolute top-2 left-2 right-2 flex justify-between items-center">
+                          <div className="absolute top-2 left-2 right-2 flex flex-wrap gap-2 justify-between items-center">
                             <Badge variant="default" className="bg-primary/90">
                               <Camera className="h-3 w-3 mr-1" />
                               {cameraPhotoType?.toUpperCase()} Photo
@@ -731,6 +735,13 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                               <X className="h-4 w-4" />
                             </Button>
                           </div>
+                          {isCountingDown && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                              <div className="text-white text-6xl md:text-8xl font-bold animate-pulse" data-testid="text-countdown">
+                                {countdownSeconds}
+                              </div>
+                            </div>
+                          )}
                         </div>
                         <div className="flex gap-2">
                           <Button 
