@@ -83,13 +83,19 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
     enabled: !!userId && isOpen,
   });
 
+  // Fetch user preferences for units
+  const { data: userPreferences } = useQuery<any>({
+    queryKey: ['/api/users', userId, 'preferences'],
+    enabled: !!userId && isOpen,
+  });
+
   // Fetch scan history
   const { data: scanHistory = [], isLoading: historyLoading, isError: historyError, refetch: refetchHistory } = useQuery<any[]>({
     queryKey: ['/api/users', userId, 'body-composition-scans'],
     enabled: !!userId && isOpen,
   });
 
-  // Auto-populate height, weight, and age from health metrics
+  // Auto-populate height, weight, age, and units from health metrics and preferences
   useEffect(() => {
     if (healthMetrics) {
       if (healthMetrics.height && !scannedHeight) {
@@ -102,7 +108,17 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
         setAge(healthMetrics.age);
       }
     }
-  }, [healthMetrics]);
+    
+    // Set units from user preferences
+    if (userPreferences) {
+      if (userPreferences.weightUnit) {
+        setWeightUnit(userPreferences.weightUnit);
+      }
+      if (userPreferences.heightUnit) {
+        setHeightUnit(userPreferences.heightUnit);
+      }
+    }
+  }, [healthMetrics, userPreferences]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, photoType?: PhotoType) => {
     const file = e.target.files?.[0];
@@ -390,6 +406,8 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
       
       formData.append('height', heightCm.toString());
       formData.append('weight', weightKg.toString());
+      formData.append('weightUnit', weightUnit);
+      formData.append('heightUnit', heightUnit);
 
       const response = await fetch(`/api/users/${userId}/body-composition-scan`, {
         method: 'POST',

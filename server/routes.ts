@@ -1253,6 +1253,8 @@ Return ONLY the JSON object, no additional text.`
       const age = req.body.age ? parseInt(req.body.age) : null;
       const height = req.body.height ? parseFloat(req.body.height) : null;
       const weight = req.body.weight ? parseFloat(req.body.weight) : null;
+      const weightUnit = req.body.weightUnit || 'kg';
+      const heightUnit = req.body.heightUnit || 'cm';
 
       // Convert images to base64
       const images: any = {};
@@ -1361,7 +1363,9 @@ Use professional knowledge of body composition, muscle definition visibility, an
         scanDate: new Date(),
         photos: photoUrls,
         weight: weight,
+        weightUnit: weightUnit,
         height: height,
+        heightUnit: heightUnit,
         bodyFatPercentage: analysis.bodyFatPercentage || null,
         leanMassKg: analysis.leanMassKg || null,
         fatMassKg: analysis.fatMassKg || null,
