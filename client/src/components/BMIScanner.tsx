@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -73,6 +74,27 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
   const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
   
   const { toast } = useToast();
+
+  // Fetch user's health metrics to auto-populate height and weight
+  const { data: healthMetrics } = useQuery<any>({
+    queryKey: ['/api/users', userId, 'health-metrics'],
+    enabled: !!userId && isOpen,
+  });
+
+  // Auto-populate height, weight, and age from health metrics
+  useEffect(() => {
+    if (healthMetrics) {
+      if (healthMetrics.height && !scannedHeight) {
+        setScannedHeight(healthMetrics.height);
+      }
+      if (healthMetrics.weight && !scannedWeight) {
+        setScannedWeight(healthMetrics.weight);
+      }
+      if (healthMetrics.age) {
+        setAge(healthMetrics.age);
+      }
+    }
+  }, [healthMetrics]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, photoType?: PhotoType) => {
     const file = e.target.files?.[0];
