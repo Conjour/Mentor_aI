@@ -66,6 +66,13 @@ export default function Profile() {
     enabled: !!user?.id,
   });
 
+  const { data: bodyScans = [], isLoading: scansLoading, isError: scansError } = useQuery<any[]>({
+    queryKey: ['/api/users', user?.id, 'body-composition-scans'],
+    enabled: !!user?.id,
+  });
+
+  const latestScan = bodyScans.length > 0 ? bodyScans[0] : null;
+
   const form = useForm<HealthMetricsForm>({
     resolver: zodResolver(healthMetricsFormSchema),
     defaultValues: {
@@ -791,7 +798,7 @@ export default function Profile() {
         {metricsLoading ? (
           <p className="text-muted-foreground">Loading...</p>
         ) : healthMetrics ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div>
               <p className="text-sm text-muted-foreground mb-1">Current Weight</p>
               <p className="font-mono font-semibold text-xl">
@@ -802,6 +809,27 @@ export default function Profile() {
               <p className="text-sm text-muted-foreground mb-1">Goal Weight</p>
               <p className="font-mono font-semibold text-xl">
                 <PrivateData>{healthMetrics.goalWeight || 'Not set'} kg or lbs</PrivateData>
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">BMI</p>
+              <p className="font-mono font-semibold text-xl" data-testid="text-profile-bmi">
+                <PrivateData>
+                  {scansLoading ? (
+                    <span className="text-muted-foreground">Loading...</span>
+                  ) : scansError ? (
+                    <span className="text-destructive text-sm">Error</span>
+                  ) : latestScan?.bmi ? (
+                    <span className={
+                      latestScan.bmi < 18.5 ? 'text-blue-600 dark:text-blue-400' :
+                      latestScan.bmi < 25 ? 'text-green-600 dark:text-green-400' :
+                      latestScan.bmi < 30 ? 'text-yellow-600 dark:text-yellow-400' :
+                      'text-red-600 dark:text-red-400'
+                    }>
+                      {latestScan.bmi.toFixed(1)}
+                    </span>
+                  ) : 'Not set'}
+                </PrivateData>
               </p>
             </div>
             <div>

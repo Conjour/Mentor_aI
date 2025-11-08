@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Camera, Upload, Scan, Scale, Ruler, User, Activity, TrendingUp, AlertCircle, CheckCircle2, XCircle, X, History, Calendar } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
+import { PrivateData } from "@/components/PrivateData";
 
 interface BMIScannerProps {
   userId: string;
@@ -83,7 +84,7 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
   });
 
   // Fetch scan history
-  const { data: scanHistory = [], refetch: refetchHistory } = useQuery<any[]>({
+  const { data: scanHistory = [], isLoading: historyLoading, isError: historyError, refetch: refetchHistory } = useQuery<any[]>({
     queryKey: ['/api/users', userId, 'body-composition-scans'],
     enabled: !!userId && isOpen,
   });
@@ -1057,14 +1058,29 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
               {/* History Tab */}
               <TabsContent value="history" className="space-y-4 mt-4">
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
                     <h3 className="text-lg font-semibold">Scan History</h3>
                     <Badge variant="secondary" data-testid="badge-scan-count">
                       {scanHistory.length} Scans
                     </Badge>
                   </div>
 
-                  {scanHistory.length === 0 ? (
+                  {historyLoading ? (
+                    <div className="text-center py-12 space-y-3">
+                      <div className="animate-spin h-12 w-12 mx-auto border-4 border-primary border-t-transparent rounded-full"></div>
+                      <div className="text-muted-foreground">Loading scan history...</div>
+                    </div>
+                  ) : historyError ? (
+                    <div className="text-center py-12 space-y-3">
+                      <AlertCircle className="h-12 w-12 mx-auto text-destructive opacity-50" />
+                      <div>
+                        <div className="font-semibold text-destructive">Failed to load scan history</div>
+                        <div className="text-sm text-muted-foreground">
+                          Please try again later
+                        </div>
+                      </div>
+                    </div>
+                  ) : scanHistory.length === 0 ? (
                     <div className="text-center py-12 space-y-3">
                       <History className="h-12 w-12 mx-auto text-muted-foreground opacity-50" />
                       <div>
@@ -1095,7 +1111,7 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                                     {scan.scanDate ? format(new Date(scan.scanDate), 'PPP') : 'Unknown Date'}
                                   </span>
                                   {isLatest && (
-                                    <Badge variant="default" className="text-xs">Latest</Badge>
+                                    <Badge variant="default" className="text-xs" data-testid={`badge-latest-${scan.id}`}>Latest</Badge>
                                   )}
                                 </div>
                                 <div className="text-xs text-muted-foreground">
@@ -1105,7 +1121,7 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                               {scan.bmi && (
                                 <div className="text-right">
                                   <div className="text-2xl font-bold text-primary" data-testid={`bmi-${scan.id}`}>
-                                    {scan.bmi.toFixed(1)}
+                                    <PrivateData>{scan.bmi.toFixed(1)}</PrivateData>
                                   </div>
                                   <div className="text-xs text-muted-foreground">BMI</div>
                                 </div>
@@ -1157,7 +1173,7 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                                 <div className="space-y-1">
                                   <div className="text-xs text-muted-foreground">Weight</div>
                                   <div className="font-semibold" data-testid={`weight-${scan.id}`}>
-                                    {scan.weight} {scan.weightUnit || 'kg'}
+                                    <PrivateData>{scan.weight} {scan.weightUnit || 'kg'}</PrivateData>
                                   </div>
                                 </div>
                               )}
@@ -1165,7 +1181,7 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                                 <div className="space-y-1">
                                   <div className="text-xs text-muted-foreground">Height</div>
                                   <div className="font-semibold" data-testid={`height-${scan.id}`}>
-                                    {scan.height} {scan.heightUnit || 'cm'}
+                                    <PrivateData>{scan.height} {scan.heightUnit || 'cm'}</PrivateData>
                                   </div>
                                 </div>
                               )}
@@ -1173,7 +1189,7 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                                 <div className="space-y-1">
                                   <div className="text-xs text-muted-foreground">Body Fat</div>
                                   <div className="font-semibold" data-testid={`bodyfat-${scan.id}`}>
-                                    {scan.bodyFatPercentage}%
+                                    <PrivateData>{scan.bodyFatPercentage}%</PrivateData>
                                   </div>
                                 </div>
                               )}
@@ -1181,7 +1197,7 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                                 <div className="space-y-1">
                                   <div className="text-xs text-muted-foreground">Lean Mass</div>
                                   <div className="font-semibold" data-testid={`leanmass-${scan.id}`}>
-                                    {scan.leanBodyMass} kg
+                                    <PrivateData>{scan.leanBodyMass} kg</PrivateData>
                                   </div>
                                 </div>
                               )}
@@ -1189,7 +1205,7 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                                 <div className="space-y-1">
                                   <div className="text-xs text-muted-foreground">Muscle Mass</div>
                                   <div className="font-semibold" data-testid={`muscle-${scan.id}`}>
-                                    {scan.skeletalMuscleMass} kg
+                                    <PrivateData>{scan.skeletalMuscleMass} kg</PrivateData>
                                   </div>
                                 </div>
                               )}
@@ -1197,7 +1213,7 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                                 <div className="space-y-1">
                                   <div className="text-xs text-muted-foreground">Visceral Fat</div>
                                   <div className="font-semibold" data-testid={`visceral-${scan.id}`}>
-                                    Level {scan.visceralFatLevel}
+                                    <PrivateData>Level {scan.visceralFatLevel}</PrivateData>
                                   </div>
                                 </div>
                               )}
@@ -1207,26 +1223,26 @@ export default function BMIScanner({ userId, onComplete }: BMIScannerProps) {
                             {index < scanHistory.length - 1 && (
                               <div className="pt-2 border-t">
                                 <div className="text-xs font-semibold text-muted-foreground mb-2">Progress Since Last Scan</div>
-                                <div className="grid grid-cols-3 gap-2 text-xs">
+                                <div className="grid grid-cols-3 gap-2 text-xs flex-wrap">
                                   {scan.weight && scanHistory[index + 1].weight && (
                                     <div className={`flex items-center gap-1 ${
-                                      scan.weight < scanHistory[index + 1].weight ? 'text-green-600' : 'text-red-600'
-                                    }`}>
+                                      scan.weight < scanHistory[index + 1].weight ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+                                    }`} data-testid={`progress-weight-${scan.id}`}>
                                       <TrendingUp className={`h-3 w-3 ${scan.weight < scanHistory[index + 1].weight ? '' : 'rotate-180'}`} />
                                       <span>{Math.abs(scan.weight - scanHistory[index + 1].weight).toFixed(1)} kg</span>
                                     </div>
                                   )}
                                   {scan.bmi && scanHistory[index + 1].bmi && (
                                     <div className={`flex items-center gap-1 ${
-                                      scan.bmi < scanHistory[index + 1].bmi ? 'text-green-600' : 'text-red-600'
-                                    }`}>
+                                      scan.bmi < scanHistory[index + 1].bmi ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+                                    }`} data-testid={`progress-bmi-${scan.id}`}>
                                       <span>BMI: {(scan.bmi - scanHistory[index + 1].bmi).toFixed(1)}</span>
                                     </div>
                                   )}
                                   {scan.bodyFatPercentage && scanHistory[index + 1].bodyFatPercentage && (
                                     <div className={`flex items-center gap-1 ${
-                                      scan.bodyFatPercentage < scanHistory[index + 1].bodyFatPercentage ? 'text-green-600' : 'text-red-600'
-                                    }`}>
+                                      scan.bodyFatPercentage < scanHistory[index + 1].bodyFatPercentage ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+                                    }`} data-testid={`progress-bodyfat-${scan.id}`}>
                                       <span>BF: {(scan.bodyFatPercentage - scanHistory[index + 1].bodyFatPercentage).toFixed(1)}%</span>
                                     </div>
                                   )}
