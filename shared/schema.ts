@@ -2747,6 +2747,72 @@ export const insertBugReportSchema = createInsertSchema(bugReports).omit({
   updatedAt: true,
 });
 
+// AI-Powered Summaries
+export const weeklySummaries = pgTable("weekly_summaries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  
+  // Time period
+  weekStart: date("week_start").notNull(),
+  weekEnd: date("week_end").notNull(),
+  
+  // Summary type
+  summaryType: text("summary_type").notNull(), // weekly_progress, health_insights, monthly_review
+  
+  // AI-generated content
+  content: text("content").notNull(), // Main summary text
+  insights: jsonb("insights"), // Structured insights (trends, achievements, recommendations)
+  
+  // Metrics analyzed
+  workoutsCompleted: integer("workouts_completed"),
+  totalCaloriesBurned: integer("total_calories_burned"),
+  averageRecoveryScore: real("average_recovery_score"),
+  averageHRV: real("average_hrv"),
+  averageRestingHR: real("average_resting_hr"),
+  mealLogsCount: integer("meal_logs_count"),
+  averageDailyCalories: integer("average_daily_calories"),
+  
+  // Highlights
+  achievements: text("achievements").array(),
+  areasForImprovement: text("areas_for_improvement").array(),
+  recommendations: text("recommendations").array(),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertWeeklySummarySchema = createInsertSchema(weeklySummaries).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// PDF Annotations
+export const pdfAnnotations = pgTable("pdf_annotations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  
+  // Reference to source document
+  documentType: text("document_type").notNull(), // workout_plan, meal_plan, custom
+  documentId: varchar("document_id"), // ID of workout plan or meal plan
+  documentTitle: text("document_title"),
+  
+  // Annotation data
+  annotations: jsonb("annotations").notNull(), // Array of annotation objects with type, coordinates, color, text
+  
+  // Metadata
+  pageNumber: integer("page_number"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPdfAnnotationSchema = createInsertSchema(pdfAnnotations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type InsertCoach = z.infer<typeof insertCoachSchema>;
 export type Coach = typeof coaches.$inferSelect;
@@ -2802,3 +2868,9 @@ export type BodyCompositionScan = typeof bodyCompositionScans.$inferSelect;
 
 export type InsertBugReport = z.infer<typeof insertBugReportSchema>;
 export type BugReport = typeof bugReports.$inferSelect;
+
+export type InsertWeeklySummary = z.infer<typeof insertWeeklySummarySchema>;
+export type WeeklySummary = typeof weeklySummaries.$inferSelect;
+
+export type InsertPdfAnnotation = z.infer<typeof insertPdfAnnotationSchema>;
+export type PdfAnnotation = typeof pdfAnnotations.$inferSelect;

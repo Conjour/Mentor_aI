@@ -6714,6 +6714,245 @@ Important: Provide detailed step-by-step cooking instructions in the detailedIns
     }
   });
 
+  // AI-Powered Weekly Summaries Routes
+  
+  // Get all summaries for a user
+  app.get("/api/summaries", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const { type, limit } = z.object({
+        type: z.enum(['weekly_progress', 'health_insights', 'monthly_review']).optional(),
+        limit: z.string().optional()
+      }).parse(req.query);
+
+      let query = db.select().from(weeklySummaries)
+        .where(eq(weeklySummaries.userId, userId))
+        .orderBy(desc(weeklySummaries.weekStart));
+
+      if (type) {
+        query = query.where(
+          and(
+            eq(weeklySummaries.userId, userId),
+            eq(weeklySummaries.summaryType, type)
+          )
+        ) as any;
+      }
+
+      if (limit) {
+        query = query.limit(parseInt(limit)) as any;
+      }
+
+      const summaries = await query;
+      res.json(summaries);
+    } catch (error) {
+      console.error('Get summaries error:', error);
+      res.status(500).json({ error: "Failed to fetch summaries" });
+    }
+  });
+
+  // Get a specific summary
+  app.get("/api/summaries/:id", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const summaryId = req.params.id;
+
+      const [summary] = await db.select().from(weeklySummaries)
+        .where(
+          and(
+            eq(weeklySummaries.id, summaryId),
+            eq(weeklySummaries.userId, userId)
+          )
+        );
+
+      if (!summary) {
+        return res.status(404).json({ error: "Summary not found" });
+      }
+
+      res.json(summary);
+    } catch (error) {
+      console.error('Get summary error:', error);
+      res.status(500).json({ error: "Failed to fetch summary" });
+    }
+  });
+
+  // Generate new AI-powered summary
+  app.post("/api/summaries/generate", requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const { weekStart, weekEnd, summaryType } = z.object({
+        weekStart: z.string(), // ISO date string
+        weekEnd: z.string(), // ISO date string
+        summaryType: z.enum(['weekly_progress', 'health_insights', 'monthly_review']).default('weekly_progress')
+      }).parse(req.body);
+
+      // Fetch data for the specified time period
+      
+      // 1. Fetch workouts
+      const workouts = await db.select().from(workoutSessions)
+        .where(
+          and(
+            eq(workoutSessions.userId, userId),
+            sql`${workoutSessions.date} >= ${weekStart}`,
+            sql`${workoutSessions.date} <= ${weekEnd}`
+          )
+        );
+
+      // 2. Fetch meals/food logs
+      const meals = await db.select().from(foodLogs)
+        .where(
+          and(
+            eq(foodLogs.userId, userId),
+            sql`${foodLogs.date} >= ${weekStart}`,
+            sql`${foodLogs.date} <= ${weekEnd}`
+          )
+        );
+
+      // 3. Fetch WHOOP recovery data
+      const whoopData = await db.select().from(whoopRecovery)
+        .where(
+          and(
+            eq(whoopRecovery.userId, userId),
+            sql`DATE(${whoopRecovery.createdAt}) >= ${weekStart}`,
+            sql`DATE(${whoopRecovery.createdAt}) <= ${weekEnd}`
+          )
+        );
+
+      // 4. Fetch health metrics
+      const healthData = await db.select().from(healthMetrics)
+        .where(eq(healthMetrics.userId, userId))
+        .limit(1);
+
+      // 5. Fetch mood/mental state reflections
+      const reflections = await db.select().from(moodLogs)
+        .where(
+          and(
+            eq(moodLogs.userId, userId),
+            sql`${moodLogs.date} >= ${weekStart}`,
+            sql`${moodLogs.date} <= ${weekEnd}`
+          )
+        );
+
+      // Calculate metrics
+      const workoutsCompleted = workouts.length;
+      const totalCaloriesBurned = workouts.reduce((sum, w) => sum + (w.caloriesBurned || 0), 0);
+      const avgRecoveryScore = whoopData.length > 0
+        ? whoopData.reduce((sum, r) => sum + (r.score || 0), 0) / whoopData.length
+        : null;
+      const avgHRV = whoopData.length > 0
+        ? whoopData.reduce((sum, r) => sum + (r.hrv || 0), 0) / whoopData.length
+        : null;
+      const avgRestingHR = whoopData.length > 0
+        ? whoopData.reduce((sum, r) => sum + (r.rhr || 0), 0) / whoopData.length
+        : null;
+      const mealLogsCount = meals.length;
+      const avgDailyCalories = meals.length > 0
+        ? Math.round(meals.reduce((sum, m) => sum + (m.calories || 0), 0) / Math.max(1, new Set(meals.map(m => m.date)).size))
+        : null;
+
+      // Build context for AI summary generation
+      const context = `
+Time Period: ${new Date(weekStart).toLocaleDateString()} - ${new Date(weekEnd).toLocaleDateString()}
+Summary Type: ${summaryType}
+
+WORKOUT SUMMARY:
+- Workouts Completed: ${workoutsCompleted}
+- Total Calories Burned: ${totalCaloriesBurned}
+- Workout Types: ${workouts.map(w => w.workoutType || 'General').join(', ') || 'None'}
+
+NUTRITION SUMMARY:
+- Meals Logged: ${mealLogsCount}
+- Average Daily Calories: ${avgDailyCalories || 'Not tracked'}
+- User's Daily Calorie Goal: ${healthData[0]?.dailyCalorieGoal || 'Not set'}
+
+RECOVERY & HEALTH METRICS:
+${avgRecoveryScore ? `- Average WHOOP Recovery Score: ${avgRecoveryScore.toFixed(1)}%` : '- No WHOOP data available'}
+${avgHRV ? `- Average HRV: ${avgHRV.toFixed(1)} ms` : ''}
+${avgRestingHR ? `- Average Resting Heart Rate: ${avgRestingHR.toFixed(0)} bpm` : ''}
+
+MENTAL WELLNESS:
+- Reflections/Mood Logs: ${reflections.length}
+${reflections.length > 0 ? `- Moods tracked: ${reflections.map(r => r.mood).join(', ')}` : ''}
+
+USER GOALS:
+${healthData[0]?.goal ? `- Primary Goal: ${healthData[0].goal}` : '- No goals set'}
+${healthData[0]?.goalWeight ? `- Goal Weight: ${healthData[0].goalWeight} lbs` : ''}
+      `;
+
+      // Generate AI summary
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: `You are a health and fitness coach analyzing user data to provide insightful weekly summaries. 
+            
+Generate a comprehensive but concise summary that:
+1. Highlights key achievements and progress
+2. Identifies trends (positive and concerning)
+3. Provides actionable recommendations
+4. Celebrates wins while being constructive about areas for improvement
+5. Is encouraging and motivational
+
+Return ONLY valid JSON in this exact format:
+{
+  "summary": "Main summary text (2-3 paragraphs)",
+  "achievements": ["Achievement 1", "Achievement 2", "Achievement 3"],
+  "areasForImprovement": ["Area 1", "Area 2"],
+  "recommendations": ["Recommendation 1", "Recommendation 2", "Recommendation 3"],
+  "insights": {
+    "workoutTrend": "improving|stable|declining",
+    "recoveryTrend": "good|fair|needs_attention",
+    "nutritionTrend": "on_track|needs_adjustment",
+    "keyTakeaway": "One-sentence key insight"
+  }
+}`
+          },
+          {
+            role: "user",
+            content: context
+          }
+        ],
+        temperature: 0.7,
+      });
+
+      const aiResponse = completion.choices[0]?.message?.content;
+      if (!aiResponse) {
+        throw new Error('No response from AI');
+      }
+
+      // Parse AI response
+      const parsed = JSON.parse(aiResponse);
+
+      // Save summary to database
+      const [savedSummary] = await db.insert(weeklySummaries).values({
+        userId,
+        weekStart,
+        weekEnd,
+        summaryType,
+        content: parsed.summary,
+        insights: parsed.insights,
+        workoutsCompleted,
+        totalCaloriesBurned,
+        averageRecoveryScore: avgRecoveryScore,
+        averageHRV: avgHRV,
+        averageRestingHR: avgRestingHR,
+        mealLogsCount,
+        averageDailyCalories: avgDailyCalories,
+        achievements: parsed.achievements,
+        areasForImprovement: parsed.areasForImprovement,
+        recommendations: parsed.recommendations,
+      }).returning();
+
+      res.json({
+        success: true,
+        summary: savedSummary
+      });
+    } catch (error) {
+      console.error('Generate summary error:', error);
+      res.status(500).json({ error: "Failed to generate summary" });
+    }
+  });
+
   // Injury Prevention Alert System
   app.get("/api/ai/injury-risk-assessment", requireAuth, async (req: AuthRequest, res) => {
     try {
