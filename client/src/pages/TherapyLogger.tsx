@@ -414,7 +414,7 @@ export default function TherapyLogger() {
                 Bulk Log
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md" data-testid="dialog-bulk-log">
+            <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto" data-testid="dialog-bulk-log">
               <DialogHeader>
                 <DialogTitle>Bulk Log Sessions</DialogTitle>
                 <DialogDescription>Log multiple therapy sessions with the same settings</DialogDescription>
