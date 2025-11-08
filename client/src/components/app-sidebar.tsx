@@ -107,6 +107,7 @@ const socialTools = [
 
 const biohackingTools = [
   { title: "Advanced Analytics", url: "/advanced-analytics", icon: LineChart },
+  { title: "Progress Reports", url: "/progress-reports", icon: Sparkles },
   { title: "Fasting Tracker", url: "/fasting", icon: Flame },
   { title: "Cold/Heat Therapy", url: "/therapy", icon: Snowflake },
   { title: "Biomarker Tracking", url: "/biomarkers", icon: Droplet },

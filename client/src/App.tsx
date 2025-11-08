@@ -98,6 +98,7 @@ import CoachCheckInReview from "@/pages/CoachCheckInReview";
 import BodyComposition from "@/pages/BodyComposition";
 import BugReport from "@/pages/BugReport";
 import VerifyEmail from "@/pages/VerifyEmail";
+import ProgressReports from "@/pages/ProgressReports";
 
 
 function PublicRouteWrapper({ component: Component }: { component: React.ComponentType}) {
@@ -358,6 +359,9 @@ function Router() {
       </Route>
       <Route path="/advanced-analytics">
         <ProtectedRouteWrapper component={AdvancedAnalytics} />
+      </Route>
+      <Route path="/progress-reports">
+        <ProtectedRouteWrapper component={ProgressReports} />
       </Route>
       <Route path="/ai-workout-generator">
         <ProtectedRouteWrapper component={AIWorkoutGenerator} />
