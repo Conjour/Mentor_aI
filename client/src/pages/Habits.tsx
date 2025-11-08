@@ -80,7 +80,7 @@ export default function Habits() {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/habits`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/habits`, variables.habitId, 'logs'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/all-habit-logs`] });
       toast({ title: variables.completed ? "Great job! 🎉" : "Marked incomplete" });
     },
     onError: () => {
@@ -88,18 +88,30 @@ export default function Habits() {
     },
   });
 
-  const { data: habitLogs } = useQuery<HabitLog[]>({
-    queryKey: [`/api/users/${user?.id}/habits`, selectedHabit?.id, 'logs'],
+  // Fetch logs for ALL habits at once
+  const { data: allHabitLogs = {} } = useQuery<Record<string, HabitLog[]>>({
+    queryKey: [`/api/users/${user?.id}/all-habit-logs`],
     queryFn: async () => {
       const startDate = last7Days[0];
       const endDate = today;
-      const response = await fetch(`/api/users/${user?.id}/habits/${selectedHabit?.id}/logs?startDate=${startDate}&endDate=${endDate}`, {
-        credentials: 'include'
-      });
-      if (!response.ok) throw new Error('Failed to fetch logs');
-      return response.json();
+      
+      // Fetch logs for all habits
+      const logsMap: Record<string, HabitLog[]> = {};
+      await Promise.all(
+        habits.map(async (habit) => {
+          const response = await fetch(`/api/users/${user?.id}/habits/${habit.id}/logs?startDate=${startDate}&endDate=${endDate}`, {
+            credentials: 'include'
+          });
+          if (response.ok) {
+            logsMap[habit.id] = await response.json();
+          } else {
+            logsMap[habit.id] = [];
+          }
+        })
+      );
+      return logsMap;
     },
-    enabled: !!selectedHabit?.id && !!user?.id,
+    enabled: !!user?.id && habits.length > 0,
   });
 
   const handleCreateFromTemplate = (template: typeof HABIT_TEMPLATES[0]) => {
@@ -123,14 +135,15 @@ export default function Habits() {
   };
 
   const handleToggleHabit = (habit: Habit, date: string) => {
-    const existingLog = habitLogs?.find(log => log.date === date);
+    const habitLogsForHabit = allHabitLogs[habit.id] || [];
+    const existingLog = habitLogsForHabit.find(log => log.date === date);
     const newCompletedStatus = !existingLog?.completed;
     logHabitMutation.mutate({ habitId: habit.id, date, completed: newCompletedStatus });
   };
 
   const getHabitStatus = (habit: Habit, date: string) => {
-    if (!habitLogs || selectedHabit?.id !== habit.id) return false;
-    const log = habitLogs.find(log => log.date === date);
+    const habitLogsForHabit = allHabitLogs[habit.id] || [];
+    const log = habitLogsForHabit.find(log => log.date === date);
     return log?.completed || false;
   };
 
