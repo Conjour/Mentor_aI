@@ -39,6 +39,7 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Technical Improvements
 -   **Authentication Validation (Nov 2025)**: Implemented comprehensive Zod schemas for all auth endpoints (register, login, password reset, username selection, email verification). Eliminated ~50 lines of redundant manual validation code. Improved type safety and reduced TypeScript warnings from 452 to 450. All auth routes now provide clear validation error messages to users while properly handling server errors.
+-   **AI Type Safety (Nov 2025)**: Created shared/ai-schemas.ts with comprehensive Zod validation for all AI-generated content (workout programs, meal plans, progress summaries). Added runtime validation on backend before sending responses and frontend before setting state. Eliminated `any` types from AI features. Schemas use permissive validation - focusing on structural correctness (required arrays, objects, core fields) while allowing AI flexibility in optional fields and string values. This prevents malformed AI responses from causing runtime errors without rejecting valid variations in AI output.
 -   **AI Progress Reports (Nov 2025)**: Completed weekly/monthly summary feature with OpenAI integration, aggregating workout, nutrition, and recovery data. Fixed date calculation bugs to properly analyze completed periods.
 -   **Database Schema Updates (Nov 2025)**: Added weeklySummaries table for AI-generated progress reports. Fixed missing imports for foodLogs, healthMetrics, and moodLogs tables.
 
